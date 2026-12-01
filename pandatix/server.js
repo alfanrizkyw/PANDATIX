@@ -305,13 +305,14 @@ function sessionUser(req, asUser, asRole) {
   const un = String(asUser || '').trim().toLowerCase();
   if (un) {
     const u = sessionByCookie(req, uCookie(un));
-    if (u && (u.username === un || u.role === 'admin')) return u;
-    const adm = sessionByCookie(req, 'ptx_r_admin') || sessionByCookie(req, 'ptx');
-    if (adm && adm.role === 'admin') return adm;
-    return null;
+    return (u && u.username === un) ? u : null;
   }
   const rl = String(asRole === '__admin__' ? 'admin' : (asRole || '')).trim().toLowerCase();
   if (rl) {
+    if (rl === 'petugas') {
+      const u = sessionByCookie(req, rCookie('petugas'));
+      return (u && u.role === 'petugas') ? u : null;
+    }
     const u = sessionByCookie(req, rCookie(rl));
     if (u && (u.role === rl || u.role === 'admin')) return u;
     if (rl !== 'admin') {
