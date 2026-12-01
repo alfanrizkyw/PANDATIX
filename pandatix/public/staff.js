@@ -2,8 +2,10 @@
 const Shell={
   me:null,
   async boot({roles,roleLabel,sub,onReady,idPrefix,asUser,onLogin,onLogout}){
-    this.cfg={roles,roleLabel,sub,onReady,idPrefix,asUser,onLogin,onLogout};
-    try{this.me=await api('/api/me'+(asUser?'?u='+encodeURIComponent(asUser):''))}catch(e){this.me=null}
+    const asRole=roles&&roles.length?roles[0]:'admin';
+    this.cfg={roles,roleLabel,sub,onReady,idPrefix,asUser,asRole,onLogin,onLogout};
+    const q=asUser?'?u='+encodeURIComponent(asUser):'?r='+encodeURIComponent(asRole);
+    try{this.me=await api('/api/me'+q)}catch(e){this.me=null}
     if(!this.me)return this.login();
     if(!(this.me.role==='admin'||roles.includes(this.me.role)))return this.denied();
     this.render();
@@ -21,7 +23,7 @@ const Shell={
   },
   denied(){document.body.innerHTML=`<div class="login"><div class="card"><div class="logo">PANDATIX</div><h3>Akses ditolak</h3><p>Akun <b>${esc(this.me.username)}</b> tidak punya akses ke halaman ${this.cfg.roleLabel}.</p><button class="btn block" onclick="Shell.logout()">Keluar</button></div></div>`},
   async logout(){
-    const q=this.cfg.asUser?'?u='+encodeURIComponent(this.cfg.asUser):'';
+    const q=this.cfg.asUser?'?u='+encodeURIComponent(this.cfg.asUser):'?r='+encodeURIComponent(this.cfg.asRole||'admin');
     try{await api('/api/logout'+q,{method:'POST',body:{}})}catch(e){}
     if(this.cfg.onLogout)this.cfg.onLogout();else location.reload();
   },

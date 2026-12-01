@@ -294,24 +294,35 @@ const send = (res, status, obj, headers = {}) => { const b = JSON.stringify(obj)
 const readBody = req => new Promise((ok, no) => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e5) { req.destroy(); no(err(413, 'Terlalu besar')); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { no(err(400, 'JSON tidak valid')); } }); });
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(a => a[0]).map(a => [a[0], decodeURIComponent(a[1] || '')]));
 const uCookie = un => 'ptx_u_' + String(un || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+const rCookie = role => 'ptx_r_' + String(role === '__admin__' ? 'admin' : (role || '')).trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
 function sessionByCookie(req, name) {
   const sid = cookies(req)[name]; if (!sid) return null;
   const s = db.sessions[sid]; if (!s) return null;
   if (s.exp < Date.now()) { delete db.sessions[sid]; return null; }
   const u = db.users.find(x => x.id === s.uid); return u && u.active ? u : null;
 }
-function sessionUser(req, asUser) {
+function sessionUser(req, asUser, asRole) {
   const un = String(asUser || '').trim().toLowerCase();
   if (un) {
     const u = sessionByCookie(req, uCookie(un));
     if (u && (u.username === un || u.role === 'admin')) return u;
-    const adm = sessionByCookie(req, 'ptx');
+    const adm = sessionByCookie(req, 'ptx_r_admin') || sessionByCookie(req, 'ptx');
     if (adm && adm.role === 'admin') return adm;
     return null;
   }
-  return sessionByCookie(req, 'ptx');
+  const rl = String(asRole === '__admin__' ? 'admin' : (asRole || '')).trim().toLowerCase();
+  if (rl) {
+    const u = sessionByCookie(req, rCookie(rl));
+    if (u && (u.role === rl || u.role === 'admin')) return u;
+    if (rl !== 'admin') {
+      const adm = sessionByCookie(req, 'ptx_r_admin');
+      if (adm && adm.role === 'admin') return adm;
+    }
+    return sessionByCookie(req, 'ptx');
+  }
+  return sessionByCookie(req, 'ptx') || sessionByCookie(req, 'ptx_r_admin');
 }
-function needAs(req, asUser, ...roles) { const u = sessionUser(req, asUser); if (!u || (roles.length && !roles.includes(u.role) && u.role !== 'admin')) throw err(401, 'Silakan masuk terlebih dahulu.'); return u; }
+function needAs(req, asUser, ...roles) { const u = sessionUser(req, asUser, roles[0]); if (!u || (roles.length && !roles.includes(u.role) && u.role !== 'admin')) throw err(401, 'Silakan masuk terlebih dahulu.'); return u; }
 function need(req, ...roles) { return needAs(req, '', ...roles); }
 const hits = new Map();
 function limit(key, max, ms) { const n = Date.now(), a = (hits.get(key) || []).filter(t => n - t < ms); a.push(n); hits.set(key, a); if (a.length > max) throw err(429, 'Terlalu banyak percobaan, coba sebentar lagi.'); }
@@ -348,28 +359,48 @@ async function api(req, res, u) {
     if (!usr || !same(usr.pass, hash(String(b.password || ''), usr.salt))) throw err(401, 'Username atau kata sandi salah.');
     const sid = rnd(24); db.sessions[sid] = { uid: usr.id, exp: Date.now() + 12 * 3600e3 }; save();
     const setCookies = [
-      `ptx=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`,
+      `${rCookie(usr.role)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`,
       `${uCookie(usr.username)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`
     ];
+    if (usr.role !== 'petugas') {
+      setCookies.push(`ptx=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`);
+    }
     return send(res, 200, pubUser(usr), { 'Set-Cookie': setCookies });
   }
   if (m === 'POST' && p === '/api/logout') {
     const asUser = String(u.searchParams.get('u') || '').trim().toLowerCase();
+    const asRole = String(u.searchParams.get('r') || '').trim().toLowerCase();
     const ck = cookies(req);
     const clearCookies = [];
     if (asUser) {
       const uc = uCookie(asUser);
       if (ck[uc]) {
         if (ck.ptx === ck[uc]) clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
+        if (ck.ptx_r_petugas === ck[uc]) clearCookies.push('ptx_r_petugas=; HttpOnly; Path=/; Max-Age=0');
         delete db.sessions[ck[uc]];
       }
       clearCookies.push(`${uc}=; HttpOnly; Path=/; Max-Age=0`);
+    } else if (asRole) {
+      const rc = rCookie(asRole);
+      if (ck[rc]) {
+        const s = db.sessions[ck[rc]];
+        if (s) {
+          const usr = db.users.find(x => x.id === s.uid);
+          if (usr) clearCookies.push(`${uCookie(usr.username)}=; HttpOnly; Path=/; Max-Age=0`);
+        }
+        if (ck.ptx === ck[rc]) clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
+        delete db.sessions[ck[rc]];
+      }
+      clearCookies.push(`${rc}=; HttpOnly; Path=/; Max-Age=0`);
     } else {
       if (ck.ptx) {
         const s = db.sessions[ck.ptx];
         if (s) {
           const usr = db.users.find(x => x.id === s.uid);
-          if (usr) clearCookies.push(`${uCookie(usr.username)}=; HttpOnly; Path=/; Max-Age=0`);
+          if (usr) {
+            clearCookies.push(`${uCookie(usr.username)}=; HttpOnly; Path=/; Max-Age=0`);
+            clearCookies.push(`${rCookie(usr.role)}=; HttpOnly; Path=/; Max-Age=0`);
+          }
         }
         delete db.sessions[ck.ptx];
       }
@@ -380,7 +411,8 @@ async function api(req, res, u) {
   }
   if (m === 'GET' && p === '/api/me') {
     const asUser = String(u.searchParams.get('u') || '').trim().toLowerCase();
-    const usr = sessionUser(req, asUser);
+    const asRole = String(u.searchParams.get('r') || '').trim().toLowerCase();
+    const usr = sessionUser(req, asUser, asRole);
     return send(res, 200, usr ? pubUser(usr) : null);
   }
 
