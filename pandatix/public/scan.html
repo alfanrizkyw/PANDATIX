@@ -313,6 +313,9 @@
   <script src="/common.js"></script>
   <script src="/staff.js"></script>
   <script>
+    const pathParts = location.pathname.replace(/\/$/, '').split('/').filter(Boolean);
+    const PAGE_USER = (pathParts[0] === 'scan' && pathParts[1]) ? decodeURIComponent(pathParts[1]).toLowerCase() : '';
+    const UQ = PAGE_USER ? ('?u=' + encodeURIComponent(PAGE_USER)) : '';
     let scn = null, busy = false, ctx = null, hideT = null;
     const RS = { not_found: 'Tiket tidak ditemukan', unpaid: 'Tiket belum aktif', expired: 'Tidak berlaku hari ini', wrong_ride: 'Bukan untuk wahana ini', used: 'Sudah dipakai' };
 
@@ -321,7 +324,19 @@
       roleLabel: 'Petugas Wahana',
       sub: 'Scan Tiket',
       idPrefix: 'PTG',
+      asUser: PAGE_USER,
+      onLogin(u) {
+        if (u.role === 'petugas') location.href = '/scan/' + encodeURIComponent(u.username);
+        else location.reload();
+      },
+      onLogout() {
+        location.href = '/scan';
+      },
       onReady(main, user) {
+        if (user.role === 'petugas' && !PAGE_USER) {
+          location.replace('/scan/' + encodeURIComponent(user.username));
+          return;
+        }
         main.innerHTML = `
           <div class="wrapS">
             <div class="card wh"><small>Pos scan wahana</small>
@@ -366,7 +381,7 @@
 
     async function initScannerUI() {
       try {
-        const r = await api('/api/scan/me');
+        const r = await api('/api/scan/me' + UQ);
         $('#wn').textContent = r.wahana.nama;
         $('#wk').textContent = r.wahana.kategori;
         $('#pn').textContent = 'Petugas: ' + r.name;
@@ -374,13 +389,13 @@
         stats(r);
 
         Shell.stream({
-          scan: () => api('/api/scan/me').then(stats).catch(() => {}),
+          scan: () => api('/api/scan/me' + UQ).then(stats).catch(() => {}),
           revoked: () => {
             toast('Penugasan wahana diubah atau akun diperbarui oleh admin.', true);
             setTimeout(() => location.reload(), 1500);
           },
-          _reconnect: () => api('/api/scan/me').then(stats).catch(() => {})
-        });
+          _reconnect: () => api('/api/scan/me' + UQ).then(stats).catch(() => {})
+        }, '/api/scan/stream' + UQ);
 
         startCam(true);
       } catch (e) {
@@ -454,7 +469,7 @@
       busy = true;
       scn && scn.pause(2200);
       try {
-        const r = await api('/api/scan/redeem', { method: 'POST', body: { code } });
+        const r = await api('/api/scan/redeem' + UQ, { method: 'POST', body: { code } });
         stats(r);
         if (r.ok) {
           showRes(true, 'VALID', `<b>${esc(r.nama)}</b> · tiket ${r.ticketNo} dari ${r.total}<br>${esc(r.tiket)}`, 'Silakan masuk');

@@ -133,6 +133,7 @@ function vPetugas(){
 function pRow(p){
   return `<div class="pt"><div class="h"><span class="av" style="width:32px;height:32px">${esc(p.name.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())}</span><div><b>${esc(p.name)}</b> <small style="font-family:ui-monospace,monospace">@${esc(p.username)}</small><br><small>${p.today} scan valid hari ini${p.lastAt?' · terakhir '+fTime(p.lastAt)+' WIB':''}</small></div><span class="chip ${p.active?'':'brown'}">${p.active?'Aktif':'Nonaktif'}</span></div>
   <div class="acts">
+  ${p.active?`<a class="btn-w" href="/scan/${esc(p.username)}" target="_blank" rel="noopener">${ico('cam',14,2)} Buka scan</a>`:''}
   <button class="btn-w" onclick="openReassign('${p.id}','${esc(p.name)}','${p.wahanaId}')">${ico('refresh',14,2)} Ganti wahana</button>
   <button class="btn-w" onclick="pwP('${p.id}')">Ganti sandi</button>
   <button class="btn-w" onclick="togP('${p.id}')">${p.active?'Nonaktifkan':'Aktifkan'}</button>
