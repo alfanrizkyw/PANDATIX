@@ -1,2 +1,0 @@
-PANDATIX - Kelompok 4 PBL
-SIB 2E - POLINEMA
