@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1B6B44">
+  <title>Masuk Portal · PANDATIX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background:
+        radial-gradient(900px 420px at 50% -10%, rgba(27, 107, 68, .1), transparent 70%),
+        var(--surface);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 28px 26px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      animation: fadeUp .38s cubic-bezier(.22, .9, .3, 1) both;
+    }
+
+    .l-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .l-head .logo {
+      font-size: 27px;
+      letter-spacing: -.035em;
+    }
+
+    .l-sub {
+      color: var(--ink-2);
+      font-size: 13.5px;
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .role-lbl {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .roles {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+
+    .role-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--line-2);
+      background: var(--surface);
+      text-align: left;
+      transition: border-color .15s, background .15s, box-shadow .15s, transform .12s;
+    }
+
+    .role-opt:hover {
+      border-color: var(--p-300);
+      background: #fff;
+    }
+
+    .role-opt:active {
+      transform: scale(.98);
+    }
+
+    .role-opt.on {
+      border-color: var(--p);
+      background: var(--p-cont);
+      box-shadow: 0 0 0 1px var(--p) inset;
+    }
+
+    .role-opt .ri {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+
+    .role-opt.on .ri {
+      background: var(--p);
+      border-color: var(--p);
+      color: #fff;
+    }
+
+    .role-opt .rt {
+      min-width: 0;
+    }
+
+    .role-opt .rt b {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .role-opt .rt small {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .role-opt.on .rt small {
+      color: var(--p-dark);
+    }
+
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .pw-wrap .inp {
+      padding-right: 48px;
+    }
+
+    .pw-eye {
+      position: absolute;
+      right: 8px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--ink-3);
+      transition: background .15s, color .15s;
+    }
+
+    .pw-eye:hover {
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .l-err {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--e-cont);
+      border: 1px solid #F3C4C0;
+      color: var(--e-dark);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .l-active {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .l-active small {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+
+    .l-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .l-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--p-200);
+      background: var(--p-cont);
+      color: var(--p-dark);
+      font-size: 12px;
+      font-weight: 700;
+      transition: background .15s;
+    }
+
+    .l-chip:hover {
+      background: var(--p-200);
+    }
+
+    .l-back {
+      margin-top: 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color .15s;
+    }
+
+    .l-back:hover {
+      color: var(--p);
+    }
+
+    @media(max-width:420px) {
+      .login-card {
+        padding: 22px 18px 20px;
+      }
+
+      .roles {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="login-shell">
+    <form class="card login-card" id="lf">
+      <div>
+        <div class="l-head">
+          <span class="logo">PANDATIX</span>
+          <span class="role">Portal Internal</span>
+        </div>
+        <p class="l-sub">Satu pintu masuk untuk Admin, Kasir, Staff Keuangan, dan Petugas Wahana.</p>
+      </div>
+
+      <div>
+        <span class="role-lbl">Pilih Role</span>
+        <div class="roles" id="roleList" role="radiogroup" aria-label="Pilih Role"></div>
+      </div>
+
+      <div class="field">
+        <label for="u">Username</label>
+        <input class="inp" id="u" autocomplete="username" autocapitalize="none" placeholder="cth. admin" required>
+      </div>
+
+      <div class="field">
+        <label for="p">Kata sandi</label>
+        <div class="pw-wrap">
+          <input class="inp" id="p" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required>
+          <button type="button" class="pw-eye" id="pwEye" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="l-err" id="le" hidden></div>
+
+      <button type="submit" class="btn block" id="lb">Masuk</button>
+
+      <div class="l-active" id="activeWrap" hidden>
+        <small>Sesi aktif di browser ini:</small>
+        <div class="l-chips" id="activeChips"></div>
+      </div>
+    </form>
+
+    <a class="l-back" href="/" id="backHome"></a>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    const ROLES = [
+      { id: 'admin', label: 'Admin', sub: 'Panel & kelola staf', icon: 'shield', hint: 'cth. admin', dest: () => '/admin' },
+      { id: 'kasir', label: 'Kasir', sub: 'Konfirmasi loket', icon: 'cash', hint: 'cth. kasir01', dest: () => '/kasir' },
+      { id: 'keuangan', label: 'Staff Keuangan', sub: 'Laporan pemasukan', icon: 'chart', hint: 'cth. keuangan01', dest: () => '/keuangan' },
+      { id: 'petugas', label: 'Petugas Wahana', sub: 'Scan tiket wahana', icon: 'cam', hint: 'cth. petugas01', dest: u => '/scan/' + encodeURIComponent(u.username) }
+    ];
+
+    const qs = new URLSearchParams(location.search);
+    const qRole = (qs.get('role') || '').toLowerCase();
+    const qUser = (qs.get('u') || '').trim();
+    const qNext = (qs.get('next') || '').trim();
+    let selRole = ROLES.some(r => r.id === qRole) ? qRole : 'admin';
+
+    $('#backHome').innerHTML = `${ico('left', 16, 2.2)} Kembali ke Beranda PANDATIX`;
+
+    function renderRoles() {
+      $('#roleList').innerHTML = ROLES.map(r => `
+        <button type="button" class="role-opt ${r.id === selRole ? 'on' : ''}" role="radio" aria-checked="${r.id === selRole}" onclick="pickRole('${r.id}')">
+          <span class="ri">${ico(r.icon, 17, 2)}</span>
+          <span class="rt"><b>${esc(r.label)}</b><small>${esc(r.sub)}</small></span>
+        </button>`).join('');
+      const cur = ROLES.find(r => r.id === selRole) || ROLES[0];
+      $('#u').placeholder = cur.hint;
+      $('#lb').textContent = 'Masuk sebagai ' + cur.label;
+    }
+
+    function pickRole(id) {
+      selRole = id;
+      $('#le').hidden = true;
+      renderRoles();
+      if (!$('#u').value.trim()) $('#u').focus();
+      else $('#p').focus();
+    }
+    window.pickRole = pickRole;
+
+    $('#pwEye').onclick = () => {
+      const p = $('#p');
+      const show = p.type === 'password';
+      p.type = show ? 'text' : 'password';
+      $('#pwEye').setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+      $('#pwEye').innerHTML = show
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    };
+
+    function safeNext(u) {
+      if (!qNext || !qNext.startsWith('/') || qNext.startsWith('//')) return null;
+      if (qNext.startsWith('/login') || qNext.startsWith('/staff')) return null;
+      if (selRole === 'petugas' && qNext.startsWith('/scan')) return qNext;
+      if (selRole === 'kasir' && qNext.startsWith('/kasir')) return qNext;
+      if (selRole === 'keuangan' && qNext.startsWith('/keuangan')) return qNext;
+      if (selRole === 'admin' && (qNext.startsWith('/admin') || qNext.startsWith('/kasir') || qNext.startsWith('/keuangan'))) return qNext;
+      return null;
+    }
+
+    function targetUrl(u) {
+      const next = safeNext(u);
+      if (next) return next;
+      const roleCfg = ROLES.find(r => r.id === selRole) || ROLES.find(r => r.id === u.role) || ROLES[0];
+      return roleCfg.dest(u);
+    }
+
+    $('#lf').onsubmit = async e => {
+      e.preventDefault();
+      const btn = $('#lb'), errEl = $('#le');
+      errEl.hidden = true;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spin"></span> Memeriksa…';
+      try {
+        const u = await api('/api/login', {
+          method: 'POST',
+          body: { username: $('#u').value.trim(), password: $('#p').value, role: selRole }
+        });
+        location.href = targetUrl(u);
+      } catch (x) {
+        errEl.textContent = x.message || 'Login gagal.';
+        errEl.hidden = false;
+        btn.disabled = false;
+        renderRoles();
+        $('.login-card').style.animation = 'shake .4s';
+        setTimeout(() => { $('.login-card').style.animation = ''; }, 450);
+      }
+    };
+
+    async function loadActiveSessions() {
+      try {
+        const s = await api('/api/sessions');
+        const entries = ROLES.filter(r => s && s[r.id]).map(r => ({ r, u: s[r.id] }));
+        if (!entries.length) return;
+        $('#activeChips').innerHTML = entries.map(({ r, u }) =>
+          `<a class="l-chip" href="${r.dest(u)}">${ico(r.icon, 13, 2.2)} ${esc(r.label)}: ${esc(u.name)} ${ico('right', 13, 2.4)}</a>`
+        ).join('');
+        $('#activeWrap').hidden = false;
+      } catch (e) {}
+    }
+
+    if (qUser) $('#u').value = qUser;
+    renderRoles();
+    loadActiveSessions();
+    (qUser ? $('#p') : $('#u')).focus();
+  </script>
+</body>
+
+</html>

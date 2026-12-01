@@ -7,9 +7,10 @@
   <meta name="theme-color" content="#1B6B44">
   <meta name="description"
     content="Pesan tiket wahana Lembah Pandawa — Bali Van Java, Pandaan. Pilih paket, bayar, tiket QR langsung terbit.">
-  <title>PANDATIX · Taket Wahana Lembah Pandawa</title>
+  <title>PANDATIX · Tiket Wahana Lembah Pandawa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="/img/hero.jpg?v=2" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="/app.css?v=glass4">
@@ -53,65 +54,99 @@
 
     /* header */
     #shellTop {
-      display: contents
+      display: contents;
+    }
+
+    .hdr {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: transparent !important;
+      border: 0 !important;
+      border-bottom: 0 !important;
+      box-shadow: none !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      transition: background .22s ease, box-shadow .22s ease;
+    }
+
+    .hdr::after {
+      display: none !important;
+    }
+
+    body.not-home .hdr {
+      background: #143A2B !important;
+      box-shadow: 0 4px 18px rgba(8, 32, 22, .24) !important;
+    }
+
+    body.is-scrolled.is-home .hdr {
+      background: #0E2E20 !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      box-shadow: 0 4px 20px rgba(8, 32, 22, .3) !important;
     }
 
     .hdr .hwrap {
       max-width: 1100px;
-      gap: 10px
+      gap: 16px;
+      padding: 0 20px;
+      height: var(--hh);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hdr .logo {
+      font-weight: 800;
+      font-size: 26px;
+      letter-spacing: -.03em;
+      color: #ffffff !important;
+      line-height: 1;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+      text-decoration: none;
     }
 
     .hspacer {
       flex: 1;
-      min-width: 0
+      min-width: 0;
     }
 
     .hactions {
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-shrink: 0
+      gap: 16px;
+      flex-shrink: 0;
     }
 
-    .hdr-search-btn,
-    .hdr-flag-btn,
-    .hdr-cart-btn {
+    .hdr-btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, .45));
-      border: 1px solid rgba(255, 255, 255, .8);
-      color: var(--ink);
-      -webkit-backdrop-filter: blur(14px) saturate(1.6);
-      backdrop-filter: blur(14px) saturate(1.6);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .82), 0 4px 12px -8px rgba(8, 34, 24, .45);
+      width: 40px;
+      height: 40px;
+      color: #ffffff;
+      background: transparent;
+      border: none;
       cursor: pointer;
-      position: relative;
-      transition: background .15s, border-color .15s, color .15s, transform .12s;
+      padding: 0;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .35));
+      transition: transform .12s, opacity .15s;
     }
 
-    .hdr-search-btn:hover,
-    .hdr-flag-btn:hover,
-    .hdr-cart-btn:hover {
-      background: #ffffff;
-      color: var(--p);
-      border-color: rgba(27, 107, 68, .35);
+    .hdr-btn:hover {
+      opacity: .82;
     }
 
-    .hdr-search-btn:active,
-    .hdr-flag-btn:active,
-    .hdr-cart-btn:active {
-      transform: scale(.93);
+    .hdr-btn:active {
+      transform: scale(.92);
     }
 
     .hdr-cart-badge {
       position: absolute;
-      top: -3px;
-      right: -3px;
-      background: var(--e);
+      top: 1px;
+      right: 1px;
+      background: #E11D48;
       color: #fff;
       font-size: 10px;
       font-weight: 800;
@@ -123,234 +158,291 @@
       justify-content: center;
       padding: 0 4px;
       border: 2px solid #fff;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, .2);
-      line-height: 1;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
     }
 
-    .locbtn {
-      display: inline-flex;
+    @media(max-width:560px) {
+      .hdr .hwrap {
+        padding: 0 16px;
+      }
+
+      .hdr .logo {
+        font-size: 23px;
+      }
+
+      .hactions {
+        gap: 12px;
+      }
+
+      .hdr-btn {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    /* search modal */
+    #searchModal {
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 16px 14px 24px;
+    }
+
+    #searchModal.show {
+      display: flex;
+      animation: searchBackdropFade .2s ease-out both;
+    }
+
+    #searchModal .sm-box {
+      margin-top: 6px;
+      animation: searchSlideFromTop .32s cubic-bezier(.16, 1, .3, 1) both;
+      box-shadow: 0 25px 60px -15px rgba(8, 34, 24, .45), 0 0 0 1px rgba(0, 0, 0, .06);
+    }
+
+    @keyframes searchBackdropFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes searchSlideFromTop {
+      from {
+        opacity: 0;
+        transform: translateY(-70px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .sm-head {
+      display: flex;
       align-items: center;
-      gap: 7px;
-      height: 37px;
-      padding: 0 14px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(228, 243, 234, .44));
-      border: 1px solid rgba(255, 255, 255, .66);
-      color: var(--p-dark);
-      font-weight: 700;
-      font-size: 13px;
-      flex-shrink: 0;
-      -webkit-backdrop-filter: blur(14px) saturate(1.6);
-      backdrop-filter: blur(14px) saturate(1.6);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .72), 0 6px 16px -13px rgba(8, 34, 24, .65);
-      transition: background .15s, transform .15s
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
-    .locbtn:hover {
-      background: linear-gradient(180deg, rgba(255, 255, 255, .8), rgba(228, 243, 234, .6))
-    }
-
-    .locbtn:active {
-      transform: scale(.96)
-    }
-
-    .lang-flags {
-      display: inline-flex;
+    .sm-inp-wrap {
+      flex: 1;
+      display: flex;
       align-items: center;
-      gap: 3px;
-      padding: 3px 5px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, .65), rgba(255, 255, 255, .4));
-      border: 1px solid rgba(255, 255, 255, .75);
-      -webkit-backdrop-filter: blur(14px) saturate(1.6);
-      backdrop-filter: blur(14px) saturate(1.6);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 6px 16px -13px rgba(8, 34, 24, .5);
-      flex-shrink: 0
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 7px;
+      padding: 0 11px;
+      height: 42px;
+      gap: 8px;
+      transition: border-color .15s, box-shadow .15s;
     }
 
-    .flag-btn {
-      display: inline-flex;
+    .sm-inp-wrap:focus-within {
+      border-color: var(--p);
+      box-shadow: 0 0 0 3px rgba(27, 107, 68, .12);
+      background: #fff;
+    }
+
+    .sm-icon {
+      color: var(--ink-3);
+      display: flex;
+    }
+
+    .sm-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .sm-input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .sm-clear {
+      display: none;
       align-items: center;
       justify-content: center;
-      height: 29px;
-      padding: 0 8px;
-      border-radius: 999px;
-      border: 1.5px solid transparent;
-      background: transparent;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, .07);
+      color: var(--ink-2);
       cursor: pointer;
-      opacity: .52;
-      transition: opacity .15s, background .15s, transform .15s, border-color .15s, box-shadow .15s
     }
 
-    .flag-btn:hover {
-      opacity: .85;
-      background: rgba(255, 255, 255, .42)
+    .sm-clear:hover {
+      background: rgba(0, 0, 0, .14);
     }
 
-    .flag-btn.on {
-      opacity: 1;
-      background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(240, 248, 243, .85));
-      border-color: rgba(27, 107, 68, .35);
-      box-shadow: 0 2px 8px -2px rgba(10, 40, 30, .28), inset 0 1px 0 #fff;
-      transform: scale(1.03)
-    }
-
-    .flag-btn:active {
-      transform: scale(.95)
-    }
-
-    .flag-svg {
-      border-radius: 3px;
-      box-shadow: 0 0 0 1px rgba(0, 0, 0, .15);
-      overflow: hidden;
-      display: block
-    }
-
-    .lang {
-      position: relative;
-      flex-shrink: 0
-    }
-
-    .langbtn {
-      display: inline-flex;
-      align-items: center;
+    .sm-results {
+      max-height: min(60vh, 380px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
       gap: 6px;
-      height: 38px;
-      padding: 0 13px 0 15px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .36));
-      border: 1px solid rgba(255, 255, 255, .68);
-      color: var(--ink);
-      font-weight: 800;
-      font-size: 12.5px;
-      letter-spacing: .02em;
-      -webkit-backdrop-filter: blur(14px) saturate(1.6);
-      backdrop-filter: blur(14px) saturate(1.6);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .78), 0 6px 16px -13px rgba(8, 34, 24, .6);
-      transition: background .15s, border-color .15s, transform .15s
+      padding-right: 2px;
     }
 
-    .langbtn:hover {
-      background: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .52));
-      border-color: rgba(27, 107, 68, .4);
-      color: var(--p)
-    }
-
-    .langbtn:active {
-      transform: scale(.96)
-    }
-
-    .langbtn .cv {
-      display: inline-flex;
+    .sm-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
       color: var(--ink-3);
-      transition: transform .22s cubic-bezier(.22, .9, .3, 1)
+      padding: 4px 2px;
     }
 
-    .lang.open .langbtn {
-      border-color: rgba(27, 107, 68, .55);
-      background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(228, 243, 234, .62));
-      color: var(--p-dark)
-    }
-
-    .lang.open .langbtn .cv {
-      transform: rotate(180deg)
-    }
-
-    .langmenu {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 8px);
-      min-width: 216px;
-      padding: 6px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, .9);
-      border: 1px solid rgba(255, 255, 255, .85);
-      box-shadow: 0 22px 44px -20px rgba(10, 40, 30, .45), inset 0 1px 0 rgba(255, 255, 255, .9);
-      -webkit-backdrop-filter: blur(22px) saturate(1.7);
-      backdrop-filter: blur(22px) saturate(1.7);
-      display: none;
-      z-index: 60
-    }
-
-    .lang.open .langmenu {
-      display: block;
-      animation: fadeUp .18s both
-    }
-
-    .langopt {
+    .sm-item {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-      min-height: 44px;
-      padding: 9px 12px;
-      border-radius: 11px;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: #fff;
       text-align: left;
-      color: var(--ink);
-      transition: background .12s
+      cursor: pointer;
+      transition: background .12s, border-color .12s, transform .1s;
     }
 
-    .langopt:hover {
-      background: var(--p-cont)
-    }
-
-    .langopt.on {
+    .sm-item:hover {
       background: var(--p-cont);
-      color: var(--p-dark)
+      border-color: rgba(27, 107, 68, .2);
+      transform: translateX(2px);
     }
 
-    .langopt .lgtxt {
+    .sm-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      background-size: cover;
+      background-position: center;
+      flex-shrink: 0;
+    }
+
+    .sm-info {
+      flex: 1;
+      min-width: 0;
       display: flex;
-      align-items: baseline;
-      gap: 8px;
-      min-width: 0
+      flex-direction: column;
+      gap: 2px;
     }
 
-    .langopt b {
+    .sm-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sm-name {
       font-size: 13.5px;
       font-weight: 700;
-      white-space: nowrap
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .langopt i {
-      font-style: normal;
-      font-size: 10.5px;
-      font-weight: 800;
+    .sm-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 3px;
+      color: #fff;
+    }
+
+    .sm-desc {
+      font-size: 11.5px;
       color: var(--ink-3);
-      letter-spacing: .06em
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .langopt svg {
+    .sm-price {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .sm-price b {
+      font-size: 13px;
       color: var(--p);
-      flex-shrink: 0
+      font-weight: 800;
     }
 
-    /* footer: dark panel with layered wave top (Footer frame) */
+    .sm-view {
+      font-size: 10.5px;
+      color: var(--ink-3);
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .sm-empty {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--ink-3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sm-empty p {
+      font-size: 13.5px;
+      margin: 0;
+    }
+
+    @media(max-width:600px) {
+      #searchModal {
+        padding: 8px 10px 18px;
+        align-items: flex-start;
+      }
+
+      #searchModal .sm-box {
+        margin-top: 0;
+        max-height: calc(100dvh - 20px);
+      }
+    }
+
+    /* footer: dark panel with Balinese temple landscape on top */
     .ftr {
       position: relative;
       margin-top: 54px;
       background: transparent;
       border: 0;
       padding: 0;
-      color: #C3D9CC
+      color: #E2EFE7;
+      overflow: hidden
     }
 
-    .ftr .fwave {
+    .ftr .ftr-art {
       display: block;
       width: 100%;
-      height: 52px
+      line-height: 0;
+      margin-bottom: -1px;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden
     }
 
-    .ftr .fwave svg {
+    .ftr .ftr-art-img {
       display: block;
       width: 100%;
-      height: 100%
+      height: auto;
+      max-height: 280px;
+      object-fit: cover;
+      object-position: center top;
+      margin: 0 auto
     }
 
     .ftr .fp {
-      background: #143A2B;
-      padding: 4px 0 46px
+      background: #1B6B44;
+      padding: 8px 0 46px
     }
 
     .ftr .wrap {
@@ -369,7 +461,7 @@
     .ftr .ds {
       font-size: 16px;
       line-height: 1.6;
-      color: #C0D6C9;
+      color: rgba(255, 255, 255, .88);
       max-width: 560px;
       margin: 0 0 30px
     }
@@ -382,9 +474,10 @@
     }
 
     .ftr .fi .ic {
-      color: #D3E6DB;
+      color: #fff;
       margin-top: 1px;
-      display: flex
+      display: flex;
+      opacity: .95
     }
 
     .ftr .fi b {
@@ -397,7 +490,7 @@
 
     .ftr .fi .tx span {
       display: block;
-      color: #C0D6C9;
+      color: rgba(255, 255, 255, .86);
       font-size: 15px;
       line-height: 1.5;
       margin-top: 2px
@@ -410,7 +503,7 @@
       height: 48px;
       padding: 0 22px;
       border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, .28);
+      border: 1.5px solid rgba(255, 255, 255, .32);
       color: #fff;
       font-size: 15px;
       font-weight: 700;
@@ -419,122 +512,280 @@
     }
 
     .ftr .ig:hover {
-      background: rgba(255, 255, 255, .08);
-      border-color: rgba(255, 255, 255, .48)
+      background: rgba(255, 255, 255, .12);
+      border-color: rgba(255, 255, 255, .55)
     }
 
     .ftr .hr {
       height: 1px;
-      background: rgba(255, 255, 255, .16);
+      background: rgba(255, 255, 255, .18);
       margin: 30px 0 20px
     }
 
     .ftr .cp {
       font-size: 14.5px;
-      color: #8EA89B;
+      color: rgba(255, 255, 255, .72);
       margin: 0
     }
 
-    /* hero promo banner */
+    /* hero: real temple lakeside scene with smooth skeleton fallback */
     .hero {
       position: relative;
       z-index: 2;
       isolation: isolate;
-      background: #143A2B;
-      margin-top: calc(-1 * var(--hh));
-      padding-top: var(--hh);
-      overflow: hidden;
-      border-bottom: 1px solid rgba(0, 0, 0, .06);
+      background: #1A4735;
+      margin-top: calc(-1*var(--hh));
+      padding-top: var(--hh)
     }
 
-    .hero-slider {
-      position: relative;
-      width: 100%;
-      max-width: 1024px;
-      margin: 0 auto;
-      display: flex;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      scroll-behavior: smooth;
-    }
-
-    .hero-slider::-webkit-scrollbar {
-      display: none;
-    }
-
-    .hero-slide {
-      flex: 0 0 100%;
-      width: 100%;
-      scroll-snap-align: center;
-      scroll-snap-stop: always;
-      display: flex;
-      justify-content: center;
-      line-height: 0;
-    }
-
-    .hero-banner-img {
-      width: 100%;
-      max-width: 1024px;
-      height: auto;
-      display: block;
-    }
-
-    .slider-dots {
+    .hero-art {
       position: absolute;
-      bottom: 12px;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: linear-gradient(180deg, #1E546E 0%, #194533 100%)
+    }
+
+    .hero-art img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 42%;
+      opacity: 0;
+      transition: opacity .35s cubic-bezier(.22, .9, .3, 1);
+    }
+
+    .hero-art img.is-ready {
+      opacity: 1;
+    }
+
+    /* skeleton / shadow UI shimmer (GPU-composited) */
+    .skel {
+      position: relative;
+      overflow: hidden;
+      background: #E2EAE5;
+      border-radius: 12px;
+    }
+
+    .skel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .56) 50%, transparent 100%);
+      animation: skelSweep 1.35s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    .skel-dark {
+      background: rgba(255, 255, 255, .14);
+    }
+
+    .skel-dark::after {
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .24) 50%, transparent 100%);
+    }
+
+    @keyframes skelSweep {
+      100% {
+        transform: translateX(100%);
+      }
+    }
+
+    .sec,
+    .ftr {
+      content-visibility: auto;
+      contain-intrinsic-size: 1px 480px;
+    }
+
+    .hero-art svg {
+      display: block;
+      width: 100%;
+      height: 100%
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(8, 28, 20, 0.08) 0%, rgba(8, 28, 20, 0.18) 40%, rgba(8, 28, 20, 0.65) 100%),
+        linear-gradient(90deg, rgba(8, 28, 20, 0.52) 0%, rgba(8, 28, 20, 0.22) 48%, rgba(8, 28, 20, 0) 78%);
+    }
+
+    .hero-in {
+      position: relative;
+      z-index: 2;
+      max-width: 1100px;
+      margin: 0 auto;
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 26px 20px 44px
+    }
+
+    .hero-curve {
+      position: absolute;
       left: 0;
       right: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      z-index: 5;
-      pointer-events: auto;
+      bottom: -1px;
+      z-index: 2;
+      line-height: 0;
+      pointer-events: none
     }
 
-    .s-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, .42);
-      border: none;
-      padding: 0;
-      cursor: pointer;
-      transition: width .28s cubic-bezier(.22, 1, .36, 1), background .25s ease, transform .25s ease;
+    .hero-curve svg {
+      display: block;
+      width: 100%;
+      height: 34px
     }
 
-    .s-dot:hover {
-      background: rgba(255, 255, 255, .78);
+    .hero-art .cl {
+      animation: hcl 160s ease-in-out infinite alternate;
+      will-change: transform
     }
 
-    .s-dot.on {
-      width: 22px;
-      background: #ffffff;
-      box-shadow: 0 1px 6px rgba(0, 0, 0, .35);
+    .hero-art .tr {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: hsway 9s ease-in-out infinite alternate;
+      will-change: transform
     }
 
-    .fav-dots-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 14px 0 4px;
+    .hero-art .wv {
+      animation: hwv 22s ease-in-out infinite alternate;
+      will-change: transform
     }
 
-    .fav-dots-wrap .s-dot {
-      background: rgba(255, 255, 255, .45);
+    .hero-art .bk {
+      animation: hbk 180s ease-in-out infinite alternate;
+      will-change: transform
     }
 
-    .fav-dots-wrap .s-dot:hover {
-      background: rgba(255, 255, 255, .8);
+    .hero-art .wing {
+      transform-box: fill-box;
+      transform-origin: 50% 65%;
+      animation: hflap 3.2s ease-in-out infinite
     }
 
-    .fav-dots-wrap .s-dot.on {
-      width: 22px;
-      background: #ffffff;
-      box-shadow: 0 1px 6px rgba(255, 255, 255, .45);
+    .hero-art .cl {
+      transform-box: fill-box
+    }
+
+    .hero-art .lv {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: hsway 11s ease-in-out infinite alternate;
+      will-change: transform
+    }
+
+    .hero-art .lf {
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      animation: hleaf 16s ease-in-out infinite alternate;
+      will-change: transform
+    }
+
+    .hero-art .gl {
+      animation: hgl 9s ease-in-out infinite alternate;
+      will-change: opacity
+    }
+
+    @keyframes hcl {
+      from {
+        transform: translateX(-34px)
+      }
+
+      to {
+        transform: translateX(34px)
+      }
+    }
+
+    @keyframes hsway {
+      from {
+        transform: rotate(-.7deg)
+      }
+
+      to {
+        transform: rotate(.9deg)
+      }
+    }
+
+    @keyframes hwv {
+      from {
+        transform: translateX(-12px)
+      }
+
+      to {
+        transform: translateX(12px)
+      }
+    }
+
+    @keyframes hbk {
+      from {
+        transform: translateX(-34px)
+      }
+
+      to {
+        transform: translateX(34px)
+      }
+    }
+
+    @keyframes hflap {
+
+      0%,
+      100% {
+        transform: scaleY(1)
+      }
+
+      50% {
+        transform: scaleY(.5)
+      }
+    }
+
+    @keyframes wxpace {
+      from {
+        transform: translateX(0)
+      }
+
+      to {
+        transform: translateX(138px)
+      }
+    }
+
+    @keyframes wxbob {
+      from {
+        transform: translateY(1px) rotate(-1.3deg)
+      }
+
+      to {
+        transform: translateY(-2px) rotate(1.5deg)
+      }
+    }
+
+    @keyframes hleaf {
+      from {
+        transform: translate(0, 0) rotate(-12deg)
+      }
+
+      to {
+        transform: translate(-42px, 30px) rotate(26deg)
+      }
+    }
+
+    @keyframes hgl {
+      from {
+        opacity: .28
+      }
+
+      to {
+        opacity: .72
+      }
     }
 
     .wxwrap {
@@ -630,17 +881,16 @@
 
     @media(max-width:700px) {
       .hero-in {
-        min-height: 544px;
-        padding-bottom: 106px min-height: 460px;
-        padding-bottom: 54px
+        min-height: 520px;
+        padding-bottom: 46px
       }
 
       .hero-curve svg {
         height: 30px
       }
 
-      .ftr .fwave {
-        height: 36px
+      .ftr .ftr-art-img {
+        max-height: 200px
       }
 
       .ftr .lg {
@@ -656,6 +906,7 @@
       }
 
       .ftr .fp {
+        padding-top: 0;
         padding-bottom: 38px
       }
     }
@@ -827,8 +1078,8 @@
       justify-content: space-between;
       gap: 10px;
       margin: 18px 0 0;
-      padding: 12px 16px;
-      border-radius: 9px;
+      padding: 13px 18px;
+      border-radius: 16px;
       background: var(--p-cont);
       border: 1.5px solid var(--p-200);
       font-size: 13.5px;
@@ -876,6 +1127,50 @@
       gap: 5px
     }
 
+    /* dots utility */
+    .s-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .42);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: width .28s cubic-bezier(.22, 1, .36, 1), background .25s ease, transform .25s ease;
+    }
+
+    .s-dot:hover {
+      background: rgba(255, 255, 255, .78);
+    }
+
+    .s-dot.on {
+      width: 22px;
+      background: #ffffff;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, .35);
+    }
+
+    .fav-dots-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 14px 0 4px;
+    }
+
+    .fav-dots-wrap .s-dot {
+      background: rgba(255, 255, 255, .45);
+    }
+
+    .fav-dots-wrap .s-dot:hover {
+      background: rgba(255, 255, 255, .8);
+    }
+
+    .fav-dots-wrap .s-dot.on {
+      width: 22px;
+      background: #ffffff;
+      box-shadow: 0 1px 6px rgba(255, 255, 255, .45);
+    }
+
     /* package cards */
     .pgrid {
       display: grid;
@@ -890,19 +1185,335 @@
       flex-direction: column;
       border-width: 1.5px;
       border-color: var(--line);
-      border-radius: 11px;
-      transition: box-shadow .25s ease, border-color .25s;
-      transform: none !important;
+      border-radius: 18px;
+      transition: box-shadow .25s ease, border-color .25s, transform .2s ease;
+      transform: none;
     }
 
-    .pk:hover {
-      box-shadow: 0 14px 32px -12px rgba(18, 72, 46, .24);
-      border-color: rgba(27, 107, 68, .35);
+    .fav .pk {
+      flex: 0 0 min(320px, 80vw);
+      aspect-ratio: 4 / 5.5;
+      min-height: 435px;
+      scroll-snap-align: center;
+      background: #fff;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .5);
+      border-width: 1.5px;
+      border-color: var(--line);
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+
+    @media(min-width: 960px) {
+      .fav .pk {
+        flex: 0 0 320px;
+      }
+    }
+
+    .fav .pk:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 22px 40px -18px rgba(0, 0, 0, .55);
+    }
+
+    .fav .pk.popular {
+      border-color: #10B981;
+      box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .5);
+    }
+
+    .fav .pk.popular:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 22px 40px -18px rgba(0, 0, 0, .55);
+      border-color: #059669;
+    }
+
+    /* Paket Bundling tier cards: Murah (tetap), Reguler (Silver 3D), Premium (Emas 3D) */
+    .fav .pk[data-pk="paket-reguler"] {
+      background: linear-gradient(155deg, #FFFFFF 0%, #F1F5F9 36%, #E2E8F0 76%, #F8FAFC 100%);
+      border-color: #B6C2CF;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, .96),
+        inset 0 -1px 0 rgba(148, 163, 184, .35),
+        0 6px 0 #94A3B8,
+        0 18px 34px -14px rgba(15, 23, 42, .5);
+    }
+
+    .fav .pk[data-pk="paket-reguler"]:hover {
+      border-color: #94A3B8;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 0 rgba(148, 163, 184, .4),
+        0 8px 0 #8292A6,
+        0 24px 40px -14px rgba(15, 23, 42, .58);
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .ptitle h3 {
+      color: #1E293B;
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .pk-pop-badge {
+      color: #1E293B;
+      background: linear-gradient(180deg, #FFFFFF, #E2E8F0);
+      border-color: #94A3B8;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .pk-slider-wrap {
+      box-shadow: inset 0 0 0 1px rgba(100, 116, 139, .22), 0 4px 10px -4px rgba(15, 23, 42, .18);
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .pbody .d {
+      color: #475569;
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .feats li {
+      color: #1E293B;
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .feats .st {
+      background: linear-gradient(180deg, #FFFFFF, #E2E8F0);
+      border-color: #94A3B8;
+      color: #334155;
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .pprice {
+      border-top-color: rgba(100, 116, 139, .24);
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .cor {
+      color: #64748B;
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .disc-pill {
+      background: #E2E8F0;
+      color: #1E293B;
+      border: 1px solid #CBD5E1;
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .pprice .big b {
+      color: #0F172A;
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .pprice .big span {
+      color: #475569;
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .btn {
+      background: linear-gradient(180deg, #475569 0%, #334155 55%, #1E293B 100%);
+      box-shadow: 0 3px 0 #0F172A, 0 6px 14px -6px rgba(15, 23, 42, .45);
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .btn:hover {
+      background: linear-gradient(180deg, #64748B 0%, #475569 55%, #334155 100%);
+      box-shadow: 0 3px 0 #1E293B, 0 6px 14px -6px rgba(15, 23, 42, .4);
+    }
+
+    .fav .pk[data-pk="paket-reguler"] .btn:active {
+      background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+      box-shadow: 0 1px 0 #020617;
+    }
+
+    .fav .pk[data-pk="paket-mahal"] {
+      background: linear-gradient(155deg, #FFFDF7 0%, #FDF2D0 34%, #F4DB95 76%, #FFF8E1 100%);
+      border-color: #D4AF37;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, .96),
+        inset 0 -1px 0 rgba(180, 132, 30, .35),
+        0 6px 0 #B68A2D,
+        0 18px 34px -14px rgba(120, 82, 14, .54);
+    }
+
+    .fav .pk[data-pk="paket-mahal"]:hover {
+      border-color: #C29822;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 0 rgba(180, 132, 30, .4),
+        0 8px 0 #9E741E,
+        0 24px 40px -14px rgba(120, 82, 14, .62);
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .ptitle h3 {
+      color: #422006;
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .pk-slider-wrap {
+      box-shadow: inset 0 0 0 1px rgba(180, 130, 30, .24), 0 4px 10px -4px rgba(120, 82, 14, .2);
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .pbody .d {
+      color: #5C4318;
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .feats li {
+      color: #3F290B;
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .feats .st {
+      background: linear-gradient(180deg, #FFFBEB, #FDE68A);
+      border-color: #D4AF37;
+      color: #92400E;
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .pprice {
+      border-top-color: rgba(180, 130, 30, .26);
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .cor {
+      color: #7C653D;
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .disc-pill {
+      background: #FEF3C7;
+      color: #78350F;
+      border: 1px solid #E5B94C;
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .pprice .big b {
+      color: #78350F;
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .pprice .big span {
+      color: #6B532B;
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .btn {
+      background: linear-gradient(180deg, #B7791F 0%, #975A16 55%, #744210 100%);
+      box-shadow: 0 3px 0 #4A2807, 0 6px 14px -6px rgba(116, 66, 16, .5);
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .btn:hover {
+      background: linear-gradient(180deg, #CA8A2E 0%, #B7791F 55%, #975A16 100%);
+      box-shadow: 0 3px 0 #5C330B, 0 6px 14px -6px rgba(116, 66, 16, .45);
+    }
+
+    .fav .pk[data-pk="paket-mahal"] .btn:active {
+      background: linear-gradient(180deg, #744210 0%, #5C330B 100%);
+      box-shadow: 0 1px 0 #3B1F04;
+    }
+
+    .fav .pk .pk-header {
+      padding: 12px 16px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    .fav .pk .ptitle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .fav .pk .ptitle h3 {
+      font-size: 19px;
+      letter-spacing: -.02em;
+      margin: 0;
+    }
+
+    .fav .pk .pk-slider-wrap {
+      position: relative;
+      margin: 0 14px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--p-cont);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 3px 8px -3px rgba(10, 40, 30, .14);
+      height: 118px;
+      flex-shrink: 0;
+      pointer-events: none;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .fav .pk .pk-slider {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      scroll-behavior: smooth;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .fav .pk .pbody {
+      position: relative;
+      padding: 9px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .fav .pk .pbody .d {
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.35;
+      margin: 0;
+      height: 33px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .fav .pk .feats {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+    }
+
+    .fav .pk .feats li {
+      font-size: 12px;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      height: 20px;
+    }
+
+    .pk-spacer {
+      flex: 1;
+      min-height: 6px;
+    }
+
+    .fav .pk .pprice {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      margin-top: auto;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .fav .pk .btn.block {
+      height: 40px;
+      min-height: 40px;
+      padding: 0 16px;
+      font-size: 13.5px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
 
     .pk.popular {
       border-color: #10B981;
-      box-shadow: 0 0 0 2px #10B981, 0 16px 36px -10px rgba(16, 185, 129, .38);
+      box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .5);
     }
 
     .pk-header {
@@ -915,46 +1526,39 @@
     .pk-pop-badge {
       display: inline-flex;
       align-items: center;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: .05em;
-      text-transform: uppercase;
-      color: #064E3B;
-      background: linear-gradient(135deg, #A7F3D0 0%, #34D399 100%);
-      border: 1px solid #059669;
-      padding: 3px 8px;
-      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .02em;
+      color: #065F46;
+      background: #D1FAE5;
+      border: 1px solid #A7F3D0;
+      padding: 2.5px 8px;
+      border-radius: 999px;
       white-space: nowrap;
-      box-shadow: 0 0 14px rgba(16, 185, 129, .55), 0 2px 6px rgba(6, 78, 59, .2);
-      animation: popGlow 2.8s ease-in-out infinite alternate;
-    }
-
-    @keyframes popGlow {
-      0% {
-        box-shadow: 0 0 10px rgba(16, 185, 129, .45), 0 2px 4px rgba(6, 78, 59, .15);
-      }
-      100% {
-        box-shadow: 0 0 22px rgba(16, 185, 129, .85), 0 0 10px rgba(52, 211, 153, .65);
-      }
+      box-shadow: none;
+      animation: none;
     }
 
     .pk-slider-wrap {
       position: relative;
       margin: 0 14px;
-      border-radius: 8px;
+      border-radius: 12px;
       overflow: hidden;
       background: var(--p-cont);
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 3px 10px -3px rgba(10, 40, 30, .15);
+      pointer-events: none;
+      user-select: none;
+      touch-action: pan-y;
     }
 
     .pk-slider {
       display: flex;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
       scroll-behavior: smooth;
       height: 156px;
+      pointer-events: none;
     }
 
     .pk-slider::-webkit-scrollbar {
@@ -968,7 +1572,7 @@
       scroll-snap-align: center;
       scroll-snap-stop: always;
       position: relative;
-      cursor: pointer;
+      cursor: default;
     }
 
     .pk-slide-img {
@@ -981,31 +1585,6 @@
 
     .pk-slide:hover .pk-slide-img {
       transform: scale(1.035);
-    }
-
-    .pk-dots {
-      position: absolute;
-      bottom: 8px;
-      left: 0;
-      right: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      z-index: 3;
-      pointer-events: auto;
-    }
-
-    .pk-dots .s-dot {
-      width: 6px;
-      height: 6px;
-      background: rgba(255, 255, 255, .55);
-    }
-
-    .pk-dots .s-dot.on {
-      width: 16px;
-      background: #ffffff;
-      box-shadow: 0 1px 4px rgba(255, 255, 255, .45);
     }
 
     @media(max-width: 480px) {
@@ -1086,9 +1665,10 @@
     }
 
     .feats .st {
-      width: 22px;
-      height: 22px;
-      border-radius: 5px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: 1.5px solid #86EFAC;
       display: grid;
       place-items: center;
       flex-shrink: 0;
@@ -1098,8 +1678,8 @@
     }
 
     .feats .st svg {
-      width: 13px;
-      height: 13px;
+      width: 11px;
+      height: 11px;
       fill: none;
       stroke: currentColor;
     }
@@ -1113,62 +1693,114 @@
     .cor-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 2px
+      gap: 6px;
+      line-height: 1;
+      margin-bottom: 2px;
     }
 
     .cor {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--ink-3);
-      text-decoration: line-through
+      text-decoration: line-through;
     }
 
     .disc-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 22px;
-      padding: 0 9px;
+      height: 18px;
+      padding: 0 6px;
       border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: -.02em;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: -.01em;
       color: #0E4E30;
-      background: var(--p-cont);
+      background: #D8F2E4;
       border: none;
       outline: none;
-      box-shadow: 0 1px 3px rgba(18, 72, 46, .08);
+      line-height: 1;
       vertical-align: middle;
     }
 
     .pprice .big {
       display: flex;
       align-items: baseline;
-      gap: 7px
+      gap: 6px;
+      line-height: 1;
     }
 
     .pprice .big b {
-      font-size: 27px;
+      font-size: 25px;
       font-weight: 800;
       color: var(--p);
-      letter-spacing: -.03em
+      letter-spacing: -.03em;
+      line-height: 1;
     }
 
     .pprice .big span {
-      font-size: 12.5px;
-      color: var(--ink-3)
+      font-size: 12px;
+      color: var(--ink-3);
     }
 
     .pk .btn {
       border-radius: 999px;
     }
 
-    /* favorit dark band */
+    /* promo banner */
+    .promo-banner {
+      max-width: 1060px;
+      margin: 20px auto 0;
+      padding: 0 16px;
+    }
+
+    .promo-card {
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px -8px rgba(18, 72, 46, .22);
+      transition: transform .2s ease, box-shadow .2s ease;
+      cursor: pointer;
+      display: block;
+      background: #185A43;
+    }
+
+    .promo-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px -8px rgba(18, 72, 46, .3);
+    }
+
+    .promo-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      aspect-ratio: 16 / 7.2;
+      object-fit: cover;
+    }
+
+    /* favorit dark band - floating & rounded */
     .favband {
-      background: linear-gradient(160deg, #165A39 0%, #12482E 55%, #0D3722 100%);
+      background: linear-gradient(160deg, #134B30 0%, #0F3D27 55%, #0B2C1C 100%);
       position: relative;
       overflow: hidden;
-      margin-top: 38px
+      max-width: 1060px;
+      margin: 22px 16px 32px;
+      border-radius: 26px;
+      box-shadow: 0 18px 42px -12px rgba(10, 42, 26, .38);
+    }
+
+    @media(min-width: 1092px) {
+      .favband {
+        margin: 26px auto 34px;
+      }
+    }
+
+    .favband-bg {
+      position: absolute;
+      inset: 0;
+      background: url('/img/fav-bg.jpg') center center / cover no-repeat;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 1;
+      border-radius: inherit;
     }
 
     .favband::before {
@@ -1176,14 +1808,16 @@
       position: absolute;
       inset: 0;
       background: radial-gradient(120% 80% at 80% 0%, rgba(143, 200, 169, .14), transparent 60%);
-      pointer-events: none
+      pointer-events: none;
+      z-index: 1;
     }
 
     .favband .in {
       position: relative;
+      z-index: 2;
       max-width: 1100px;
       margin: 0 auto;
-      padding: 34px 16px 38px
+      padding: 30px 16px 32px;
     }
 
     .favband .fh {
@@ -1220,10 +1854,8 @@
       gap: 16px;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
-      padding: 4px 2px 12px;
+      padding: 8px 6px 20px;
       scrollbar-width: none;
-      -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent);
-      mask-image: linear-gradient(90deg, #000 94%, transparent)
     }
 
     .fav::-webkit-scrollbar {
@@ -1234,7 +1866,7 @@
       flex: 0 0 min(280px, 76vw);
       scroll-snap-align: start;
       background: #fff;
-      border-radius: 11px;
+      border-radius: 20px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -1261,16 +1893,14 @@
       position: absolute;
       top: 11px;
       left: 11px;
-      height: 22px;
-      font-size: 10.5px;
-      padding: 0 8px;
-      border-radius: 4px;
+      height: 25px;
+      font-size: 11.5px;
       letter-spacing: .04em;
       text-transform: uppercase
     }
 
     .fc .bd {
-      padding: 15px 17px 16px;
+      padding: 16px 18px 18px;
       display: flex;
       flex-direction: column;
       gap: 9px;
@@ -1278,7 +1908,7 @@
     }
 
     .fc h3 {
-      font-size: 17.5px;
+      font-size: 18px;
       line-height: 1.2
     }
 
@@ -1298,9 +1928,9 @@
       gap: 6px;
       align-self: flex-start;
       background: var(--surface);
-      border-radius: 6px;
-      padding: 5px 9px;
-      font-size: 11px;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 11.5px;
       color: var(--ink-2);
       font-weight: 600
     }
@@ -1310,7 +1940,7 @@
       justify-content: space-between;
       align-items: flex-end;
       border-top: 1px solid var(--line);
-      padding-top: 12px;
+      padding-top: 13px;
       margin-top: auto
     }
 
@@ -1334,13 +1964,13 @@
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      height: 35px;
-      padding: 0 15px;
+      height: 38px;
+      padding: 0 18px;
       border-radius: 999px;
       border: 1.5px solid var(--p);
       color: var(--p);
       font-weight: 700;
-      font-size: 12.5px
+      font-size: 13px
     }
 
     /* semua wahana */
@@ -1375,15 +2005,33 @@
 
     .tb2 {
       height: 38px;
-      padding: 0 17px;
-      border-radius: 7px;
+      padding: 0 18px;
+      border-radius: 999px;
       border: 1.5px solid var(--line);
       background: var(--surface);
       font-size: 13px;
       font-weight: 700;
       color: var(--ink-2);
       flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       transition: .16s
+    }
+
+    .tb2 .ico {
+      flex-shrink: 0;
+      transition: fill .16s, color .16s;
+    }
+
+    .tb2:not(.on) .ico {
+      color: #F59E0B;
+      fill: #F59E0B;
+    }
+
+    .tb2.on .ico {
+      color: #fff;
+      fill: #fff;
     }
 
     .tb2:hover {
@@ -1424,8 +2072,7 @@
     .wc {
       display: flex;
       gap: 14px;
-      padding: 11px 13px;
-      border-radius: 10px;
+      padding: 13px;
       text-align: left;
       cursor: pointer;
       transition: transform .18s, border-color .18s, box-shadow .18s;
@@ -1441,9 +2088,9 @@
     }
 
     .wc .im {
-      width: 92px;
-      min-height: 92px;
-      border-radius: 7px;
+      width: 96px;
+      min-height: 96px;
+      border-radius: 14px;
       flex-shrink: 0;
       background-color: var(--p-cont);
       background-size: cover;
@@ -1453,12 +2100,11 @@
 
     .wc .im .tag {
       position: absolute;
-      top: 6px;
-      left: 6px;
-      height: 18px;
+      top: 7px;
+      left: 7px;
+      height: 19px;
       font-size: 9.5px;
-      padding: 0 6px;
-      border-radius: 3px;
+      padding: 0 8px
     }
 
     .wc .bd {
@@ -1918,7 +2564,7 @@
 
     .mo {
       display: grid;
-      grid-template-columns: 48px minmax(0, 1fr) 22px;
+      grid-template-columns: 48px minmax(0, 1fr);
       align-items: center;
       gap: 14px;
       min-height: 76px;
@@ -2866,231 +3512,14 @@
 
     .modal .in {
       background: #fff;
-      border-radius: 12px;
-      padding: 20px;
+      border-radius: 24px;
+      padding: 22px;
       width: min(94vw, 480px);
       max-height: 90vh;
       max-height: calc(100dvh - 36px);
       overflow: auto;
       animation: pop .3s both;
       box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .5)
-    }
-
-    /* search modal */
-    #searchModal {
-      display: none;
-      align-items: flex-start;
-      justify-content: center;
-      padding: 16px 14px 24px;
-    }
-
-    #searchModal.show {
-      display: flex;
-      animation: searchBackdropFade .2s ease-out both;
-    }
-
-    #searchModal .sm-box {
-      margin-top: 6px;
-      animation: searchSlideFromTop .32s cubic-bezier(.16, 1, .3, 1) both;
-      box-shadow: 0 25px 60px -15px rgba(8, 34, 24, .45), 0 0 0 1px rgba(0, 0, 0, .06);
-    }
-
-    @keyframes searchBackdropFade {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes searchSlideFromTop {
-      from {
-        opacity: 0;
-        transform: translateY(-70px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .sm-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .sm-inp-wrap {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1.5px solid var(--line);
-      border-radius: 7px;
-      padding: 0 11px;
-      height: 42px;
-      gap: 8px;
-      transition: border-color .15s, box-shadow .15s;
-    }
-
-    .sm-inp-wrap:focus-within {
-      border-color: var(--p);
-      box-shadow: 0 0 0 3px rgba(27, 107, 68, .12);
-      background: #fff;
-    }
-
-    .sm-icon {
-      color: var(--ink-3);
-      display: flex;
-    }
-
-    .sm-input {
-      flex: 1;
-      border: none;
-      background: transparent;
-      outline: none;
-      font-size: 14px;
-      color: var(--ink);
-    }
-
-    .sm-input::placeholder {
-      color: var(--ink-3);
-    }
-
-    .sm-clear {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 5px;
-      background: rgba(0, 0, 0, .07);
-      color: var(--ink-2);
-      cursor: pointer;
-    }
-
-    .sm-clear:hover {
-      background: rgba(0, 0, 0, .14);
-    }
-
-    .sm-results {
-      max-height: min(60vh, 380px);
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-right: 2px;
-    }
-
-    .sm-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: var(--ink-3);
-      padding: 4px 2px;
-    }
-
-    .sm-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 8px 10px;
-      border-radius: 7px;
-      border: 1px solid transparent;
-      background: #fff;
-      text-align: left;
-      cursor: pointer;
-      transition: background .12s, border-color .12s, transform .1s;
-    }
-
-    .sm-item:hover {
-      background: var(--p-cont);
-      border-color: rgba(27, 107, 68, .2);
-      transform: translateX(2px);
-    }
-
-    .sm-thumb {
-      width: 44px;
-      height: 44px;
-      border-radius: 6px;
-      background-size: cover;
-      background-position: center;
-      flex-shrink: 0;
-    }
-
-    .sm-info {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .sm-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .sm-name {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--ink);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .sm-tag {
-      font-size: 9.5px;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 3px;
-      color: #fff;
-    }
-
-    .sm-desc {
-      font-size: 11.5px;
-      color: var(--ink-3);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .sm-price {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 2px;
-      flex-shrink: 0;
-    }
-
-    .sm-price b {
-      font-size: 13px;
-      color: var(--p);
-      font-weight: 800;
-    }
-
-    .sm-view {
-      font-size: 10.5px;
-      color: var(--ink-3);
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-    }
-
-    .sm-empty {
-      padding: 32px 16px;
-      text-align: center;
-      color: var(--ink-3);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .sm-empty p {
-      font-size: 13.5px;
-      margin: 0;
     }
 
     #parkModal .in {
@@ -3123,24 +3552,14 @@
       }
 
       .modal .in {
-        padding: 14px;
-        border-radius: 10px;
+        padding: 16px;
+        border-radius: 20px;
         max-height: calc(100dvh - 20px)
       }
 
       #parkModal .in {
-        padding: 12px 10px 10px;
-        border-radius: 10px
-      }
-
-      #searchModal {
-        padding: 8px 10px 18px;
-        align-items: flex-start;
-      }
-
-      #searchModal .sm-box {
-        margin-top: 0;
-        max-height: calc(100dvh - 20px);
+        padding: 14px 12px 12px;
+        border-radius: 22px
       }
 
       .mh {
@@ -3384,7 +3803,7 @@
 
       .hero-in {
         min-height: 500px;
-        padding: 34px 30px 74px
+        padding: 34px 30px 44px
       }
 
       .loc {
@@ -3407,6 +3826,10 @@
 
       .fc {
         flex-basis: 300px
+      }
+
+      .fav .pk {
+        flex-basis: 320px
       }
 
       .dgrid {
@@ -3493,21 +3916,8 @@
         font-size: 19px
       }
 
-      .locbtn {
-        height: 36px;
-        padding: 0 11px;
-        font-size: 12px;
-        gap: 5px
-      }
-
-      .langbtn {
-        height: 36px;
-        padding: 0 9px;
-        font-size: 12px
-      }
-
       .hactions {
-        gap: 6px
+        gap: 10px
       }
 
       .hero-in {
@@ -3557,6 +3967,31 @@
     let undoBuf = null, undoTimer = null, modalOpen = null;
     const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
     cart = ls.get('ptx_cart') || []; order = ls.get('ptx_order');
+    const saveCart = () => { ls.set('ptx_cart', cart); updateCartBadge(); };
+    const wById = id => CAT.wahana.find(w => w.id === id), pById = id => CAT.paket.find(p => p.id === id);
+    const ref = (type, id) => type === 'paket' ? pById(id) : wById(id);
+    const img = id => `background-image:url('/img/wahana/${id}.jpg');background-size:cover;background-position:center;background-repeat:no-repeat`;
+    const heroImg = `background-image:url('/img/hero-pandatix-c.jpg');background-size:cover;background-position:center 62%`;
+    const thumbStyle = it => { const p = it.type === 'paket' ? pById(it.refId || it.id) : null; return img(p ? p.wahanaIds[0] : (it.refId || it.id)) };
+    const stepperHTML = (id, v, fn) => `<div class="stepper" id="${id}"><button type="button" aria-label="${L('Kurangi jumlah')}" onclick="${fn}(-1)">${ico('minus', 14, 2.6)}</button><input value="${v}" inputmode="numeric" aria-label="${L('Jumlah')}" oninput="${fn}(0,this)" onblur="this.value=this.value||1"><button type="button" aria-label="${L('Tambah jumlah')}" onclick="${fn}(1)">${ico('plus', 14, 2.6)}</button></div>`;
+    const clampQ = v => Math.max(1, Math.min(CAT.qtyMax, parseInt(v) || 1));
+    const bump = id => { const e = $('#' + id); if (e) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump') } };
+    const disc = p => Math.max(0, Math.round((1 - p.harga / p.normal) * 100));
+    /* ---------- helper data & teks ---------- */
+    const L = id => id;
+    const wn = w => w.nama;
+    const wd = w => w.desc;
+    const pn = p => p.nama;
+    const pd = p => p.desc;
+    const ct = c => c;
+    const zt = z => z;
+    const hTxt = h => String(h);
+    const hReq = h => /^\d/.test(String(h)) ? 'Syarat tinggi ' + h : hTxt(h);
+    const rowName = r => r.nama;
+    const itemName = r => r.nama;
+    const txName = n => n;
+    window.PTX = { wn, ct, zt, L };
+
     function updateCartBadge() {
       const b = $('#hdrCartBadge');
       if (!b) return;
@@ -3565,81 +4000,7 @@
       b.style.display = count > 0 ? 'flex' : 'none';
     }
     window.updateCartBadge = updateCartBadge;
-    const saveCart = () => { ls.set('ptx_cart', cart); updateCartBadge(); };
-    const wById = id => CAT.wahana.find(w => w.id === id), pById = id => CAT.paket.find(p => p.id === id);
-    const ref = (type, id) => type === 'paket' ? pById(id) : wById(id);
-    const img = id => `background-image:url('/img/wahana/${id}.jpg');background-size:cover;background-position:center;background-repeat:no-repeat`;
-    const heroImg = `background-image:url('/img/hero-pandatix-c.jpg');background-size:cover;background-position:center 62%`;
-    const thumbStyle = it => { const p = it.type === 'paket' ? pById(it.refId || it.id) : null; return img(p ? p.wahanaIds[0] : (it.refId || it.id)) };
-    const stepperHTML = (id, v, fn) => `<div class="stepper" id="${id}"><button type="button" aria-label="${L('Kurangi jumlah', 'Decrease quantity')}" onclick="${fn}(-1)">${ico('minus', 14, 2.6)}</button><input value="${v}" inputmode="numeric" aria-label="${L('Jumlah', 'Quantity')}" oninput="${fn}(0,this)" onblur="this.value=this.value||1"><button type="button" aria-label="${L('Tambah jumlah', 'Increase quantity')}" onclick="${fn}(1)">${ico('plus', 14, 2.6)}</button></div>`;
-    const clampQ = v => Math.max(1, Math.min(CAT.qtyMax, parseInt(v) || 1));
-    const bump = id => { const e = $('#' + id); if (e) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump') } };
-    const disc = p => Math.max(0, Math.round((1 - p.harga / p.normal) * 100));
-    /* ---------- bahasa ---------- */
-    let LANG = ['id', 'en'].includes(ls.get('ptx_lang')) ? ls.get('ptx_lang') : 'id';
-    window.LANG = LANG;
-    const L = (id, en) => LANG === 'en' ? en : id;
-    const EN_W = {
-      'ombak-raksasa': { nama: 'Ocean Roller Coaster', desc: 'The fastest coaster in Pandawa Valley, plunging steeply toward the open sea.' },
-      'seluncur-naga': { nama: 'Dragon Slide', desc: 'An 80-meter water slide with winding turns shaped like a dragon’s body.' },
-      'bianglala': { nama: 'Skyline Ferris Wheel', desc: 'A giant wheel with enclosed cabins and coastal views from 40 meters up.' },
-      'kapal-karam': { nama: 'Shipwreck', desc: 'A shipwreck-themed haunted house with thrilling sound and visual effects.' },
-      'kolam-ombak': { nama: 'Wave Pool', desc: 'An artificial wave pool with fresh waves every 15 minutes.' },
-      'flying-fox': { nama: 'Seagull Flying Fox', desc: 'Glide 250 meters above the coastal canopy on the sea breeze.' },
-      'kereta-mini': { nama: 'Coastal Mini Train', desc: 'A sightseeing train that loops around the whole Pandawa Valley area.' },
-      'dunia-air-cilik': { nama: 'Little Water World', desc: 'A water play area just for kids, with safe shallow depths.' },
-      'rumah-cermin': { nama: 'Mirror Glass House', desc: 'A mirror maze that reflects light in every direction.' },
-      'tornado-air': { nama: 'Water Tornado', desc: 'A giant funnel slide that spins riders before dropping them.' },
-      'komidi-putar': { nama: 'Seaside Carousel', desc: 'A classic carousel with a sea-creature theme.' },
-      'bumper-boat': { nama: 'Bumper Boat', desc: 'Little boats you can bump into each other in a shallow pool.' },
-      'taman-lumba': { nama: 'Dolphin Park', desc: 'An interactive area with a mini dolphin show.' }
-    };
-    const EN_P = {
-      'paket-murah': { nama: 'Budget Package', desc: 'For an easy, fun day out without emptying your wallet.' },
-      'paket-reguler': { nama: 'Regular Package', desc: 'A balanced pick with 3 family-favorite rides.' },
-      'paket-mahal': { nama: 'Premium Package', desc: 'The fullest option — 3 exciting rides for a whole day of fun.' }
-    };
-    const PK_FEATS_EN = {
-      'paket-murah': ['Entry to Pandawa Valley & the Lake Area', 'Little Water World & Seaside Carousel', 'Photo spots at Meru Pagoda & the arched bridges'],
-      'paket-reguler': ['Everything in the Budget Package', 'Coastal Mini Train & Mirror Glass House', 'Seaside Carousel & lakeside photo spots', 'Fast-track access at the main gate'],
-      'paket-mahal': ['Unlimited VIP access to all rides', 'Shipwreck, Bumper Boat & Dolphin Park', 'Private boat rental & exclusive VIP photo spots', 'Rp 25.000 Pandawa food voucher bonus']
-    };
-    const EN_CAT = { Ekstrem: 'Extreme', Air: 'Water', Santai: 'Relaxed', Anak: 'Kids' };
-    const EN_ZONE = { 'Lembah Barat': 'West Valley', 'Zona Keluarga': 'Family Zone', 'Punggungan Atas': 'Upper Ridge', 'Zona Adrenalin': 'Adrenaline Zone', 'Zona Air': 'Water Zone', 'Zona Anak': 'Kids Zone' };
-    const wn = w => LANG === 'en' ? (EN_W[w.id] && EN_W[w.id].nama || w.nama) : w.nama;
-    const wd = w => LANG === 'en' ? (EN_W[w.id] && EN_W[w.id].desc || w.desc) : w.desc;
-    const pn = p => LANG === 'en' ? (EN_P[p.id] && EN_P[p.id].nama || p.nama) : p.nama;
-    const pd = p => LANG === 'en' ? (EN_P[p.id] && EN_P[p.id].desc || p.desc) : p.desc;
-    const ct = c => LANG === 'en' ? (EN_CAT[c] || c) : c;
-    const zt = z => LANG === 'en' ? (EN_ZONE[z] || z) : z;
-    const hTxt = h => { const s = String(h); return LANG === 'en' ? s.replace('Maks', 'Max').replace('Bebas', 'Any height') : s };
-    const hReq = h => /^\d/.test(String(h)) ? L('Syarat tinggi ', 'Minimum height ') + h : hTxt(h);
-    const rowName = r => LANG === 'en' ? (EN_W[r.id] && EN_W[r.id].nama || r.nama) : r.nama;
-    const itemName = r => LANG === 'en' ? ((EN_W[r.id] && EN_W[r.id].nama) || (EN_P[r.id] && EN_P[r.id].nama) || r.nama) : r.nama;
-    const txName = n => { if (LANG !== 'en' || !CAT) return n; const w = CAT.wahana.find(x => x.nama === n); if (w) return wn(w); const p = CAT.paket.find(x => x.nama === n); return p ? pn(p) : n };
-    window.PTX = { wn, ct, zt, L };
-    const flagID = () => `<svg class="flag-svg" viewBox="0 0 24 16" width="22" height="15" aria-hidden="true"><rect width="24" height="8" fill="#E70011"/><rect y="8" width="24" height="8" fill="#FFFFFF"/></svg>`;
-    const flagGB = () => `<svg class="flag-svg" viewBox="0 0 60 30" width="24" height="15" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0 0 L60 30 M60 0 L0 30" stroke="#FFFFFF" stroke-width="6"/><path d="M0 0 L25 12.5 M35 17.5 L60 30 M60 0 L35 12.5 M25 17.5 L0 30" stroke="#C8102E" stroke-width="2"/><path d="M30 0 v30 M0 15 h60" stroke="#FFFFFF" stroke-width="10"/><path d="M30 0 v30 M0 15 h60" stroke="#C8102E" stroke-width="6"/></svg>`;
-    function setLang(v) {
-      if (!['id', 'en'].includes(v)) return;
-      closeLang();
-      if (v === LANG) return;
-      LANG = v; window.LANG = v; ls.set('ptx_lang', v);
-      document.documentElement.lang = v;
-      document.title = L('PANDATIX · Tiket Wahana Lembah Pandawa', 'PANDATIX · Pandawa Valley Ride Tickets');
-      renderShell();
-      if (!CAT) { route(); return }
-      route();
-    }
-    function toggleLangSingle() {
-      setLang(LANG === 'id' ? 'en' : 'id');
-    }
-    window.toggleLangSingle = toggleLangSingle;
-    function toggleLang(e) { if (e) { e.stopPropagation() } const w = $('#langWrap'); if (!w) return; const on = w.classList.toggle('open'); $('#langBtn').setAttribute('aria-expanded', on) }
-    function closeLang() { const w = $('#langWrap'); if (!w || !w.classList.contains('open')) return; w.classList.remove('open'); const b = $('#langBtn'); if (b) b.setAttribute('aria-expanded', 'false') }
-    document.addEventListener('click', e => { if (!e.target.closest('.lang')) closeLang() });
-    function toggleLang() { }
-    function closeLang() { }
+
     /* ---------- search modal ---------- */
     function openSearchModal() {
       showModal('searchModal');
@@ -3682,18 +4043,18 @@
       }
 
       if (!list.length) {
-        res.innerHTML = `<div class="sm-empty">${ico('search', 28, 1.8)}<p>${L('Tidak ada wahana yang cocok dengan “' + esc(q) + '”', 'No rides matched “' + esc(q) + '”')}</p></div>`;
+        res.innerHTML = `<div class="sm-empty">${ico('search', 28, 1.8)}<p>Tidak ada wahana yang cocok dengan “${esc(q)}”</p></div>`;
         return;
       }
 
-      res.innerHTML = `${!term ? `<div class="sm-label">${L('Wahana Terpopuler', 'Popular Rides')}</div>` : `<div class="sm-label">${L('Hasil Pencarian (' + list.length + ')', 'Search Results (' + list.length + ')')}</div>`}` +
+      res.innerHTML = `${!term ? `<div class="sm-label">Wahana Terpopuler</div>` : `<div class="sm-label">Hasil Pencarian (${list.length})</div>`}` +
         list.map(w => `<button type="button" class="sm-item" onclick="closeModal('searchModal');go('/w/${w.id}')">
           <div class="sm-thumb" style="${img(w.id)}"></div>
           <div class="sm-info">
             <div class="sm-row"><span class="sm-name">${esc(wn(w))}</span><span class="sm-tag ${w.kategori}">${ct(w.kategori)}</span></div>
             <p class="sm-desc">${esc(wd(w))}</p>
           </div>
-          <div class="sm-price"><b>${rp(w.harga)}</b><span class="sm-view">${L('Lihat', 'View')} ${ico('right', 12, 2.6)}</span></div>
+          <div class="sm-price"><b>${rp(w.harga)}</b><span class="sm-view">${ico('right', 12, 2.5)} Lihat</span></div>
         </button>`).join('');
     }
     window.doModalSearch = doModalSearch;
@@ -3702,25 +4063,27 @@
     function renderShell() {
       const cartCount = cart ? cart.reduce((s, c) => s + c.qty, 0) : 0;
       $('#shellTop').innerHTML = `<header class="hdr"><div class="wrap hwrap">
-    <a class="logo" href="#/" aria-label="${L('PANDATIX, kembali ke beranda', 'PANDATIX, back to home')}">PANDATIX</a>
+    <a class="logo" href="#/" aria-label="PANDATIX, kembali ke beranda">PANDATIX</a>
     <div class="hspacer"></div>
     <div class="hactions">
-      <button type="button" class="hdr-search-btn" onclick="openSearchModal()" aria-label="${L('Cari wahana', 'Search rides')}" title="${L('Cari wahana', 'Search rides')}">${ico('search', 18, 2.3)}</button>
-      <button type="button" class="hdr-flag-btn" onclick="toggleLangSingle()" aria-label="${L('Ganti bahasa', 'Switch language')}" title="${LANG === 'id' ? 'Bahasa Indonesia (Klik untuk English)' : 'English (Click for Bahasa Indonesia)'}">${LANG === 'id' ? flagID() : flagGB()}</button>
-      <button type="button" class="hdr-cart-btn" onclick="go('/bayar')" aria-label="${L('Keranjang & Pembayaran', 'Cart & Payment')}" title="${L('Keranjang & Pembayaran', 'Cart & Payment')}">
-        ${ico('cart', 18, 2.2)}
+      <button type="button" class="hdr-btn" onclick="openSearchModal()" aria-label="Cari wahana" title="Cari wahana">
+        ${ico('search', 23, 2.1)}
+      </button>
+      <button type="button" class="hdr-btn" onclick="go('/tiket')" aria-label="Tiket Saya" title="Tiket Saya">
+        ${ico('ticket', 23, 2.1)}
+      </button>
+      <button type="button" class="hdr-btn" onclick="go('/bayar')" aria-label="Keranjang & Pembayaran" title="Keranjang & Pembayaran">
+        ${ico('cart', 23, 2.1)}
         <span class="hdr-cart-badge" id="hdrCartBadge" style="${cartCount > 0 ? '' : 'display:none'}">${cartCount}</span>
       </button>
-    </div></header>`;
-      $('#ftr').innerHTML = `<div class="fwave" aria-hidden="true"><svg viewBox="0 0 1440 96" preserveAspectRatio="none">
-      <path d="M0 40 C160 26 320 26 470 36 C620 46 760 40 900 30 C1060 18 1240 26 1440 44 L1440 96 L0 96 Z" fill="#1C4836"/>
-      <path d="M0 54 C180 64 360 52 540 52 C720 52 840 24 980 12 C1104 2 1230 16 1340 34 C1392 42 1418 44 1440 44 L1440 96 L0 96 Z" fill="#143A2B"/>
-    </svg></div>
+    </div>
+  </div></header>`;
+      $('#ftr').innerHTML = `<div class="ftr-art" aria-hidden="true"><img src="/img/Copy%20of%20Mengelola%20Prodi.png" alt="" class="ftr-art-img" loading="lazy" decoding="async"></div>
     <div class="fp"><div class="wrap">
     <span class="lg">PANDATIX</span>
-    <p class="ds">${L('Platform tiket resmi &amp; petualangan seru Wisata Lembah Pandawa.', 'Official ticket platform &amp; exciting adventures at Pandawa Valley.')}</p>
-    <div class="fi"><span class="ic">${ico('clock', 22, 1.9)}</span><div class="tx"><b>${L('Jam Operasional', 'Opening Hours')}</b><span>${L('Buka setiap hari pukul 07.00 - 17.00 WIB', 'Open daily 07.00 - 17.00 WIB')}</span></div></div>
-    <div class="fi"><span class="ic">${ico('pin', 22, 1.9)}</span><div class="tx"><b>${L('Lokasi', 'Location')}</b><span>${L('Wisata Lembah Pandawa, Pandaan, Pasuruan, Jawa Timur', 'Pandawa Valley, Pandaan, Pasuruan, East Java')}</span></div></div>
+    <p class="ds">Platform tiket resmi &amp; petualangan seru Wisata Lembah Pandawa.</p>
+    <div class="fi"><span class="ic">${ico('clock', 22, 1.9)}</span><div class="tx"><b>Jam Operasional</b><span>Buka setiap hari pukul 07.00 - 17.00 WIB</span></div></div>
+    <div class="fi"><span class="ic">${ico('pin', 22, 1.9)}</span><div class="tx"><b>Lokasi</b><span>Wisata Lembah Pandawa, Pandaan, Pasuruan, Jawa Timur</span></div></div>
     <a class="ig" href="https://www.instagram.com/lembahpandawa" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1.15" fill="currentColor" stroke="none"/></svg> @lembahpandawa</a>
     <div class="hr"></div>
     <p class="cp">© 2026 PANDATIX. All rights reserved.</p>
@@ -3730,40 +4093,69 @@
     <div class="sm-head">
       <div class="sm-inp-wrap">
         <span class="sm-icon">${ico('search', 17, 2.2)}</span>
-        <input type="text" id="modalSearchInput" class="sm-input" placeholder="${L('Cari nama wahana atau kategori...', 'Search ride name or category...')}" oninput="doModalSearch(this.value)" autocomplete="off" />
-        <button type="button" class="sm-clear" id="modalSearchClear" onclick="clearModalSearch()" aria-label="${L('Bersihkan', 'Clear')}">${ico('x', 14, 2.4)}</button>
+        <input type="text" id="modalSearchInput" class="sm-input" placeholder="Cari nama wahana atau kategori..." oninput="doModalSearch(this.value)" autocomplete="off" />
+        <button type="button" class="sm-clear" id="modalSearchClear" onclick="clearModalSearch()" aria-label="Bersihkan">${ico('x', 14, 2.4)}</button>
       </div>
-      <button class="xbtn" onclick="closeModal('searchModal')" aria-label="${L('Tutup', 'Close')}">${ico('x', 18, 2.4)}</button>
+      <button class="xbtn" onclick="closeModal('searchModal')" aria-label="Tutup">${ico('x', 18, 2.4)}</button>
     </div>
     <div class="sm-results" id="modalSearchResults"></div>
   </div></div>
   <div class="modal" id="parkModal"><div class="in" style="width:min(96vw,900px)">
-    <div class="mh"><div><h3>${L('Peta kawasan Lembah Pandawa', 'Pandawa Valley Area Map')}</h3><p>${L('Ketuk titik bernomor untuk melihat wahana', 'Tap a numbered pin to see the ride')}</p></div><button class="xbtn" onclick="closeModal('parkModal')" aria-label="${L('Tutup', 'Close')}">${ico('x', 18, 2.4)}</button></div>
+    <div class="mh"><div><h3>Peta kawasan Lembah Pandawa</h3><p>Ketuk titik bernomor untuk melihat wahana</p></div><button class="xbtn" onclick="closeModal('parkModal')" aria-label="Tutup">${ico('x', 18, 2.4)}</button></div>
     <div id="parkBody"></div>
   </div></div>
   <div class="modal qmodal" id="qm"><div class="in">
-    <div class="qrw" id="qmQr"></div><b id="qmCode"></b><p>${L('Naikkan kecerahan layar agar kode mudah dipindai petugas.', 'Turn up your screen brightness so staff can scan the code easily.')}</p>
-    <button class="btn btn-out block" onclick="closeModal('qm')">${L('Tutup', 'Close')}</button>
+    <div class="qrw" id="qmQr"></div><b id="qmCode"></b><p>Naikkan kecerahan layar agar kode mudah dipindai petugas.</p>
+    <button class="btn btn-out block" onclick="closeModal('qm')">Tutup</button>
   </div></div>`;
       $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.id) }));
-      document.onkeydown = e => { if (e.key === 'Escape') { if (modalOpen) closeModal(modalOpen); closeLang() } };
+      document.onkeydown = e => { if (e.key === 'Escape') { if (modalOpen) closeModal(modalOpen); } };
     }
     function showModal(id) { $('#' + id).classList.add('show'); document.body.style.overflow = 'hidden'; modalOpen = id }
     function closeModal(id) { const m = $('#' + id); if (!m) return; m.classList.remove('show'); if (modalOpen === id) { modalOpen = null; document.body.style.overflow = '' } }
     /* ---------- router ---------- */
     const app = $('#app');
     function go(h) { location.hash = h }
+    function renderSkeleton(h) {
+      if (h === '/') {
+        const skCard = () => `<article class="card pk" style="pointer-events:none"><div class="pk-header"><div class="skel" style="height:22px;width:54%"></div></div><div class="pk-slider-wrap"><div class="skel" style="height:100%;border-radius:10px"></div></div><div class="pbody"><div class="skel" style="height:14px;width:92%"></div><div class="skel" style="height:14px;width:72%"></div><div class="skel" style="height:16px;width:68%;margin-top:6px"></div><div class="skel" style="height:16px;width:76%"></div><div class="skel" style="height:16px;width:62%"></div><div class="pk-spacer"></div><div class="skel" style="height:28px;width:48%;margin-bottom:6px"></div><div class="skel" style="height:40px;border-radius:999px"></div></div></article>`;
+        const skWahana = () => `<div class="card wc" style="pointer-events:none"><div class="im skel"></div><div class="bd"><div class="skel" style="height:12px;width:28%"></div><div class="skel" style="height:18px;width:74%;margin-top:4px"></div><div class="skel" style="height:13px;width:90%;margin-top:4px"></div><div class="ft" style="margin-top:auto"><div class="skel" style="height:22px;width:40%"></div><div class="skel" style="height:34px;width:74px;border-radius:999px"></div></div></div></div>`;
+        app.innerHTML = `
+  <section class="hero"><div class="hero-art skel skel-dark" aria-hidden="true"></div>
+    <div class="hero-in">
+      <div class="skel skel-dark" style="height:38px;width:min(540px,88%);border-radius:12px"></div>
+      <div class="skel skel-dark" style="height:18px;width:min(420px,74%);border-radius:10px"></div>
+    </div>
+    <div class="hero-curve">${heroCurveSVG()}</div></section>
+  <div class="promo-banner"><div class="promo-card skel" style="aspect-ratio:16/7.2;border-radius:20px;box-shadow:none"></div></div>
+  <section class="favband"><div class="in">
+    <div class="fh"><div class="skel skel-dark" style="height:28px;width:240px"></div></div>
+    <div class="fav">${skCard()}${skCard()}${skCard()}</div>
+  </div></section>
+  <div class="page"><section class="sec" style="margin-top:30px">
+    <div class="sec-h"><div class="skel" style="height:26px;width:180px"></div></div>
+    <div class="tabs"><div class="skel" style="height:38px;width:88px;border-radius:999px"></div><div class="skel" style="height:38px;width:96px;border-radius:999px"></div><div class="skel" style="height:38px;width:82px;border-radius:999px"></div></div>
+    <div class="wgrid">${skWahana()}${skWahana()}${skWahana()}${skWahana()}</div>
+  </section></div>`;
+      } else {
+        app.innerHTML = `<div class="page ${h.startsWith('/w/') ? '' : 'narrow'}"><div class="card box" style="display:grid;gap:14px"><div class="skel" style="height:26px;width:55%"></div><div class="skel" style="height:180px"></div><div class="skel" style="height:16px;width:82%"></div><div class="skel" style="height:46px;border-radius:999px"></div></div></div>`;
+      }
+    }
     async function route() {
-      if (!CAT) { try { CAT = await api('/api/catalog') } catch (e) { app.innerHTML = `<div class="page narrow"><div class="card box"><h3>${L('Server tidak dapat dihubungi', 'Server is unreachable')}</h3><p style="color:var(--ink-3);font-size:13.5px;margin-top:8px">${L('Muat ulang halaman beberapa saat lagi.', 'Please reload the page in a moment.')}</p></div></div>`; return } }
       const h = location.hash.slice(1) || '/';
+      document.body.classList.toggle('is-home', h === '/');
+      document.body.classList.toggle('not-home', h !== '/');
+      if (!CAT) {
+        renderSkeleton(h);
+        try { CAT = await api('/api/catalog') } catch (e) { app.innerHTML = `<div class="page narrow"><div class="card box"><h3>${L('Server tidak dapat dihubungi')}</h3><p style="color:var(--ink-3);font-size:13.5px;margin-top:8px">${L('Muat ulang halaman beberapa saat lagi.')}</p></div></div>`; return }
+      }
       if (ES && !/^\/(tunggu|tiket)/.test(h)) { ES.close(); ES = null }
       if (h !== '/') {
-        if (window.__heroTimer) { clearInterval(window.__heroTimer); window.__heroTimer = null; }
         if (window.__favTimer) { clearInterval(window.__favTimer); window.__favTimer = null; }
-        if (window.__pkIntervals) { window.__pkIntervals.forEach(clearInterval); window.__pkIntervals = []; }
         if (window.__pkTimers) { window.__pkTimers.forEach(clearInterval); window.__pkTimers = []; }
       }
       window.scrollTo({ top: 0, behavior: 'instant' });
+      updateCartBadge();
       let m;
       if (h === '/') return pgHome();
       if (m = h.match(/^\/w\/([\w-]+)$/)) return pgDetail(m[1]);
@@ -3773,282 +4165,98 @@
       go('/');
     }
     addEventListener('hashchange', route);
+    window.addEventListener('scroll', () => {
+      document.body.classList.toggle('is-scrolled', window.scrollY > 20);
+    }, { passive: true });
     /* ---------- HOME ---------- */
     const PK_FEATS = {
-      'paket-murah': ['Tiket masuk Lembah Pandawa & Area Danau', 'Dunia Air Cilik & Komidi Putar Bahari', 'Spot foto Pagoda Meru & jembatan lengkung'],
-      'paket-reguler': ['Semua fasilitas tiket Paket Murah', 'Kereta Mini Pesisir & Rumah Kaca Cermin', 'Komidi Putar Bahari & spot foto danau', 'Akses jalur fast-track gate utama'],
-      'paket-mahal': ['Bebas akses wahana tanpa batas antre (VIP)', 'Kapal Karam, Bumper Boat & Taman Lumba-Lumba', 'Sewa perahu eksklusif & spot foto khusus VIP', 'Bonus voucher kuliner Pandawa Rp 25.000']
+      'paket-murah': ['Dunia Air Cilik', 'Komidi Putar Bahari', 'Taman Lumba-Lumba'],
+      'paket-reguler': ['Kereta Mini Pesisir', 'Bianglala Cakrawala', 'Kolam Ombak Buatan'],
+      'paket-mahal': ['Kapal Karam', 'Bumper Boat', 'Flying Fox Camar']
     };
-    const pkFeats = p => {
-      const list = LANG === 'en' ? (PK_FEATS_EN[p.id] || null) : (PK_FEATS[p.id] || null);
-      return list || p.wahanaIds.map(i => wn(wById(i)));
-    };
+    const pkFeats = p => (PK_FEATS[p.id] || (p.wahanaIds ? p.wahanaIds.map(i => wn(wById(i))) : []));
     function paketShots(p) {
       if (p.id === 'paket-murah') {
-        return [heroImg, img('komidi-putar'), img('dunia-air-cilik')];
+        return [img('dunia-air-cilik'), img('komidi-putar'), img('taman-lumba')];
       }
       if (p.id === 'paket-reguler') {
-        return [heroImg, img('komidi-putar'), img('kereta-mini')];
+        return [img('kereta-mini'), img('bianglala'), img('kolam-ombak')];
       }
       if (p.id === 'paket-mahal') {
-        return [heroImg, img('kapal-karam'), img('bumper-boat')];
+        return [img('kapal-karam'), img('bumper-boat'), img('flying-fox')];
       }
       const ids = p.wahanaIds || [];
-      return [heroImg, img(ids[0] || 'komidi-putar'), img(ids[1] || 'kereta-mini')];
+      return ids.slice(0, 3).map(id => img(id));
     }
     function paketHTML(p) {
       const d = disc(p);
       const s = paketShots(p);
       const isPopular = p.id === 'paket-reguler';
-      const popBadge = isPopular ? `<span class="pk-pop-badge">${L('Paling Populer', 'Most Popular')}</span>` : '';
+      const popBadge = isPopular ? `<span class="pk-pop-badge">${L('Paling Populer')}</span>` : '';
       return `<article class="card pk ${isPopular ? 'popular' : ''}" data-pk="${p.id}">
     <div class="pk-header">
       <div class="ptitle"><h3>${esc(pn(p))}</h3>${popBadge}</div>
     </div>
     <div class="pk-slider-wrap">
       <div class="pk-slider" id="pkSlider_${p.id}">
-        ${s.map((shotStyle) => `<div class="pk-slide" onclick="pkSlideNext('${p.id}')"><div class="pk-slide-img" style="${shotStyle}"></div></div>`).join('')}
-      </div>
-      <div class="pk-dots" id="pkDots_${p.id}">
-        ${s.map((_, sIdx) => `<button type="button" class="s-dot ${sIdx === 0 ? 'on' : ''}" onclick="pkSlideGo('${p.id}', ${sIdx})" aria-label="Slide ${sIdx + 1}"></button>`).join('')}
+        ${s.map((shotStyle) => `<div class="pk-slide"><div class="pk-slide-img" style="${shotStyle}"></div></div>`).join('')}
       </div>
     </div>
     <div class="pbody">
-      <ul class="feats">${pkFeats(p).map(f => `<li><span class="st">${ico('check', 14, 2.8)}</span>${esc(f)}</li>`).join('')}</ul>
-      <div class="pprice"><div class="cor-row"><span class="cor">${rp(p.normal)}</span><span class="disc-pill">-${d}%</span></div><div class="big"><b>${rp(p.harga)}</b><span>${L('/ orang', '/ person')}</span></div></div>
-      <button class="btn block" onclick="buyPaket('${p.id}')">${L('Pilih Paket Ini', 'Choose This Package')} ${ico('right', 18, 2.6)}</button>
+      ${pd(p) ? `<p class="d">${esc(pd(p))}</p>` : ''}
+      <ul class="feats">${pkFeats(p).map(f => `<li><span class="st">${ico('check', 11, 2.8)}</span>${esc(f)}</li>`).join('')}</ul>
+      <div class="pk-spacer"></div>
+      <div class="pprice"><div class="cor-row"><span class="cor">${rp(p.normal)}</span><span class="disc-pill">-${d}%</span></div><div class="big"><b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div></div>
+      <button class="btn block" onclick="buyPaket('${p.id}')">${L('Pilih Paket Ini')} ${ico('right', 17, 2.6)}</button>
     </div></article>`;
     }
-    const cardHTML = (w, i) => `<button class="card wc" style="animation-delay:${i * 35}ms" onclick="go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><span class="k">${ct(w.kategori)}</span><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span><div class="ft"><div><small>${L('Harga', 'Price')}</small><b>${rp(w.harga)}</b></div><span class="go">${L('Lihat', 'View')} ${ico('right', 13, 2.6)}</span></div></div></button>`;
-    const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ', 'Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga', 'Price')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat', 'View')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
-    function heroSceneSVG() {
-      const cx = 720;
-      /* clouds */
-      const cloud = (x, y, s, o, d) => `<g transform="translate(${x} ${y})"><g class="cl" style="animation-duration:${d}s"><g transform="scale(${s})" opacity="${o}">
-    <ellipse cx="2" cy="16" rx="72" ry="15" fill="#A8BCBE" opacity=".22"/>
-    <rect x="-76" y="2" width="152" height="20" rx="10" fill="url(#hcB)"/>
-    <ellipse cx="-42" cy="6" rx="34" ry="18" fill="url(#hcB)"/>
-    <ellipse cx="40" cy="8" rx="30" ry="16" fill="url(#hcB)"/>
-    <ellipse cx="0" cy="-2" rx="56" ry="25" fill="url(#hcA)"/>
-    <ellipse cx="-16" cy="-15" rx="30" ry="19" fill="url(#hcA)"/>
-    <ellipse cx="24" cy="-9" rx="22" ry="15" fill="url(#hcA)"/>
-    <ellipse cx="-24" cy="-7" rx="22" ry="13" fill="#FFFFFF" opacity=".7"/>
-    <ellipse cx="6" cy="15" rx="58" ry="7" fill="#B9CCCC" opacity=".38"/>
-  </g></g></g>`;
-      const clouds = cloud(600, 116, 1.12, .86, 88) + cloud(672, 54, .46, .46, 72) + cloud(846, 86, .86, .74, 82) + cloud(884, 164, .7, .5, 76) + cloud(1116, 104, 1, .56, 92) + cloud(1324, 206, .68, .32, 68);
-      /* trees */
-      const tree = (x, y, s, a, b, d) => `<g transform="translate(${x} ${y}) scale(${s})">
-    <ellipse cx="0" cy="1" rx="19" ry="4" fill="#16330F" opacity=".3"/>
-    <rect x="-2.4" y="-20" width="4.8" height="21" rx="2" fill="#43301C"/>
-    <g class="tr" style="animation-duration:${d}s"><circle cx="0" cy="-31" r="16" fill="${a}"/><circle cx="-12" cy="-23" r="12" fill="${b}"/><circle cx="12" cy="-23" r="12" fill="${b}"/><circle cx="0" cy="-40" r="9.5" fill="${a}"/><circle cx="-7" cy="-35" r="7" fill="#FFFFFF" opacity=".1"/><path d="M-13 -31 a 13 13 0 0 1 12 -12" fill="none" stroke="#DDEBC8" stroke-opacity=".22" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="1" cy="-17" rx="17" ry="5" fill="#12300D" opacity=".28"/></g></g>`;
-      const palm = (x, y, s, d) => `<g transform="translate(${x} ${y}) scale(${s})">
-    <path d="M0 0 C -2 -15 1 -29 6 -43" fill="none" stroke="#4C3820" stroke-width="4" stroke-linecap="round"/>
-    <g class="tr" style="animation-duration:${d}s" fill="#4E7A2F">
-      <path d="M6 -44 C -4 -53 -16 -54 -24 -48 C -14 -49 -3 -47 6 -41 Z"/>
-      <path d="M6 -44 C 16 -54 29 -55 37 -49 C 26 -50 15 -47 6 -41 Z"/>
-      <path d="M6 -44 C 2 -57 -3 -66 -12 -70 C -9 -59 -2 -50 4 -42 Z"/>
-      <path d="M6 -44 C 12 -57 18 -64 27 -67 C 21 -58 13 -50 7 -41 Z"/>
-      <path d="M6 -44 C -2 -40 -12 -40 -19 -36 C -11 -34 -1 -37 5 -42 Z" fill="#3E6326"/>
-      <path d="M6 -44 C 14 -39 24 -37 31 -41 C 22 -34 12 -36 6 -41 Z" fill="#3E6326"/>
-    </g></g>`;
-      const tl = [[24, 404, 11], [70, 402, 14], [116, 406, 10], [162, 400, 15], [208, 404, 12], [254, 402, 14], [300, 406, 10], [346, 402, 13], [392, 404, 11], [438, 406, 12], [484, 402, 14], [530, 404, 11], [576, 402, 13], [622, 406, 10], [668, 404, 12], [714, 402, 14], [760, 406, 11], [806, 404, 13], [852, 402, 10], [898, 406, 12], [944, 404, 14], [990, 402, 11], [1036, 404, 13], [1082, 406, 10], [1128, 402, 14], [1174, 404, 11], [1220, 406, 12], [1266, 402, 13], [1312, 404, 10], [1358, 402, 14], [1404, 406, 11]];
-      const treesDistant = tl.map(([x, y, r], i) => `<circle cx="${x}" cy="${y - r * .7}" r="${r}" fill="${['#20451A', '#285021', '#193C16'][i % 3]}"/>`).join('');
-      const treesFar =
-        tree(338, 406, 1.25, '#2A5A22', '#1E4719', 10.4) + tree(408, 404, 1.05, '#25521F', '#1A4217', 9.2) + tree(470, 406, 1.15, '#285822', '#1C4519', 10.8) +
-        tree(526, 404, .95, '#285822', '#1C4519', 9.4) + tree(556, 406, 1.05, '#2C6124', '#1F4B1C', 10.6) + tree(584, 404, .9, '#23501E', '#194016', 8.8) +
-        tree(654, 406, .85, '#25521F', '#1A4217', 10.2) + tree(700, 404, .95, '#23501E', '#194016', 9.6) + tree(748, 406, .9, '#285822', '#1C4519', 10.9) + tree(790, 404, .8, '#25521F', '#1A4217', 9.1) +
-        tree(824, 408, 1.3, '#285822', '#194016', 9.8) + palm(852, 408, .95, 8.6) + tree(872, 410, 1.2, '#22501D', '#173D14', 11.2) +
-        tree(1002, 406, 1.2, '#2A5A22', '#1E4719', 10.1) + tree(1096, 404, 1.35, '#25521F', '#1A4217', 9.4) + tree(1190, 408, 1.5, '#285822', '#1C4519', 11.4) + tree(1286, 404, 1.2, '#2A5A22', '#1E4719', 10.2) + tree(1382, 406, 1.35, '#25521F', '#1A4217', 9.7) +
-        `<g fill="#1F4322"><ellipse cx="640" cy="410" rx="24" ry="9"/><ellipse cx="806" cy="410" rx="22" ry="8"/><ellipse cx="470" cy="410" rx="20" ry="8"/><ellipse cx="980" cy="410" rx="18" ry="7"/></g>`;
-      /* bridge */
-      const bridge = (x1, x2, y, id) => {
-        const mx = (x1 + x2) / 2, pk = y - 32, d = `M${x1} ${y} Q ${mx} ${pk} ${x2} ${y}`;
-        let s = `<g id="${id}">
-      <path d="${d}" fill="none" stroke="#DCE4DA" stroke-width="22" opacity=".38"/>
-      <path d="${d}" fill="none" stroke="#EDF0E7" stroke-width="15" stroke-linecap="round"/>
-      <path d="${d}" fill="none" stroke="#FAFBF6" stroke-width="3.2" stroke-linecap="round" transform="translate(0 -5)" opacity=".9"/>`;
-        for (let t = .04; t < .98; t += .05) {
-          const mt = 1 - t, px = mt * mt * x1 + 2 * mt * t * mx + t * t * x2, py = mt * mt * y + 2 * mt * t * pk + t * t * y;
-          s += `<rect x="${(px - 1.9).toFixed(1)}" y="${(py - 18).toFixed(1)}" width="3.8" height="19" rx="1.7" fill="#F3F5EE"/>`;
-        }
-        return s + `<path d="M${x1} ${y - 15} Q ${mx} ${pk - 15} ${x2} ${y - 15}" fill="none" stroke="#F6F8F1" stroke-width="4" stroke-linecap="round"/></g>`;
-      };
-      /* pagoda */
-      const tiers = [[128, 6], [154, 10], [180, 14], [206, 18], [232, 23], [258, 28], [284, 33], [310, 39], [336, 46]];
-      let meru = '';
-      tiers.forEach(([y, hw], i) => {
-        const R = hw + 12, bw = Math.max(4, hw * .45);
-        if (i > 0) {
-          const by = tiers[i - 1][0] + 7;
-          meru += `<path d="M${cx - bw} ${by} L${cx + bw} ${by} L${cx + bw * .92} ${y - 7} L${cx - bw * .92} ${y - 7} Z" fill="#5B4028"/>
-        <path d="M${cx - bw} ${by} L${cx - bw * .55} ${by} L${cx - bw * .5} ${y - 7} L${cx - bw * .92} ${y - 7} Z" fill="#6A4C2F" opacity=".9"/>
-        <path d="M${cx + bw * .5} ${by} L${cx + bw} ${by} L${cx + bw * .92} ${y - 7} L${cx + bw * .44} ${y - 7} Z" fill="#43301C" opacity=".85"/>`;
-        }
-        const wedge = (tipY, topY, botY) => `M${cx - R} ${tipY} L${cx - R * .72} ${topY + 2.6} L${cx} ${topY} L${cx + R * .72} ${topY + 2.6} L${cx + R} ${tipY} L${cx + R * .8} ${botY - 2.2} L${cx + R * .3} ${botY} L${cx - R * .3} ${botY} L${cx - R * .8} ${botY - 2.2} Z`;
-        meru += `<path d="${wedge(y - 8, y - 13.6, y + 8.5)}" fill="#7A5333"/>
-      <path d="${wedge(y - 8, y - 13, y + 4.5)}" fill="#3B2A1C"/>
-      <path d="M${cx - R * .6} ${y - 11.4} L${cx - R * .3} ${y - 12.6} L${cx + R * .3} ${y - 12.6} L${cx + R * .6} ${y - 11.4}" fill="none" stroke="#57402B" stroke-width="1.7" opacity=".55"/>
-      <path d="M${cx - R} ${y - 8} l -5 -3.6 l .4 5.8 Z" fill="#2F2015"/><path d="M${cx + R} ${y - 8} l 5 -3.6 l -.4 5.8 Z" fill="#2F2015"/>`;
-      });
-      meru += `<path d="M${cx - 50} 350 C${cx - 30} 342 ${cx + 30} 342 ${cx + 50} 350 C${cx + 30} 358 ${cx - 30} 358 ${cx - 50} 350 Z" fill="#30221A"/>
-    <path d="M${cx - 50} 350 C${cx - 30} 358 ${cx + 30} 358 ${cx + 50} 350 C${cx + 30} 363 ${cx - 30} 363 ${cx - 50} 350 Z" fill="#6E5133"/>
-    <path d="M${cx - 50} 350 C${cx - 30} 358 ${cx + 30} 358 ${cx + 50} 350" fill="none" stroke="#A9854E" stroke-width="1.8" stroke-linecap="round"/>
-    <rect x="${cx - 23}" y="354" width="46" height="14" rx="2" fill="#3A2A1B"/>
-    <path d="M${cx - 11} 368 h22 v8 h-22 Z" fill="#30221A"/>
-    <rect x="${cx - 8}" y="118" width="16" height="12" fill="#4A3520"/>
-    <path d="M${cx - 8} 122 h16" stroke="#C09A60" stroke-width="2"/>
-    <rect x="${cx - 3.5}" y="96" width="7" height="24" fill="#4A3520"/>
-    <rect x="${cx - 9}" y="100" width="18" height="4.5" rx="2" fill="#D2AE72"/>
-    <rect x="${cx - 7}" y="107" width="14" height="4" rx="2" fill="#D2AE72"/>
-    <rect x="${cx - 5}" y="113" width="10" height="3.5" rx="1.6" fill="#D2AE72"/>
-    <path d="M${cx} 86 l 5 10 h -10 Z" fill="#D9B76F"/>`;
-      /* foreground foliage */
-      const leaves = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#1F5A40">
-    <path d="M0 0 C-14 -8 -26 -26 -24 -44 C-8 -36 -1 -18 0 0 Z"/>
-    <path d="M4 0 C18 -10 28 -28 26 -46 C10 -38 4 -18 4 0 Z" fill="#174C36"/>
-    <path d="M-2 2 C-6 -14 -2 -30 6 -40 C8 -22 4 -8 -2 2 Z" fill="#2A6B4A"/></g>`;
-      const clump = (x, y, s, d, dl) => `<g transform="translate(${x} ${y}) scale(${s})"><g class="lv" style="animation-duration:${d}s;animation-delay:${dl || 0}s">${leaves(-13, 3, .85)}${leaves(12, 4, .78)}${leaves(0, 0, 1)}</g></g>`;
-      const flyLeaf = (x, y, s, o, d, dl) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}"><g class="lf" style="animation-duration:${d}s;animation-delay:${dl}s"><path d="M0 0 C-7 -5 -11 -14 -8 -22 C-1 -17 2 -8 0 0 Z" fill="#4C8C5A"/><path d="M0 0 C-7 -5 -11 -14 -8 -22" stroke="#2F6B45" stroke-width="1" fill="none"/></g></g>`;
-      const bird = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="#2A3C33" stroke-width="2.2" stroke-linecap="round"><g class="wing"><path d="M-10 0 q 5 -6 10 0"/><path d="M0 0 q 5 -6 10 0"/></g></g>`;
-      return `<svg viewBox="0 0 1440 620" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A5D6D"/><stop offset=".22" stop-color="#557A8C"/><stop offset=".42" stop-color="#7A9AA9"/><stop offset=".54" stop-color="#93AEB6"/><stop offset=".72" stop-color="#A9BEC0"/><stop offset="1" stop-color="#B7C9CA"/></linearGradient>
-      <linearGradient id="hwater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E7265"/><stop offset=".6" stop-color="#2F5F54"/><stop offset="1" stop-color="#265147"/></linearGradient>
-      <linearGradient id="hhaze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D3E2DE" stop-opacity="0"/><stop offset=".55" stop-color="#D3E2DE" stop-opacity=".16"/><stop offset="1" stop-color="#D3E2DE" stop-opacity="0"/></linearGradient>
-      <radialGradient id="hsun"><stop offset="0" stop-color="#FFF4DA" stop-opacity=".26"/><stop offset="1" stop-color="#FFF4DA" stop-opacity="0"/></radialGradient>
-      <linearGradient id="hcA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F1F6F4"/><stop offset="1" stop-color="#D3E1DF"/></linearGradient>
-      <linearGradient id="hcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8FBF9"/><stop offset=".6" stop-color="#E3EDEB"/><stop offset="1" stop-color="#C6D6D4"/></linearGradient>
-      <linearGradient id="hg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FA34F"/><stop offset=".42" stop-color="#5C8338"/><stop offset="1" stop-color="#3F6426"/></linearGradient>
-      <linearGradient id="hg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E9642"/><stop offset=".5" stop-color="#4C7027"/><stop offset="1" stop-color="#33551D"/></linearGradient>
-      <linearGradient id="hwat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A8072"/><stop offset=".45" stop-color="#37685C"/><stop offset="1" stop-color="#265147"/></linearGradient>
-    </defs>
-    <rect width="1440" height="620" fill="url(#hsky)"/>
-    <ellipse cx="1080" cy="96" rx="330" ry="220" fill="url(#hsun)"/>
-    ${clouds}
-    <path d="M0 414 C130 388 240 368 350 362 C448 356 520 336 620 330 L820 330 C918 332 1000 326 1092 334 C1200 346 1320 372 1440 398 L1440 470 L0 470 Z" fill="#5E7A45" opacity=".36"/>
-    <path d="M0 470 L0 392 C60 374 140 356 230 350 C320 344 400 350 470 368 C520 380 570 396 620 404 L620 470 Z" fill="url(#hg1)"/>
-    <path d="M1440 470 L1440 388 C1370 370 1290 356 1200 352 C1110 348 1040 356 980 370 C930 384 880 396 840 402 L840 470 Z" fill="url(#hg2)"/>
-    <path d="M420 470 C436 386 478 340 548 324 C602 312 658 318 700 334 L700 470 Z" fill="url(#hg1)"/>
-    <path d="M766 470 C778 384 820 332 894 318 C962 306 1032 316 1082 336 C1120 352 1180 372 1240 384 L1240 470 Z" fill="url(#hg2)"/>
-    <path d="M470 470 C498 402 540 366 594 352 C640 342 690 346 720 356 L720 470 Z" fill="#466826" opacity=".7"/>
-    <g fill="none" stroke="#BBD882" stroke-opacity=".26" stroke-width="2.2" stroke-linecap="round">
-      <path d="M420 470 C436 386 478 340 548 324 C602 312 658 318 700 334"/>
-      <path d="M766 470 C778 384 820 332 894 318 C962 306 1032 316 1082 336"/>
-      <path d="M1440 388 C1370 370 1290 356 1200 352"/>
-    </g>
-    <g fill="#3E5E1D" opacity=".55"><circle cx="512" cy="392" r="13"/><circle cx="556" cy="380" r="10"/><circle cx="600" cy="372" r="12"/><circle cx="648" cy="366" r="9"/><circle cx="838" cy="368" r="12"/><circle cx="884" cy="358" r="9"/><circle cx="932" cy="356" r="12"/><circle cx="976" cy="364" r="10"/><circle cx="1020" cy="372" r="12"/><circle cx="1068" cy="384" r="9"/><circle cx="1120" cy="394" r="11"/></g>
-    <g fill="#62842C" opacity=".45"><circle cx="540" cy="404" r="10"/><circle cx="640" cy="388" r="8"/><circle cx="900" cy="380" r="9"/><circle cx="1010" cy="392" r="10"/></g>
-    <g><rect x="884" y="330" width="32" height="26" rx="2" fill="#E8DCC3"/><path d="M876 332 L900 310 L924 332 Z" fill="#6E4628"/><rect x="895" y="340" width="8" height="10" fill="#8A6A45"/><rect x="907" y="340" width="6" height="8" fill="#8A6A45"/>
-      <rect x="918" y="338" width="24" height="18" rx="2" fill="#E4D7BD"/><path d="M912 340 L930 324 L948 340 Z" fill="#654126"/><rect x="927" y="346" width="7" height="8" fill="#8A6A45"/></g>
-    <rect x="0" y="360" width="1440" height="74" fill="url(#hhaze)"/>
-    ${meru}
-    <ellipse cx="${cx}" cy="380" rx="92" ry="15" fill="#3E6B2B"/>
-    <path d="M0 396 C140 388 300 390 452 396 C620 402 840 400 1008 392 C1168 384 1330 388 1440 396 L1440 416 C1330 408 1168 406 1008 412 C840 420 620 422 452 416 C300 410 140 408 0 416 Z" fill="#4C732C"/>
-    <path d="M440 412 C480 394 530 386 590 388 C650 390 700 382 760 384 C820 386 870 380 920 384 C960 387 990 392 1004 400 L1004 414 L440 414 Z" fill="#1F471B"/>
-    ${treesDistant}
-    ${treesFar}
-    <rect x="0" y="414" width="1440" height="88" fill="url(#hwat)"/>
-    <ellipse cx="721" cy="432" rx="84" ry="8" fill="#123A30" opacity=".16"/>
-    <g class="wv" opacity=".5">
-      <rect x="556" y="420" width="120" height="2.6" rx="1.3" fill="#CFE4D6" opacity=".5"/><rect x="700" y="430" width="82" height="2.6" rx="1.3" fill="#CFE4D6" opacity=".36"/>
-      <rect x="840" y="422" width="110" height="2.6" rx="1.3" fill="#CFE4D6" opacity=".46"/><rect x="880" y="432" width="70" height="2.6" rx="1.3" fill="#CFE4D6" opacity=".32"/>
-      <rect x="360" y="424" width="96" height="2.6" rx="1.3" fill="#CFE4D6" opacity=".3"/><rect x="1090" y="426" width="104" height="2.6" rx="1.3" fill="#CFE4D6" opacity=".3"/>
-      <rect x="196" y="436" width="72" height="2.2" rx="1.1" fill="#CFE4D6" opacity=".26"/><rect x="1204" y="438" width="86" height="2.2" rx="1.1" fill="#CFE4D6" opacity=".26"/>
-    </g>
-    <g fill="#F4FBF4"><rect class="gl" x="1038" y="419" width="86" height="2.4" rx="1.2" style="animation-delay:-1.5s"/><rect class="gl" x="1066" y="426" width="46" height="2" rx="1" style="animation-delay:-4.5s"/><rect class="gl" x="1026" y="433" width="62" height="2" rx="1" style="animation-delay:-6.8s"/><rect class="gl" x="1058" y="440" width="34" height="1.8" rx=".9" style="animation-delay:-2.9s"/></g>
-    <ellipse cx="584" cy="440" rx="62" ry="5" fill="#1E4A3E" opacity=".3"/><ellipse cx="877" cy="442" rx="62" ry="5" fill="#1E4A3E" opacity=".3"/>
-    ${bridge(533, 635, 436, 'brL')}${bridge(824, 930, 438, 'brR')}
-    <path d="M0 620 L0 470 C100 462 220 458 340 462 C460 466 560 474 650 478 C760 480 850 478 950 476 C1080 472 1240 462 1440 460 L1440 620 Z" fill="#2A5F2B"/>
-    <path d="M0 470 C100 462 220 458 340 462 C460 466 560 474 650 478 C760 480 850 478 950 476 C1080 472 1240 462 1440 460 L1440 486 C1240 488 1080 496 950 500 C850 502 760 504 650 502 C560 498 460 490 340 486 C220 482 100 486 0 494 Z" fill="#376E2F" opacity=".85"/>
-    <path d="M0 620 L0 548 C160 542 320 540 470 544 C620 548 780 550 940 548 C1100 546 1280 542 1440 540 L1440 620 Z" fill="#1F5641" opacity=".22"/>
-    <g fill="#326A2E" opacity=".5"><ellipse cx="620" cy="500" rx="90" ry="16"/><ellipse cx="760" cy="530" rx="120" ry="20"/><ellipse cx="900" cy="492" rx="70" ry="13"/><ellipse cx="450" cy="520" rx="80" ry="15"/><ellipse cx="1060" cy="488" rx="90" ry="15"/><ellipse cx="260" cy="512" rx="110" ry="17"/></g>
-    <g fill="#255926" opacity=".45"><ellipse cx="690" cy="560" rx="130" ry="18"/><ellipse cx="380" cy="552" rx="90" ry="15"/><ellipse cx="980" cy="556" rx="100" ry="16"/><ellipse cx="1200" cy="540" rx="110" ry="16"/></g>
-    <g stroke="#4E8C3A" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".85">
-      <path d="M540 500 l 5 -16 l 5 16 M548 502 l 7 -12 l 1 12"/><path d="M610 486 l 5 -15 l 4 15 M618 488 l 7 -11 l 1 11"/><path d="M665 520 l 4 -14 l 5 14"/><path d="M700 492 l 5 -16 l 5 16 M708 494 l 7 -12 l 1 12"/>
-      <path d="M760 508 l 4 -14 l 4 14"/><path d="M806 488 l 5 -15 l 4 15"/><path d="M860 520 l 5 -16 l 5 16 M868 522 l 7 -12 l 1 12"/><path d="M905 498 l 4 -14 l 5 14"/>
-      <path d="M930 512 l 5 -15 l 4 15"/><path d="M300 500 l 5 -15 l 4 15 M308 502 l 7 -11 l 1 11"/><path d="M380 520 l 4 -14 l 5 14"/><path d="M1100 495 l 5 -15 l 4 15"/><path d="M1180 515 l 4 -14 l 5 14 M1188 517 l 7 -11 l 1 11"/>
-      <path d="M520 560 l 5 -18 l 5 18 M529 562 l 8 -14 l 1 14"/><path d="M640 548 l 4 -16 l 5 16"/><path d="M710 566 l 5 -17 l 4 17"/><path d="M790 552 l 4 -15 l 5 15 M798 554 l 7 -11 l 1 11"/>
-      <path d="M880 562 l 5 -17 l 4 17"/><path d="M950 546 l 4 -15 l 5 15"/><path d="M360 556 l 5 -17 l 4 17"/><path d="M1120 552 l 4 -15 l 5 15"/><path d="M240 566 l 5 -18 l 4 18 M248 568 l 8 -13 l 1 13"/>
-      <path d="M600 572 l 4 -15 l 5 15"/><path d="M840 570 l 5 -17 l 4 17"/><path d="M1030 564 l 4 -15 l 5 15"/><path d="M450 574 l 5 -18 l 4 18"/>
-    </g>
-    <g fill="#23552A"><ellipse cx="600" cy="470" rx="40" ry="12"/><ellipse cx="872" cy="466" rx="34" ry="11"/><ellipse cx="330" cy="478" rx="36" ry="11"/><ellipse cx="1080" cy="474" rx="40" ry="12"/><ellipse cx="140" cy="470" rx="42" ry="12"/><ellipse cx="1310" cy="472" rx="38" ry="11"/></g>
-    <g fill="#2F6B45"><circle cx="566" cy="470" r="15"/><circle cx="596" cy="474" r="11"/><circle cx="918" cy="468" r="13"/><circle cx="946" cy="472" r="16"/></g>
-    <g fill="#2C6A2D" opacity=".6"><ellipse cx="660" cy="548" rx="60" ry="14"/><ellipse cx="820" cy="556" rx="70" ry="15"/><ellipse cx="1040" cy="540" rx="70" ry="14"/><ellipse cx="380" cy="548" rx="66" ry="14"/></g>
-    <g fill="#1F5124" opacity=".55"><ellipse cx="560" cy="586" rx="80" ry="17"/><ellipse cx="760" cy="592" rx="90" ry="18"/><ellipse cx="980" cy="586" rx="76" ry="16"/><ellipse cx="1200" cy="578" rx="80" ry="16"/><ellipse cx="240" cy="584" rx="78" ry="16"/></g>
-    ${clump(505, 578, 1.15, 10.2, -1.4)}${clump(938, 574, 1.2, 11.6, -3.1)}${clump(208, 588, 1.15, 9.4, -2.2)}${clump(1244, 586, 1.2, 12.1, -4.6)}${clump(560, 602, 1, 10.8, -.7)}${clump(1000, 600, 1.05, 9.9, -3.8)}
-    ${flyLeaf(1064, 282, 1.05, .42, 16, -2)}${flyLeaf(1198, 338, .8, .34, 20, -7)}${flyLeaf(330, 346, .9, .4, 18, -5)}${flyLeaf(1236, 196, .68, .26, 23, -11)}
-    <g class="bk" opacity=".5">${bird(800, 196, .8)}${bird(832, 184, .62)}${bird(864, 200, .46)}</g>
-  </svg>`;
-    }
+    const cardHTML = (w, i) => `<button class="card wc" style="animation-delay:${i * 35}ms" onclick="go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><span class="k">${ct(w.kategori)}</span><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="go">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></button>`;
+    const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
     function heroCurveSVG() {
       return `<svg viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 C140 52 300 54 450 50 C600 46 760 34 900 22 C980 15 1060 14 1140 20 C1230 27 1340 36 1440 40 L1440 64 L0 64 Z" fill="#F3F6F3"/></svg>`;
     }
     function pgHome() {
-      const favs = CAT.wahana.filter(w => w.favorit);
       wLimit = 4;
+      window.__curFavIndex = 0;
       app.innerHTML = `
-  <section class="hero">
-    <div class="hero-slider" id="heroSlider">
-      <div class="hero-slide"><img src="/img/hero-banner-1.jpg" alt="${L('Selamat Datang di Lembah Pendawa', 'Welcome to Pandawa Valley')}" class="hero-banner-img" /></div>
-      <div class="hero-slide"><img src="/img/hero-banner-2.jpg" alt="${L('Paket Terusan Lembah Pandawa Lebih Hemat', 'Pandawa Valley All-Access Package Save More')}" class="hero-banner-img" /></div>
-      <div class="hero-slide"><img src="/img/hero-banner-3.jpg" alt="${L('Eksplorasi Wahana Seru', 'Explore Exciting Rides')}" class="hero-banner-img" /></div>
+  <section class="hero"><div class="hero-art" aria-hidden="true"><img id="heroImg" src="/img/hero.jpg?v=2" alt="Lembah Pandawa" fetchpriority="high" decoding="async" onload="this.classList.add('is-ready')" /></div>
+    <div class="hero-in">
+      <h1>${L('Mau seru-seruan di Lembah Pandawa hari ini?')}</h1>
+      <p>${L('Satu tiket buat semua petualangan seru. Pilih wahananya, bayar, langsung scan QR—tanpa ribet!')}</p>
     </div>
-    <div class="slider-dots" id="heroDots">
-      <button type="button" class="s-dot on" onclick="heroGo(0)" aria-label="${L('Slide 1', 'Slide 1')}"></button>
-      <button type="button" class="s-dot" onclick="heroGo(1)" aria-label="${L('Slide 2', 'Slide 2')}"></button>
-      <button type="button" class="s-dot" onclick="heroGo(2)" aria-label="${L('Slide 3', 'Slide 3')}"></button>
+    <div class="hero-curve">${heroCurveSVG()}</div></section>
+  <div class="promo-banner">
+    <div class="promo-card" onclick="go('#tabs')">
+      <img src="/img/promo-banner.jpg" alt="Eksplorasi Wahana Seru" class="promo-img" loading="lazy" decoding="async" />
     </div>
-  </section>
-  <div class="page">
-    ${order ? `<a class="mytix" href="#/tunggu"><span>${ico('ticket', 17, 2.2)} ${L('Kamu punya pesanan aktif', 'You have an active order')}</span><span class="r">${L('Lihat', 'View')} ${ico('right', 16, 2.6)}</span></a>` : ''}
-    <section class="sec" style="margin-top:24px"><div class="sec-h"><div><h2>${L('Paket bundling wisata', 'Tour bundling packages')}</h2></div></div>
-      <div class="pgrid">${CAT.paket.map(paketHTML).join('')}</div></section>
   </div>
-  <section class="favband bleed"><div class="in">
-    <div class="fh"><div><h2>${L('Wahana favorit', 'Favorite rides')}</h2></div></div>
-    <div class="fav" id="favCarousel">${favs.map(favHTML).join('')}</div>
-    <div class="fav-dots-wrap" id="favDots">${favs.map((_, i) => `<button type="button" class="s-dot ${i === 0 ? 'on' : ''}" onclick="favGo(${i})" aria-label="${L('Favorit ' + (i + 1), 'Favorite ' + (i + 1))}"></button>`).join('')}</div>
-  </div></section>
+  <section class="favband">
+    <div class="favband-bg" aria-hidden="true"></div>
+    <div class="in">
+      <div class="fh">
+        <div>
+          <h2>${L('Paket Bundling Wisata', 'Tour Bundle Packages')}</h2>
+        </div>
+      </div>
+      <div class="fav" id="favCarousel">${CAT.paket.map(paketHTML).join('')}</div>
+      <div class="fav-dots-wrap" id="favDots">${CAT.paket.map((_, i) => `<button type="button" class="s-dot ${i === 0 ? 'on' : ''}" onclick="favGo(${i})" aria-label="${L('Paket ' + (i + 1))}"></button>`).join('')}</div>
+    </div></section>
   <div class="page">
-    <section class="sec" style="margin-top:30px"><div class="sec-h"><div><h2>${L('Semua wahana', 'All rides')}</h2></div></div>
+    <section class="sec" style="margin-top:30px"><div class="sec-h"><div><h2>${L('Semua wahana')}</h2></div></div>
       <div class="tabs" id="tabs"></div><div class="wgrid" id="wg"></div>
       <div class="w-more-wrap" id="wMoreWrap"></div></section>
   </div>`;
-      renderTabs(); renderGrid(); initPaketSliders(); initHeroSlider(); initFavSlider();
-    }
-
-    function getClosestSlider() {
-      const vCenter = window.innerHeight / 2;
-      const candidates = [
-        $('#favCarousel'),
-        ...(CAT && CAT.paket ? CAT.paket.map(p => $(`#pkSlider_${p.id}`)) : [])
-      ].filter(Boolean);
-
-      let closest = null;
-      let minDist = Infinity;
-
-      candidates.forEach(el => {
-        const rect = el.getBoundingClientRect();
-        if (rect.bottom > 40 && rect.top < window.innerHeight - 40) {
-          const elCenter = (rect.top + rect.bottom) / 2;
-          const dist = Math.abs(elCenter - vCenter);
-          if (dist < minDist) {
-            minDist = dist;
-            closest = el;
-          }
-        }
-      });
-
-      return closest;
+      const hi = $('#heroImg');
+      if (hi && hi.complete) hi.classList.add('is-ready');
+      renderTabs(); renderGrid(); initPaketSliders(); initFavSlider();
     }
 
     function canAutoScroll(slider) {
-      if (!slider) return false;
+      if (!slider || document.hidden) return false;
       if (slider._isInteracting) return false;
       if (Date.now() < (slider._manualPauseUntil || 0)) return false;
-      // Exception: Hero section always scrolls unless actively swiped
-      if (slider.id === 'heroSlider') return true;
-      return getClosestSlider() === slider;
+      const rect = slider.getBoundingClientRect();
+      return rect.bottom > 60 && rect.top < window.innerHeight - 60;
     }
 
     function attachManualScrollTracker(slider) {
@@ -4075,7 +4283,6 @@
         if (!trackingTouch || !e.touches || e.touches.length !== 1) return;
         const dx = Math.abs(e.touches[0].clientX - startX);
         const dy = Math.abs(e.touches[0].clientY - startY);
-        // Only horizontal swipe on this slider triggers pause, vertical page scroll does not
         if (dx > dy && dx > 8) {
           slider._isInteracting = true;
           pauseManual(6000);
@@ -4093,71 +4300,33 @@
       }, { passive: true });
 
       slider.addEventListener('wheel', (e) => {
-        // Only horizontal wheel scroll on this slider triggers pause
         if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 4) {
           pauseManual(6000);
         }
       }, { passive: true });
     }
 
-    function heroGo(idx) {
-      const slider = $('#heroSlider');
-      if (!slider) return;
-      const slides = slider.querySelectorAll('.hero-slide');
-      if (!slides[idx]) return;
-      slider.scrollTo({ left: slides[idx].offsetLeft, behavior: 'smooth' });
-      updateHeroDots(idx);
-    }
-    window.heroGo = heroGo;
-
-    function updateHeroDots(idx) {
-      const dots = $$('#heroDots .s-dot');
-      dots.forEach((d, i) => d.classList.toggle('on', i === idx));
-    }
-
-    function initHeroSlider() {
-      const slider = $('#heroSlider');
-      if (!slider) return;
-      if (window.__heroTimer) clearInterval(window.__heroTimer);
-      attachManualScrollTracker(slider);
-
-      const slides = Array.from(slider.querySelectorAll('.hero-slide'));
-      if (slides.length <= 1) return;
-
-      let curIdx = 0;
-
-      function getActiveIndex() {
-        const sl = slider.scrollLeft;
-        const w = slider.clientWidth || 1;
-        return Math.min(slides.length - 1, Math.max(0, Math.round(sl / w)));
-      }
-
-      slider.addEventListener('scroll', () => {
-        const idx = getActiveIndex();
-        if (idx !== curIdx) {
-          curIdx = idx;
-          updateHeroDots(curIdx);
-        }
-      }, { passive: true });
-
-      window.__heroTimer = setInterval(() => {
-        if (!canAutoScroll(slider)) return;
-        curIdx = (getActiveIndex() + 1) % slides.length;
-        heroGo(curIdx);
-      }, 4000);
-    }
-
     function favGo(idx) {
       const fav = $('#favCarousel');
       if (!fav) return;
-      const cards = fav.querySelectorAll('.fc');
+      const cards = fav.querySelectorAll('.pk, .fc');
       if (!cards[idx]) return;
+      window.__curFavIndex = idx;
       fav.scrollTo({ left: cards[idx].offsetLeft - fav.offsetLeft, behavior: 'smooth' });
       updateFavDots(idx);
     }
     window.favGo = favGo;
 
     function updateFavDots(idx) {
+      window.__curFavIndex = idx;
+      const fav = $('#favCarousel');
+      const dotsWrap = $('#favDots');
+      if (fav && dotsWrap && fav.scrollWidth <= fav.clientWidth + 10) {
+        dotsWrap.style.display = 'none';
+        return;
+      } else if (dotsWrap) {
+        dotsWrap.style.display = 'flex';
+      }
       const dots = $$('#favDots .s-dot');
       dots.forEach((d, i) => d.classList.toggle('on', i === idx));
     }
@@ -4168,8 +4337,13 @@
       if (window.__favTimer) clearInterval(window.__favTimer);
       attachManualScrollTracker(fav);
 
-      const cards = Array.from(fav.querySelectorAll('.fc'));
+      const cards = Array.from(fav.querySelectorAll('.pk, .fc'));
       if (cards.length <= 1) return;
+
+      const dotsWrap = $('#favDots');
+      if (dotsWrap && fav.scrollWidth <= fav.clientWidth + 10) {
+        dotsWrap.style.display = 'none';
+      }
 
       function getFavIndex() {
         const sl = fav.scrollLeft;
@@ -4185,15 +4359,10 @@
       }
 
       fav.addEventListener('scroll', () => {
-        updateFavDots(getFavIndex());
+        const idx = getFavIndex();
+        window.__curFavIndex = idx;
+        updateFavDots(idx);
       }, { passive: true });
-
-      window.__favTimer = setInterval(() => {
-        if (!canAutoScroll(fav)) return;
-        const cur = getFavIndex();
-        const next = (cur + 1) % cards.length;
-        favGo(next);
-      }, 3500);
     }
 
     function pkSlideGo(pkId, idx) {
@@ -4202,20 +4371,8 @@
       const slides = slider.querySelectorAll('.pk-slide');
       if (!slides[idx]) return;
       slider.scrollTo({ left: slides[idx].offsetLeft - slider.offsetLeft, behavior: 'smooth' });
-      updatePkDots(pkId, idx);
     }
     window.pkSlideGo = pkSlideGo;
-
-    function pkSlideNext(pkId) {
-      const slider = $(`#pkSlider_${pkId}`);
-      if (!slider) return;
-      const slides = Array.from(slider.querySelectorAll('.pk-slide'));
-      if (slides.length <= 1) return;
-      const cur = getPkSliderIndex(slider, slides);
-      const next = (cur + 1) % slides.length;
-      pkSlideGo(pkId, next);
-    }
-    window.pkSlideNext = pkSlideNext;
 
     function getPkSliderIndex(slider, slides) {
       const sl = slider.scrollLeft;
@@ -4230,11 +4387,6 @@
       return bestIdx;
     }
 
-    function updatePkDots(pkId, idx) {
-      const dots = $$(`#pkDots_${pkId} .s-dot`);
-      dots.forEach((d, i) => d.classList.toggle('on', i === idx));
-    }
-
     function initPaketSliders() {
       if (window.__pkTimers) {
         window.__pkTimers.forEach(clearInterval);
@@ -4244,16 +4396,11 @@
       CAT.paket.forEach((p, pIdx) => {
         const slider = $(`#pkSlider_${p.id}`);
         if (!slider) return;
-        attachManualScrollTracker(slider);
 
         const slides = Array.from(slider.querySelectorAll('.pk-slide'));
         if (slides.length <= 1) return;
 
-        slider.addEventListener('scroll', () => {
-          updatePkDots(p.id, getPkSliderIndex(slider, slides));
-        }, { passive: true });
-
-        const delay = 3600 + (pIdx * 500);
+        const delay = 2600 + (pIdx * 600);
         const timer = setInterval(() => {
           if (!canAutoScroll(slider)) return;
           const cur = getPkSliderIndex(slider, slides);
@@ -4266,7 +4413,7 @@
     function addCart(type, id, qty) { const x = cart.find(c => c.type === type && c.id === id); if (x) x.qty = clampQ(x.qty + qty); else cart.push({ type, id, qty }); saveCart() }
     function buyPaket(id) { addCart('paket', id, 1); go('/bayar') }
     let wLimit = 4;
-    function renderTabs() { const cats = [['all', L('Semua', 'All')], ['fav', L('Favorit', 'Favorites')], ...[...new Set(CAT.wahana.map(w => w.kategori))].map(c => [c, ct(c)])]; $('#tabs').innerHTML = cats.map(([k, label]) => `<button class="tb2 ${k === curCat ? 'on' : ''}" onclick="curCat='${k}';wLimit=4;renderTabs();renderGrid()">${esc(label)}</button>`).join('') }
+    function renderTabs() { const cats = [['all', L('Semua')], ['fav', L('Favorit')], ...[...new Set(CAT.wahana.map(w => w.kategori))].map(c => [c, ct(c)])]; $('#tabs').innerHTML = cats.map(([k, label]) => `<button class="tb2 ${k === curCat ? 'on' : ''}" onclick="curCat='${k}';wLimit=4;renderTabs();renderGrid()">${k === 'fav' ? ico('star', 13, 2) + ' ' : ''}${esc(label)}</button>`).join('') }
     function renderGrid() {
       const l = CAT.wahana.filter(w => curCat === 'all' || (curCat === 'fav' ? w.favorit : w.kategori === curCat));
       const visible = l.slice(0, wLimit);
@@ -4274,7 +4421,7 @@
       const moreWrap = $('#wMoreWrap');
       if (moreWrap) {
         if (l.length > wLimit) {
-          moreWrap.innerHTML = `<button type="button" class="btn btn-out w-more-btn" onclick="loadMoreWahana()">${ico('plus', 15, 2.4)} ${L('Muat lebih banyak', 'Load more')}</button>`;
+          moreWrap.innerHTML = `<button type="button" class="btn btn-out w-more-btn" onclick="loadMoreWahana()">${ico('plus', 15, 2.4)} ${L('Muat lebih banyak')}</button>`;
         } else {
           moreWrap.innerHTML = '';
         }
@@ -4289,43 +4436,43 @@
     let dq = 1;
     function pgDetail(id) {
       const w = wById(id); if (!w) return go('/'); dq = 1;
-      app.innerHTML = `<div class="page"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda', 'Back to home')}</a>
+      app.innerHTML = `<div class="page"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <div class="dgrid"><div class="dimg" style="${img(w.id)}"><div class="in"><span class="tag ${w.kategori}">${ct(w.kategori)}</span><h1>${esc(wn(w))}</h1></div></div>
-  <div class="right"><div class="pills"><span class="pill">${ico('vert', 17, 2)} ${hReq(w.tinggi)}</span><button class="pill" onclick="openPark('${w.id}')">${ico('map', 17, 2)} ${L('Lihat di peta', 'View on map')}</button></div>
-  <div class="card about"><h3>${L('Tentang Wahana', 'About This Ride')}</h3><p>${esc(wd(w))}</p><hr><div class="sf">${ico('shield', 16, 2)} ${L('Diawasi instruktur bersertifikasi & standar K3 resmi', 'Supervised by certified instructors to official safety standards')}</div></div>
-  <div class="card buy"><div class="t"><div><small>${L('Harga per tiket', 'Price per ticket')}</small><div class="pr">${rp(w.harga)}</div></div>${stepperHTML('ds', 1, 'dqty')}</div>
-  <div class="sub"><span>${L('Subtotal', 'Subtotal')}</span><b id="dsub">${rp(w.harga)}</b></div>
-  <button class="btn block" onclick="addCart('wahana','${w.id}',dq);go('/bayar')">${L('Lanjut ke pembayaran', 'Continue to payment')} ${ico('right', 18, 2.6)}</button></div></div></div></div>`;
+  <div class="right"><div class="pills"><span class="pill">${ico('vert', 17, 2)} ${hReq(w.tinggi)}</span><button class="pill" onclick="openPark('${w.id}')">${ico('map', 17, 2)} ${L('Lihat di peta')}</button></div>
+  <div class="card about"><h3>${L('Tentang Wahana')}</h3><p>${esc(wd(w))}</p><hr><div class="sf">${ico('shield', 16, 2)} ${L('Diawasi instruktur bersertifikasi & standar K3 resmi')}</div></div>
+  <div class="card buy"><div class="t"><div><small>${L('Harga per tiket')}</small><div class="pr">${rp(w.harga)}</div></div>${stepperHTML('ds', 1, 'dqty')}</div>
+  <div class="sub"><span>${L('Subtotal')}</span><b id="dsub">${rp(w.harga)}</b></div>
+  <button class="btn block" onclick="addCart('wahana','${w.id}',dq);go('/bayar')">${L('Lanjut ke pembayaran')} ${ico('right', 18, 2.6)}</button></div></div></div></div>`;
     }
     function dqty(d, el) { const w = wById(location.hash.split('/')[2]); dq = el ? (el.value === '' ? dq : clampQ(el.value)) : clampQ(dq + d); if (!el || el.value !== '') $('#ds input').value = dq; $('#dsub').textContent = rp(w.harga * dq); if (d) bump('ds') }
     /* ---------- BAYAR ---------- */
-    const METHODS = [['tunai', 'Tunai', 'Bayar langsung di loket', 'cash', 'Cash', 'Pay directly at the counter'], ['qris', 'QRIS', 'Scan pakai aplikasi apa saja', 'qr', 'QRIS', 'Scan with any payment app']];
-    const mName = m => LANG === 'en' ? m[4] : m[1], mSub = m => LANG === 'en' ? m[5] : m[2];
+    const METHODS = [['tunai', 'Tunai', 'Bayar langsung di loket', 'cash'], ['qris', 'QRIS', 'Scan pakai aplikasi apa saja', 'qr']];
+    const mName = m => m[1], mSub = m => m[2];
     const calc = () => { const sub = cart.reduce((s, c) => s + ref(c.type, c.id).harga * c.qty, 0); return { sub, fee: cart.length ? CAT.fee : 0, total: sub + (cart.length ? CAT.fee : 0) } };
     function pgBayar() {
       cart = cart.filter(c => ref(c.type, c.id)); saveCart();
-      if (!cart.length && !undoBuf) { toast(L('Keranjang masih kosong. Pilih wahana dulu.', 'Your cart is empty. Pick a ride first.'), true); return go('/') }
-      app.innerHTML = `<div class="page"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda', 'Back to home')}</a>
-  <h1 class="h1">${L('Pembayaran', 'Payment')}</h1>
+      if (!cart.length && !undoBuf) { toast(L('Keranjang masih kosong. Pilih wahana dulu.'), true); return go('/') }
+      app.innerHTML = `<div class="page"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
+  <h1 class="h1">${L('Pembayaran')}</h1>
   <div class="pgr"><div style="display:grid;gap:16px">
-    <section class="card box"><h3>${L('Ringkasan pesanan', 'Order summary')}</h3><div id="ols"></div><button class="btn btn-out block" onclick="go('/')">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain', 'Pick another ride')}</button></section>
-    <section class="card box"><div class="bh"><h3>${L('Data pemesan', 'Visitor details')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap', 'Full name')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Carmenita', 'e.g. Carmenita')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.', 'Full name is required.')}</span></div></section>
-    <section class="card box"><h3>${L('Metode pembayaran', 'Payment method')}</h3><div class="ml" id="mls"></div></section></div>
-  <div class="rt" style="display:grid;gap:16px"><section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan', 'Order Receipt')}</h3></div><div class="nm"><span>${L('Draf pemesanan', 'Order draft')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
-  <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang', 'Pay now')} ${ico('right', 18, 2.6)}</button></div></div></div>`;
+    <section class="card box"><h3>${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" onclick="go('/')">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button></section>
+    <section class="card box"><div class="bh"><h3>${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Carmenita')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div></section>
+    <section class="card box"><h3>${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section></div>
+  <div class="rt" style="display:grid;gap:16px"><section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div class="nm"><span>${L('Draf pemesanan')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
+  <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button></div></div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
       drawPay();
     }
     function drawPay() {
       const empty = !cart.length;
-      $('#ols').innerHTML = empty ? `<p class="ecart">${L('Keranjang kosong. Tambahkan wahana atau urungkan penghapusan.', 'Your cart is empty. Add a ride or undo the removal.')}</p>` : cart.map((c, i) => {
+      $('#ols').innerHTML = empty ? `<p class="ecart">${L('Keranjang kosong. Tambahkan wahana atau urungkan penghapusan.')}</p>` : cart.map((c, i) => {
         const r = ref(c.type, c.id), nm = itemName(r);
-        return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${c.qty} × ${rp(r.harga)}</span></div><div class="a">${rp(r.harga * c.qty)}<br><button class="del" onclick="rmCart(${i})" aria-label="${L('Hapus ' + nm + ' dari pesanan', 'Remove ' + nm + ' from order')}">${ico('trash', 13, 2.2)} ${L('Hapus', 'Remove')}</button></div></div>`
+        return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${c.qty} × ${rp(r.harga)}</span></div><div class="a">${rp(r.harga * c.qty)}<br><button class="del" onclick="rmCart(${i})" aria-label="${L('Hapus ' + nm + ' dari pesanan')}">${ico('trash', 13, 2.2)} ${L('Hapus')}</button></div></div>`
       }).join('');
       $('#mls').innerHTML = METHODS.map(m => `<button class="mo ${payMethod === m[0] ? 'on' : ''}" onclick="payMethod='${m[0]}';drawPay()" aria-pressed="${payMethod === m[0]}"><span class="mi">${ico(m[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(mName(m))}</b></span><span class="sb">${esc(mSub(m))}</span></span></button>`).join('');
       const t = calc(), M = METHODS.find(m => m[0] === payMethod);
       $('#nrs').innerHTML = (empty ? '' : cart.map(c => { const r = ref(c.type, c.id); return `<div class="nr"><span>${esc(itemName(r))} × ${c.qty}</span><b>${rp(r.harga * c.qty)}</b></div>` }).join(''))
-        + `<div class="nr"><span>${L('Biaya admin', 'Admin fee')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode', 'Method')}</span><span class="mt">${ico(M[3], 17, 2)}${M[0] === 'qris' ? 'QRIS' : esc(mName(M))}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
+        + `<div class="nr"><span>${L('Biaya admin')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode')}</span><span class="mt">${ico(M[3], 17, 2)}${M[0] === 'qris' ? 'QRIS' : esc(mName(M))}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
       const b = $('#pay'); if (b) b.disabled = empty;
     }
     function rmCart(i) {
@@ -4335,7 +4482,7 @@
     function showUndo(item) {
       let t = $('#ut'); if (!t) { t = document.createElement('div'); t.className = 'ut'; t.id = 'ut'; document.body.appendChild(t) }
       const r = ref(item.type, item.id), nm = itemName(r);
-      t.innerHTML = `<span>${esc(nm)} ${L('dihapus.', 'removed.')}</span><button onclick="undoRm()">${L('Urungkan', 'Undo')}</button>`;
+      t.innerHTML = `<span>${esc(nm)} ${L('dihapus.')}</span><button onclick="undoRm()">${L('Urungkan')}</button>`;
       requestAnimationFrame(() => t.classList.add('show'));
       clearTimeout(undoTimer); undoTimer = setTimeout(() => { t.classList.remove('show'); undoBuf = null }, 6500);
     }
@@ -4344,17 +4491,17 @@
       const t = $('#ut'); if (t) t.classList.remove('show');
       cart.splice(Math.min(b.index, cart.length), 0, b.item); saveCart();
       if (!$('#ols')) { go('/bayar'); return }
-      drawPay(); toast(L('Item dikembalikan ke pesanan.', 'Item restored to your order.'));
+      drawPay(); toast(L('Item dikembalikan ke pesanan.'));
     }
     async function bayar() {
       if (!cart.length) return;
       const nm = $('#nm'); if (nm.value.trim().length < 2) { nm.classList.add('err'); $('#nmE').hidden = false; nm.focus(); nm.style.animation = 'shake .4s'; setTimeout(() => nm.style.animation = '', 450); return }
-      const b = $('#pay'); b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Memproses…', 'Processing…')}`;
+      const b = $('#pay'); b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Memproses…')}`;
       try {
         const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), method: payMethod, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
         order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); cart = []; saveCart(); payNama = ''; undoBuf = null; go('/tunggu')
       }
-      catch (e) { toast(e.message, true); b.disabled = false; b.innerHTML = L('Bayar sekarang', 'Pay now') + ' ' + ico('right', 18, 2.6) }
+      catch (e) { toast(e.message, true); b.disabled = false; b.innerHTML = L('Bayar sekarang') + ' ' + ico('right', 18, 2.6) }
     }
     /* ---------- realtime ---------- */
     function subscribe(onUpdate) {
@@ -4368,18 +4515,18 @@
     async function pgTunggu() {
       if (!order) return go('/');
       app.innerHTML = `<div class="page narrow"><div class="card wait" id="wt"><div style="height:340px;display:grid;place-items:center"><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:30px;height:30px"></span></div></div></div>`;
-      try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`) } catch (e) { toast(L('Pesanan tidak ditemukan.', 'Order not found.'), true); return badOrder() }
+      try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`) } catch (e) { toast(L('Pesanan tidak ditemukan.'), true); return badOrder() }
       if (cur.status === 'confirmed') return go('/tiket');
       drawWait(cur); subscribe(o => { if (o.status === 'confirmed') { go('/tiket'); boom() } else drawWait(o) });
     }
     function drawWait(o) {
       const el = $('#wt'); if (!el) return;
-      if (o.status === 'expired') { el.innerHTML = `<div class="hg-c" style="background:var(--e-cont);color:var(--e)">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa', 'Order expired')}</h2><p class="s">${L('Kasir tidak mengonfirmasi pesanan ini dalam batas waktu. Buat pesanan baru untuk melanjutkan.', 'The cashier did not confirm this order in time. Create a new order to continue.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang', 'Order again')}</button>`; return }
-      el.innerHTML = `<div class="hg-c">${ico('hourglass', 28, 2)}</div><h2>${L('Menunggu konfirmasi kasir', 'Waiting for cashier confirmation')}</h2><p class="s">${L('Kasir memindai kode ini untuk menerbitkan tiketmu.', 'The cashier scans this code to issue your tickets.')}</p>
+      if (o.status === 'expired') { el.innerHTML = `<div class="hg-c" style="background:var(--e-cont);color:var(--e)">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Kasir tidak mengonfirmasi pesanan ini dalam batas waktu. Buat pesanan baru untuk melanjutkan.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
+      el.innerHTML = `<div class="hg-c">${ico('hourglass', 28, 2)}</div><h2>${L('Menunggu konfirmasi kasir')}</h2><p class="s">${L('Kasir memindai kode ini untuk menerbitkan tiketmu.')}</p>
   <div class="qrb">${qrSvg(location.origin + '/kasir?order=' + o.code, 240, 0)}</div>
-  <span class="scanp"><i></i>${L('Scan QR ini dengan kamera HP kasir', 'Scan this QR with the cashier’s phone camera')}</span>
-  <div class="kv"><div><small>${L('Kode Pesanan', 'Order code')}</small><b>${o.code}</b></div><span class="chip">${L('Menunggu Kasir', 'Waiting for cashier')}</span></div>
-  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Halaman konfirmasi otomatis terbuka di HP kasir. Setelah kasir menyetujui, tiket muncul di sini secara otomatis — tidak perlu refresh.', 'The confirmation page opens automatically on the cashier’s phone. Once approved, your tickets appear here automatically — no refresh needed.')}</span></div>`;
+  <span class="scanp"><i></i>${L('Scan QR ini dengan kamera HP kasir')}</span>
+  <div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><span class="chip">${L('Menunggu Kasir')}</span></div>
+  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Halaman konfirmasi otomatis terbuka di HP kasir. Setelah kasir menyetujui, tiket muncul di sini secara otomatis — tidak perlu refresh.')}</span></div>`;
     }
     function boom() {
       const c = document.createElement('div'); c.className = 'conf'; const cols = ['#1B6B44', '#4F9C74', '#8FC8A9', '#8B5E3C', '#D2B196'];
@@ -4388,31 +4535,39 @@
     }
     /* ---------- TIKET ---------- */
     async function pgTiket() {
-      if (!order) return go('/');
+      if (!order) {
+        app.innerHTML = `<div class="page narrow"><div class="card box" style="text-align:center;padding:48px 20px">
+          <div style="color:var(--p);display:flex;justify-content:center;margin-bottom:14px">${ico('ticket', 52, 1.8)}</div>
+          <h2 style="margin-bottom:8px">Belum Ada Tiket</h2>
+          <p style="color:var(--ink-3);margin:0 0 24px;font-size:14px">Kamu belum memiliki pesanan tiket aktif saat ini.</p>
+          <button class="btn" onclick="go('/')">Beli Tiket Sekarang ${ico('right', 16, 2.5)}</button>
+        </div></div>`;
+        return;
+      }
       try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`) } catch (e) { return badOrder() }
       if (cur.status !== 'confirmed') return go('/tunggu');
       tab = 'tiket'; pinSel = null; drawTiket(true); subscribe(o => { if (o.status === 'confirmed') { drawTiket(false); if (tab === 'peta') drawTab(false) } });
     }
     const vdate = d => fDate(Date.parse(d + 'T12:00:00Z'), true);
-    const rideTxt = t => { const u = t.rides.filter(r => r.used).length; return u === 0 ? [L('Siap Pakai', 'Ready to use'), ''] : u === t.rides.length ? [L('Terpakai', 'Used'), 'brown'] : [L(`${u}/${t.rides.length} Terpakai`, `${u}/${t.rides.length} used`), 'brown'] };
+    const rideTxt = t => { const u = t.rides.filter(r => r.used).length; return u === 0 ? [L('Siap Pakai'), ''] : u === t.rides.length ? [L('Terpakai'), 'brown'] : [L(`${u}/${t.rides.length} Terpakai`), 'brown'] };
     function tkHTML(t, i) {
       const [st, cl] = rideTxt(t), all = t.rides.every(r => r.used);
-      return `<article class="card tk ${all ? 'used' : ''}" style="animation-delay:${i * 90}ms"><div class="top"><span>${L('TIKET', 'TICKET')} #${t.no} · PANDATIX</span><span class="chip ${cl}">${st}</span></div>
-  <div><h3>${esc(txName(t.name))}</h3><div class="vd">${L('Berlaku untuk 1 orang', 'Valid for 1 person')} · ${vdate(t.validDate)}</div></div>
-  <div class="row"><div><small>${L('Pemesan', 'Visitor')}</small><b>${esc(cur.nama)}</b></div><div><small>${L('Tiket ke-', 'Ticket')}</small><b>${t.no} ${L('dari', 'of')} ${t.total}</b></div><div style="text-align:right"><small>${L('Harga', 'Price')}</small><b class="pr">${rp(t.price)}</b></div></div>
+      return `<article class="card tk ${all ? 'used' : ''}" style="animation-delay:${i * 90}ms"><div class="top"><span>${L('TIKET')} #${t.no} · PANDATIX</span><span class="chip ${cl}">${st}</span></div>
+  <div><h3>${esc(txName(t.name))}</h3><div class="vd">${L('Berlaku untuk 1 orang')} · ${vdate(t.validDate)}</div></div>
+  <div class="row"><div><small>${L('Pemesan')}</small><b>${esc(cur.nama)}</b></div><div><small>${L('Tiket ke-')}</small><b>${t.no} ${L('dari')} ${t.total}</b></div><div style="text-align:right"><small>${L('Harga')}</small><b class="pr">${rp(t.price)}</b></div></div>
   ${t.rides.length > 1 ? `<div class="rides">${t.rides.map(r => `<span class="rd ${r.used ? 'u' : ''}">${r.used ? ico('check', 12, 3) : ''}${esc(rowName(r))}</span>`).join('')}</div>` : ''}
-  <div class="bt"><button class="qrs" onclick="bigQr('${t.code}')" aria-label="${L('Perbesar QR tiket ' + t.code, 'Enlarge QR for ticket ' + t.code)}">${qrSvg(t.code, 64, 0)}</button><div class="kd"><small>${L('Kode Verifikasi', 'Verification code')}</small><b>${t.code}</b><small>${L('Ketuk QR untuk memperbesar', 'Tap the QR to enlarge')}</small></div><button class="btn btn-out btn-sm" onclick="dlOne(${i},this)">${ico('dl', 16, 2.2)} JPG</button></div></article>`;
+  <div class="bt"><button class="qrs" onclick="bigQr('${t.code}')" aria-label="${L('Perbesar QR tiket ' + t.code)}">${qrSvg(t.code, 64, 0)}</button><div class="kd"><small>${L('Kode Verifikasi')}</small><b>${t.code}</b><small>${L('Ketuk QR untuk memperbesar')}</small></div><button class="btn btn-out btn-sm" onclick="dlOne(${i},this)">${ico('dl', 16, 2.2)} JPG</button></div></article>`;
     }
     function drawTiket(first) {
       const o = cur, list = o.tickets, sc = window.scrollY;
-      app.innerHTML = `<div class="page narrow"><div class="ok-e">${ico('checkc', 19, 2.3)} ${L('Transaksi berhasil', 'Payment successful')}</div>
-  <h1 class="h1">${L('Tiket kamu sudah terbit', 'Your tickets are ready')}</h1><p class="sub1" style="margin-bottom:0">${L('Setiap tiket punya QR sendiri. Klik Download JPG untuk mengunduh kartu tiket lengkap.', 'Each ticket has its own QR. Tap Download JPG to save the full ticket card.')}</p>
-  <button class="btn block dlall" id="dlall" onclick="dlAll()">${ico('dl', 19, 2.2)} ${L('Download semua tiket (JPG)', 'Download all tickets (JPG)')}</button>
-  <div class="cnt">${ico('ticket', 17, 2.1)} ${L(list.length + ' tiket diterbitkan', list.length + ' tickets issued')} · ${esc(o.nama)}</div>
+      app.innerHTML = `<div class="page narrow"><div class="ok-e">${ico('checkc', 19, 2.3)} ${L('Transaksi berhasil')}</div>
+  <h1 class="h1">${L('Tiket kamu sudah terbit')}</h1><p class="sub1" style="margin-bottom:0">${L('Setiap tiket punya QR sendiri. Klik Download JPG untuk mengunduh kartu tiket lengkap.')}</p>
+  <button class="btn block dlall" id="dlall" onclick="dlAll()">${ico('dl', 19, 2.2)} ${L('Download semua tiket (JPG)')}</button>
+  <div class="cnt">${ico('ticket', 17, 2.1)} ${L(list.length + ' tiket diterbitkan')} · ${esc(o.nama)}</div>
   <div class="seg3" data-t="${tab}" role="tablist"><span class="knob"></span>
-    <button role="tab" data-tab="tiket" class="${tab === 'tiket' ? 'on' : ''}" onclick="setTab('tiket')">${L('Tiket', 'Tickets')}</button>
-    <button role="tab" data-tab="nota" class="${tab === 'nota' ? 'on' : ''}" onclick="setTab('nota')">${L('Nota', 'Receipt')}</button>
-    <button role="tab" data-tab="peta" class="${tab === 'peta' ? 'on' : ''}" onclick="setTab('peta')">${L('Peta', 'Map')}</button></div>
+    <button role="tab" data-tab="tiket" class="${tab === 'tiket' ? 'on' : ''}" onclick="setTab('tiket')">${L('Tiket')}</button>
+    <button role="tab" data-tab="nota" class="${tab === 'nota' ? 'on' : ''}" onclick="setTab('nota')">${L('Nota')}</button>
+    <button role="tab" data-tab="peta" class="${tab === 'peta' ? 'on' : ''}" onclick="setTab('peta')">${L('Peta')}</button></div>
   <div id="tbody"></div></div>`;
       drawTab(first); window.scrollTo({ top: sc, behavior: 'instant' });
     }
@@ -4425,11 +4580,11 @@
     function parkInner(o) {
       const sel = o.sel, w = sel ? wById(sel) : null, pin = sel ? parkPin(sel) : null, mine = new Set(o.mine), used = new Set(o.used);
       return `<div class="parkcols"><div class="pmain"><div class="parkmap">${parkMapSVG({ mine: o.mine, used: o.used, sel, wahana: CAT.wahana, compact: compactMap() })}</div>
-  <div class="legend">${Object.keys(PARK_COL).map(k => `<span><i style="background:${PARK_COL[k]}"></i>${ct(k)}</span>`).join('')}<span><i style="background:#EBCF8E"></i>${L('Tiketmu', 'In your tickets')}</span>${o.used.length ? `<span><i style="background:#7B837E"></i>${L('Sudah dikunjungi', 'Visited')}</span>` : ''}</div>
+  <div class="legend">${Object.keys(PARK_COL).map(k => `<span><i style="background:${PARK_COL[k]}"></i>${ct(k)}</span>`).join('')}<span><i style="background:#EBCF8E"></i>${L('Tiketmu')}</span>${o.used.length ? `<span><i style="background:#7B837E"></i>${L('Sudah dikunjungi')}</span>` : ''}</div>
   ${w ? `<div class="info"><div class="im" style="${img(w.id)}"></div><div class="t"><b>${pin.n}. ${esc(wn(w))}</b><p>${esc(zt(pin.zona))} · ${ct(w.kategori)} · ${rp(w.harga)}</p>
-    <div class="st">${mine.has(w.id) ? `<span class="chip ${used.has(w.id) ? 'brown' : ''}">${used.has(w.id) ? L('Sudah dikunjungi', 'Visited') : L('Termasuk tiketmu', 'Included in your tickets')}</span>` : `<span class="chip blue">${L('Beli terpisah', 'Buy separately')}</span>`}</div></div></div>` : ''}</div>
-  <div class="pside"><div class="plist">${PARK.pins.map(p => { const ww = wById(p.id); return `<button class="${sel === p.id ? 'sel' : ''}" onclick="pickPin('${p.id}')"><span class="num" style="background:${PARK_COL[ww.kategori]}">${p.n}</span><span class="nm">${esc(wn(ww))}</span><span class="zn">${mine.has(p.id) ? (used.has(p.id) ? L('Terpakai', 'Used') : L('Tiketmu', 'Yours')) : esc(zt(p.zona))}</span></button>` }).join('')}</div>
-  <div class="acts">${w && !mine.has(w.id) ? `<button class="btn btn-blue btn-sm" onclick="closeModal('parkModal');addCart('wahana','${w.id}',1);go('/bayar')">${ico('plus', 15, 2.4)} ${L('Tambah ke pesanan', 'Add to order')}</button>` : ''}${w ? `<button class="btn btn-out btn-sm" onclick="closeModal('parkModal');go('/w/${w.id}')">${ico('right', 15, 2.4)} ${L('Detail wahana', 'Ride details')}</button>` : ''}<a class="btn btn-out btn-sm" href="${PLACE.dir}" target="_blank" rel="noopener">${ico('nav', 15, 2.2)} ${L('Petunjuk arah', 'Directions')}</a></div></div></div>`;
+    <div class="st">${mine.has(w.id) ? `<span class="chip ${used.has(w.id) ? 'brown' : ''}">${used.has(w.id) ? L('Sudah dikunjungi') : L('Termasuk tiketmu')}</span>` : `<span class="chip blue">${L('Beli terpisah')}</span>`}</div></div></div>` : ''}</div>
+  <div class="pside"><div class="plist">${PARK.pins.map(p => { const ww = wById(p.id); return `<button class="${sel === p.id ? 'sel' : ''}" onclick="pickPin('${p.id}')"><span class="num" style="background:${PARK_COL[ww.kategori]}">${p.n}</span><span class="nm">${esc(wn(ww))}</span><span class="zn">${mine.has(p.id) ? (used.has(p.id) ? L('Terpakai') : L('Tiketmu')) : esc(zt(p.zona))}</span></button>` }).join('')}</div>
+  <div class="acts">${w && !mine.has(w.id) ? `<button class="btn btn-blue btn-sm" onclick="closeModal('parkModal');addCart('wahana','${w.id}',1);go('/bayar')">${ico('plus', 15, 2.4)} ${L('Tambah ke pesanan')}</button>` : ''}${w ? `<button class="btn btn-out btn-sm" onclick="closeModal('parkModal');go('/w/${w.id}')">${ico('right', 15, 2.4)} ${L('Detail wahana')}</button>` : ''}<a class="btn btn-out btn-sm" href="${PLACE.dir}" target="_blank" rel="noopener">${ico('nav', 15, 2.2)} ${L('Petunjuk arah')}</a></div></div></div>`;
     }
     function fillParkModal() { const r = myRides(); $('#parkBody').innerHTML = `<div class="peta" style="padding:0">${parkInner({ mine: r.mine, used: r.used, sel: pinSel })}</div>`; const s = $('#parkBody .plist .sel'); if (s) s.scrollIntoView({ block: 'nearest' }) }
     function openPark(sel) { if (!CAT) return; const r = myRides(); pinSel = sel || r.mine[0] || PARK.pins[0].id; fillParkModal(); showModal('parkModal') }
@@ -4438,22 +4593,22 @@
       const o = cur, b = $('#tbody'); if (!b) return;
       if (tab === 'tiket') {
         b.innerHTML = `<div class="tkts">${o.tickets.map((t, i) => tkHTML(t, anim ? i : 0)).join('')}</div>
-    <div class="petunjuk">${ico('pin', 24, 2)}<div><b>${L('Petunjuk Masuk Wahana', 'Ride Entry Guide')}</b><p>${L('Pindai QR langsung dari layar handphone pada pintu putar otomatis (Turnstile) zona wahana yang dituju. Pastikan kecerahan layar maksimal saat scan.', 'Scan the QR straight from your phone screen at the automatic turnstile of the ride zone you are heading to. Keep your screen brightness at maximum when scanning.')}</p></div></div>
-    <button class="btn btn-out block again" onclick="openPark()">${ico('map', 17, 2.2)} ${L('Buka peta kawasan', 'Open area map')}</button>`
+    <div class="petunjuk">${ico('pin', 24, 2)}<div><b>${L('Petunjuk Masuk Wahana')}</b><p>${L('Pindai QR langsung dari layar handphone pada pintu putar otomatis (Turnstile) zona wahana yang dituju. Pastikan kecerahan layar maksimal saat scan.')}</p></div></div>
+    <button class="btn btn-out block again" onclick="openPark()">${ico('map', 17, 2.2)} ${L('Buka peta kawasan')}</button>`
       }
       else if (tab === 'nota') {
         const M = METHODS.find(m => m[0] === o.method) || METHODS[0];
-        b.innerHTML = `<div class="card pnota"><div class="h"><h3>${L('Nota Pemesanan', 'Order Receipt')}</h3><span class="chip">${L('Lunas', 'Paid')}</span></div>
-    <div class="meta"><div><small>${L('Nomor Pesanan', 'Order number')}</small><b>${o.nota}</b></div><div style="text-align:right"><small>${L('Waktu Transaksi', 'Transaction time')}</small><span>${fDate(o.confirmedAt)}, ${fTime(o.confirmedAt).replace('.', ':')}</span></div></div>
+        b.innerHTML = `<div class="card pnota"><div class="h"><h3>${L('Nota Pemesanan')}</h3><span class="chip">${L('Lunas')}</span></div>
+    <div class="meta"><div><small>${L('Nomor Pesanan')}</small><b>${o.nota}</b></div><div style="text-align:right"><small>${L('Waktu Transaksi')}</small><span>${fDate(o.confirmedAt)}, ${fTime(o.confirmedAt).replace('.', ':')}</span></div></div>
     ${o.items.map(i => `<div class="nr"><span>${esc(txName(i.name))} × ${i.qty}</span><b>${rp(i.price * i.qty)}</b></div>`).join('')}
-    <div class="nr"><span>${L('Biaya admin', 'Admin fee')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran', 'Payment method')}</span><span class="mt">${ico(M[3], 17, 2)}${o.method === 'qris' ? 'QRIS' : esc(mName(M))}</span></div>
-    <div class="nt"><span>${L('Total dibayar', 'Total paid')}</span><b>${rp(o.total)}</b></div></div>
-    <button class="btn btn-out block again" onclick="dlNota(this)">${ico('dl', 17, 2.2)} ${L('Download nota (JPG)', 'Download receipt (JPG)')}</button>
-    <button class="btn btn-out block again" onclick="badOrder()">${ico('bag', 17, 2.2)} ${L('Pesan tiket lagi', 'Order tickets again')}</button>`
+    <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${ico(M[3], 17, 2)}${o.method === 'qris' ? 'QRIS' : esc(mName(M))}</span></div>
+    <div class="nt"><span>${L('Total dibayar')}</span><b>${rp(o.total)}</b></div></div>
+    <button class="btn btn-out block again" onclick="dlNota(this)">${ico('dl', 17, 2.2)} ${L('Download nota (JPG)')}</button>
+    <button class="btn btn-out block again" onclick="badOrder()">${ico('bag', 17, 2.2)} ${L('Pesan tiket lagi')}</button>`
       }
       else {
         const r = myRides(); if (!pinSel || !wById(pinSel)) pinSel = r.mine[0] || PARK.pins[0].id;
-        b.innerHTML = `<div class="card peta"><div class="phead"><div><h3>${ico('map', 18, 2.2)} ${L('Peta Lembah Pandawa', 'Pandawa Valley Map')}</h3><p>${L(r.mine.length + ' wahana tercakup dalam tiketmu · ketuk titik untuk detail', r.mine.length + ' rides included in your tickets · tap a pin for details')}</p></div><span class="chip gold">${L(r.used.length + '/' + r.mine.length + ' dikunjungi', r.used.length + '/' + r.mine.length + ' visited')}</span></div>${parkInner({ mine: r.mine, used: r.used, sel: pinSel })}</div>`
+        b.innerHTML = `<div class="card peta"><div class="phead"><div><h3>${ico('map', 18, 2.2)} ${L('Peta Lembah Pandawa')}</h3><p>${L(r.mine.length + ' wahana tercakup dalam tiketmu · ketuk titik untuk detail')}</p></div><span class="chip gold">${L(r.used.length + '/' + r.mine.length + ' dikunjungi')}</span></div>${parkInner({ mine: r.mine, used: r.used, sel: pinSel })}</div>`
       }
     }
     function bigQr(code) { $('#qmQr').innerHTML = qrSvg(code, 320, 1); $('#qmCode').textContent = code; showModal('qm') }
@@ -4465,25 +4620,25 @@
       c.fillStyle = '#F3F6F3'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; rr(c, 40, 40, W - 80, H - 80, 36); c.fill(); c.strokeStyle = '#E1EAE3'; c.lineWidth = 3; c.stroke();
       c.fillStyle = '#1B6B44'; rr(c, 40, 40, W - 80, 110, 36); c.fill(); c.fillRect(40, 100, W - 80, 50);
       c.fillStyle = '#fff'; c.font = `800 46px ${F}`; c.fillText('PANDATIX', 84, 115); c.font = `500 24px ${F}`; c.textAlign = 'right'; c.fillText('Lembah Pandawa, Pandaan', W - 84, 112); c.textAlign = 'left';
-      c.fillStyle = '#7B837E'; c.font = `600 22px ${F}`; c.fillText(`${L('TIKET', 'TICKET')} #${t.no} ${L('DARI', 'OF')} ${t.total}`, 84, 215);
+      c.fillStyle = '#7B837E'; c.font = `600 22px ${F}`; c.fillText(`${L('TIKET')} #${t.no} ${L('DARI')} ${t.total}`, 84, 215);
       c.fillStyle = '#181C19'; c.font = `700 56px ${F}`; c.fillText(txName(t.name), 84, 285);
-      c.fillStyle = '#4A524D'; c.font = `500 26px ${F}`; c.fillText(L('Berlaku untuk 1 orang', 'Valid for 1 person') + ' · ' + vdate(t.validDate), 84, 332);
+      c.fillStyle = '#4A524D'; c.font = `500 26px ${F}`; c.fillText(L('Berlaku untuk 1 orang') + ' · ' + vdate(t.validDate), 84, 332);
       c.strokeStyle = '#E1EAE3'; c.beginPath(); c.moveTo(84, 370); c.lineTo(W - 440, 370); c.stroke();
-      c.fillStyle = '#7B837E'; c.font = `500 22px ${F}`; c.fillText(L('Pemesan', 'Visitor'), 84, 418); c.fillText(L('Harga', 'Price'), 470, 418);
+      c.fillStyle = '#7B837E'; c.font = `500 22px ${F}`; c.fillText(L('Pemesan'), 84, 418); c.fillText(L('Harga'), 470, 418);
       c.fillStyle = '#181C19'; c.font = `700 32px ${F}`; c.fillText(cur.nama.slice(0, 22), 84, 462); c.fillStyle = '#1B6B44'; c.fillText(rp(t.price), 470, 462);
-      c.fillStyle = '#7B837E'; c.font = `500 22px ${F}`; c.fillText(L('Kode Verifikasi', 'Verification code'), 84, 520); c.fillStyle = '#181C19'; c.font = `800 40px ${F}`; c.fillText(t.code, 84, 566);
-      if (rides) { c.fillStyle = '#4A524D'; c.font = `600 22px ${F}`; c.fillText(L('Berlaku di: ', 'Valid at: ') + t.rides.map(r => rowName(r)).join(' · '), 84, 640) }
+      c.fillStyle = '#7B837E'; c.font = `500 22px ${F}`; c.fillText(L('Kode Verifikasi'), 84, 520); c.fillStyle = '#181C19'; c.font = `800 40px ${F}`; c.fillText(t.code, 84, 566);
+      if (rides) { c.fillStyle = '#4A524D'; c.font = `600 22px ${F}`; c.fillText(L('Berlaku di: ') + t.rides.map(r => rowName(r)).join(' · '), 84, 640) }
       c.setLineDash([10, 10]); c.strokeStyle = '#8FC8A9'; c.lineWidth = 3; c.beginPath(); c.moveTo(W - 400, 170); c.lineTo(W - 400, H - 60); c.stroke(); c.setLineDash([]);
       const qs = 300, qx = W - 400 + (360 - qs) / 2, qy = (H - qs) / 2 + 40; c.fillStyle = '#fff'; rr(c, qx - 18, qy - 18, qs + 36, qs + 36, 24); c.fill(); c.strokeStyle = '#E1EAE3'; c.lineWidth = 3; c.stroke(); qrCanvas(c, t.code, qx, qy, qs);
-      c.fillStyle = '#7B837E'; c.font = `500 20px ${F}`; c.textAlign = 'center'; c.fillText(L('Pindai di pintu wahana', 'Scan at the ride gate'), qx + qs / 2, qy + qs + 60); c.textAlign = 'left';
+      c.fillStyle = '#7B837E'; c.font = `500 20px ${F}`; c.textAlign = 'center'; c.fillText(L('Pindai di pintu wahana'), qx + qs / 2, qy + qs + 60); c.textAlign = 'left';
       return new Promise(r => cv.toBlob(r, 'image/jpeg', .93));
     }
     function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
-    async function dlOne(i, btn) { const t = cur.tickets[i]; btn.disabled = true; const h = btn.innerHTML; btn.innerHTML = '<span class="spin" style="border-color:var(--p-200);border-top-color:var(--p)"></span>'; try { save(await ticketBlob(t), `PANDATIX-${t.code}.jpg`) } catch (e) { toast(L('Gagal mengunduh tiket.', 'Failed to download the ticket.'), true) } finally { btn.disabled = false; btn.innerHTML = h } }
+    async function dlOne(i, btn) { const t = cur.tickets[i]; btn.disabled = true; const h = btn.innerHTML; btn.innerHTML = '<span class="spin" style="border-color:var(--p-200);border-top-color:var(--p)"></span>'; try { save(await ticketBlob(t), `PANDATIX-${t.code}.jpg`) } catch (e) { toast(L('Gagal mengunduh tiket.'), true) } finally { btn.disabled = false; btn.innerHTML = h } }
     async function dlAll() {
       const b = $('#dlall'); b.disabled = true; const o = $('#dlo'); o.classList.add('show'); const TK = cur.tickets;
-      try { for (let i = 0; i < TK.length; i++) { $('#dlt').textContent = L(`Mengunduh tiket ${i + 1} dari ${TK.length}`, `Downloading ticket ${i + 1} of ${TK.length}`); $('#dlp').style.width = ((i + 1) / TK.length * 100) + '%'; save(await ticketBlob(TK[i]), `PANDATIX-${TK[i].code}.jpg`); await new Promise(r => setTimeout(r, 450)) } }
-      catch (e) { toast(L('Sebagian tiket gagal diunduh.', 'Some tickets failed to download.'), true) }
+      try { for (let i = 0; i < TK.length; i++) { $('#dlt').textContent = L(`Mengunduh tiket ${i + 1} dari ${TK.length}`); $('#dlp').style.width = ((i + 1) / TK.length * 100) + '%'; save(await ticketBlob(TK[i]), `PANDATIX-${TK[i].code}.jpg`); await new Promise(r => setTimeout(r, 450)) } }
+      catch (e) { toast(L('Sebagian tiket gagal diunduh.'), true) }
       setTimeout(() => { o.classList.remove('show'); $('#dlp').style.width = '0'; b.disabled = false }, 500)
     }
     /* ---------- JPG nota ---------- */
@@ -4495,42 +4650,42 @@
       c.fillStyle = '#1B6B44'; rr(c, 36, 36, W - 72, 100, 28); c.fill(); c.fillRect(36, 90, W - 72, 46);
       c.fillStyle = '#FFFFFF'; c.font = `800 38px ${F}`; c.textAlign = 'left'; c.fillText('PANDATIX', 70, 102);
       c.font = `500 20px ${F}`; c.textAlign = 'right'; c.fillText('Lembah Pandawa, Pandaan', W - 70, 98);
-      c.textAlign = 'left'; c.fillStyle = '#181C19'; c.font = `700 28px ${F}`; c.fillText(L('Nota Pemesanan', 'Order Receipt'), 70, 182);
+      c.textAlign = 'left'; c.fillStyle = '#181C19'; c.font = `700 28px ${F}`; c.fillText(L('Nota Pemesanan'), 70, 182);
       const chipW = 90, chipH = 34, chipX = W - 70 - chipW, chipY = 156; c.fillStyle = '#E4F3EA'; rr(c, chipX, chipY, chipW, chipH, 17); c.fill();
-      c.fillStyle = '#1B6B44'; c.font = `700 16px ${F}`; c.textAlign = 'center'; c.fillText(L('Lunas', 'Paid'), chipX + chipW / 2, chipY + 23);
+      c.fillStyle = '#1B6B44'; c.font = `700 16px ${F}`; c.textAlign = 'center'; c.fillText(L('Lunas'), chipX + chipW / 2, chipY + 23);
       c.strokeStyle = '#E1EAE3'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(70, 208); c.lineTo(W - 70, 208); c.stroke();
-      c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 16px ${F}`; c.fillText(L('Nomor Pesanan', 'Order number'), 70, 240);
-      c.textAlign = 'right'; c.fillText(L('Waktu Transaksi', 'Transaction time'), W - 70, 240);
+      c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 16px ${F}`; c.fillText(L('Nomor Pesanan'), 70, 240);
+      c.textAlign = 'right'; c.fillText(L('Waktu Transaksi'), W - 70, 240);
       c.textAlign = 'left'; c.fillStyle = '#181C19'; c.font = `700 22px ${F}`; c.fillText(o.nota || o.code || '-', 70, 270);
       c.textAlign = 'right'; c.fillStyle = '#4A524D'; c.font = `600 17px ${F}`;
       const txTime = o.confirmedAt ? `${fDate(o.confirmedAt)}, ${fTime(o.confirmedAt).replace('.', ':')}` : (o.createdAt ? `${fDate(o.createdAt)}, ${fTime(o.createdAt).replace('.', ':')}` : '-');
       c.fillText(txTime, W - 70, 270);
-      c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 16px ${F}`; c.fillText(L('Pemesan', 'Visitor'), 70, 308);
+      c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 16px ${F}`; c.fillText(L('Pemesan'), 70, 308);
       c.fillStyle = '#181C19'; c.font = `700 20px ${F}`; c.fillText(o.nama || '-', 70, 334);
       c.setLineDash([6, 6]); c.strokeStyle = '#D0DAD3'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(70, 360); c.lineTo(W - 70, 360); c.stroke(); c.setLineDash([]);
       let y = 398;
       items.forEach(it => { c.textAlign = 'left'; c.fillStyle = '#181C19'; c.font = `500 20px ${F}`; c.fillText(`${txName(it.name)} × ${it.qty}`, 70, y); c.textAlign = 'right'; c.font = `700 20px ${F}`; c.fillText(rp(it.price * it.qty), W - 70, y); y += 42 });
       y += 4; c.strokeStyle = '#E1EAE3'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(70, y); c.lineTo(W - 70, y); c.stroke();
-      y += 34; c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 18px ${F}`; c.fillText(L('Biaya admin', 'Admin fee'), 70, y);
+      y += 34; c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 18px ${F}`; c.fillText(L('Biaya admin'), 70, y);
       c.textAlign = 'right'; c.fillStyle = '#181C19'; c.font = `600 18px ${F}`; c.fillText(rp(o.fee || 0), W - 70, y);
       y += 34; const mObj = METHODS.find(m => m[0] === o.method), mLabel = o.method === 'qris' ? 'QRIS' : (mObj ? mName(mObj) : (o.method || '-'));
-      c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 18px ${F}`; c.fillText(L('Metode pembayaran', 'Payment method'), 70, y);
+      c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 18px ${F}`; c.fillText(L('Metode pembayaran'), 70, y);
       c.textAlign = 'right'; c.fillStyle = '#181C19'; c.font = `600 18px ${F}`; c.fillText(mLabel, W - 70, y);
       y += 18; c.strokeStyle = '#E1EAE3'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(70, y); c.lineTo(W - 70, y); c.stroke();
-      y += 40; c.textAlign = 'left'; c.fillStyle = '#181C19'; c.font = `700 22px ${F}`; c.fillText(L('Total dibayar', 'Total paid'), 70, y);
+      y += 40; c.textAlign = 'left'; c.fillStyle = '#181C19'; c.font = `700 22px ${F}`; c.fillText(L('Total dibayar'), 70, y);
       c.textAlign = 'right'; c.fillStyle = '#1B6B44'; c.font = `800 30px ${F}`; c.fillText(rp(o.total || 0), W - 70, y);
       y += 24; c.setLineDash([6, 6]); c.strokeStyle = '#D0DAD3'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(70, y); c.lineTo(W - 70, y); c.stroke(); c.setLineDash([]);
       y += 24; const qrSz = 110, qx = (W - qrSz) / 2;
       c.fillStyle = '#fff'; rr(c, qx - 8, y - 8, qrSz + 16, qrSz + 16, 12); c.fill(); c.strokeStyle = '#E1EAE3'; c.lineWidth = 1.5; c.stroke();
       qrCanvas(c, o.code, qx, y, qrSz);
-      y += qrSz + 24; c.textAlign = 'center'; c.fillStyle = '#181C19'; c.font = `700 17px ${F}`; c.fillText(L('Kode Pesanan: ', 'Order code: ') + o.code, W / 2, y);
-      y += 24; c.fillStyle = '#7B837E'; c.font = `500 14.5px ${F}`; c.fillText(L('Simpan nota digital ini sebagai bukti transaksi resmi.', 'Keep this digital receipt as official proof of transaction.'), W / 2, y);
+      y += qrSz + 24; c.textAlign = 'center'; c.fillStyle = '#181C19'; c.font = `700 17px ${F}`; c.fillText(L('Kode Pesanan: ') + o.code, W / 2, y);
+      y += 24; c.fillStyle = '#7B837E'; c.font = `500 14.5px ${F}`; c.fillText(L('Simpan nota digital ini sebagai bukti transaksi resmi.'), W / 2, y);
       return new Promise(r => cv.toBlob(r, 'image/jpeg', .93));
     }
     async function dlNota(btn) {
       btn.disabled = true; const h = btn.innerHTML;
-      btn.innerHTML = `<span class="spin" style="border-color:var(--p-200);border-top-color:var(--p)"></span> ${L('Mengunduh…', 'Downloading…')}`;
-      try { save(await notaBlob(cur), `NOTA-${cur.nota || cur.code}.jpg`) } catch (e) { toast(L('Gagal mengunduh nota.', 'Failed to download the receipt.'), true) } finally { btn.disabled = false; btn.innerHTML = h }
+      btn.innerHTML = `<span class="spin" style="border-color:var(--p-200);border-top-color:var(--p)"></span> ${L('Mengunduh…')}`;
+      try { save(await notaBlob(cur), `NOTA-${cur.nota || cur.code}.jpg`) } catch (e) { toast(L('Gagal mengunduh nota.'), true) } finally { btn.disabled = false; btn.innerHTML = h }
     }
     const mqPark = matchMedia('(max-width:719px)');
     mqPark.addEventListener('change', () => { const m = $('#parkModal'); if (m && m.classList.contains('show')) fillParkModal(); else if (tab === 'peta' && $('#tbody')) drawTab(false) });

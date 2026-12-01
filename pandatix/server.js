@@ -13,24 +13,24 @@ const ADMIN_FEE = 5000, QTY_MAX = 50, PENDING_TTL = 2 * 3600e3;
 
 /* ---------- katalog ---------- */
 const WAHANA = [
-  {id:'ombak-raksasa',nama:'Roller Coaster Samudra',kategori:'Ekstrem',harga:85000,durasi:'3 mnt',tinggi:'120 cm',favorit:true,desc:'Roller coaster tercepat di Lembah Pandawa, menukik tajam menghadap laut lepas.'},
-  {id:'seluncur-naga',nama:'Seluncur Naga',kategori:'Air',harga:65000,durasi:'2 mnt',tinggi:'120 cm',favorit:true,desc:'Perosotan air sepanjang 80 meter dengan tikungan berliku menyerupai tubuh naga.'},
-  {id:'bianglala',nama:'Bianglala Cakrawala',kategori:'Santai',harga:45000,durasi:'8 mnt',tinggi:'Semua usia',favorit:true,desc:'Kincir raksasa dengan kabin tertutup, pemandangan pantai dari ketinggian 40 meter.'},
-  {id:'kapal-karam',nama:'Kapal Karam',kategori:'Ekstrem',harga:55000,durasi:'10 mnt',tinggi:'130 cm',desc:'Rumah hantu bertema kapal karam dengan efek suara dan visual yang mendebarkan.'},
-  {id:'kolam-ombak',nama:'Kolam Ombak Buatan',kategori:'Air',harga:50000,durasi:'Bebas',tinggi:'Semua usia',favorit:true,desc:'Kolam ombak buatan dengan gelombang setiap 15 menit sekali.'},
-  {id:'flying-fox',nama:'Flying Fox Camar',kategori:'Ekstrem',harga:70000,durasi:'1 mnt',tinggi:'135 cm',favorit:true,desc:'Meluncur sejauh 250 meter di atas kanopi pantai dengan kecepatan angin laut.'},
-  {id:'kereta-mini',nama:'Kereta Mini Pesisir',kategori:'Santai',harga:35000,durasi:'12 mnt',tinggi:'Semua usia',desc:'Kereta wisata yang berkeliling seluruh area Lembah Pandawa.'},
-  {id:'dunia-air-cilik',nama:'Dunia Air Cilik',kategori:'Anak',harga:40000,durasi:'Bebas',tinggi:'Maks 120 cm',desc:'Area bermain air khusus anak dengan kedalaman aman.'},
-  {id:'rumah-cermin',nama:'Rumah Kaca Cermin',kategori:'Santai',harga:30000,durasi:'5 mnt',tinggi:'Semua usia',desc:'Labirin cermin yang memantulkan cahaya ke segala arah.'},
-  {id:'tornado-air',nama:'Tornado Air',kategori:'Air',harga:75000,durasi:'3 mnt',tinggi:'130 cm',favorit:true,desc:'Perosotan berbentuk corong raksasa yang berputar sebelum menjatuhkan pengunjung.'},
-  {id:'komidi-putar',nama:'Komidi Putar Bahari',kategori:'Anak',harga:25000,durasi:'6 mnt',tinggi:'Maks 130 cm',desc:'Komidi putar klasik dengan tema makhluk laut.'},
-  {id:'bumper-boat',nama:'Bumper Boat',kategori:'Air',harga:45000,durasi:'5 mnt',tinggi:'110 cm',desc:'Perahu kecil yang bisa ditabrakkan satu sama lain di kolam dangkal.'},
-  {id:'taman-lumba',nama:'Taman Lumba-Lumba',kategori:'Anak',harga:35000,durasi:'Bebas',tinggi:'Semua usia',desc:'Area interaktif dengan pertunjukan lumba-lumba mini.'}
+  { id: 'ombak-raksasa', nama: 'Roller Coaster Samudra', kategori: 'Ekstrem', harga: 85000, durasi: '3 mnt', tinggi: '120 cm', favorit: true, desc: 'Roller coaster tercepat di Lembah Pandawa, menukik tajam menghadap laut lepas.' },
+  { id: 'seluncur-naga', nama: 'Seluncur Naga', kategori: 'Air', harga: 65000, durasi: '2 mnt', tinggi: '120 cm', favorit: true, desc: 'Perosotan air sepanjang 80 meter dengan tikungan berliku menyerupai tubuh naga.' },
+  { id: 'bianglala', nama: 'Bianglala Cakrawala', kategori: 'Santai', harga: 45000, durasi: '8 mnt', tinggi: 'Semua usia', favorit: true, desc: 'Kincir raksasa dengan kabin tertutup, pemandangan pantai dari ketinggian 40 meter.' },
+  { id: 'kapal-karam', nama: 'Kapal Karam', kategori: 'Ekstrem', harga: 55000, durasi: '10 mnt', tinggi: '130 cm', desc: 'Rumah hantu bertema kapal karam dengan efek suara dan visual yang mendebarkan.' },
+  { id: 'kolam-ombak', nama: 'Kolam Ombak Buatan', kategori: 'Air', harga: 50000, durasi: 'Bebas', tinggi: 'Semua usia', favorit: true, desc: 'Kolam ombak buatan dengan gelombang setiap 15 menit sekali.' },
+  { id: 'flying-fox', nama: 'Flying Fox Camar', kategori: 'Ekstrem', harga: 70000, durasi: '1 mnt', tinggi: '135 cm', favorit: true, desc: 'Meluncur sejauh 250 meter di atas kanopi pantai dengan kecepatan angin laut.' },
+  { id: 'kereta-mini', nama: 'Kereta Mini Pesisir', kategori: 'Santai', harga: 35000, durasi: '12 mnt', tinggi: 'Semua usia', desc: 'Kereta wisata yang berkeliling seluruh area Lembah Pandawa.' },
+  { id: 'dunia-air-cilik', nama: 'Dunia Air Cilik', kategori: 'Anak', harga: 40000, durasi: 'Bebas', tinggi: 'Maks 120 cm', desc: 'Area bermain air khusus anak dengan kedalaman aman.' },
+  { id: 'rumah-cermin', nama: 'Rumah Kaca Cermin', kategori: 'Santai', harga: 30000, durasi: '5 mnt', tinggi: 'Semua usia', desc: 'Labirin cermin yang memantulkan cahaya ke segala arah.' },
+  { id: 'tornado-air', nama: 'Tornado Air', kategori: 'Air', harga: 75000, durasi: '3 mnt', tinggi: '130 cm', favorit: true, desc: 'Perosotan berbentuk corong raksasa yang berputar sebelum menjatuhkan pengunjung.' },
+  { id: 'komidi-putar', nama: 'Komidi Putar Bahari', kategori: 'Anak', harga: 25000, durasi: '6 mnt', tinggi: 'Maks 130 cm', desc: 'Komidi putar klasik dengan tema makhluk laut.' },
+  { id: 'bumper-boat', nama: 'Bumper Boat', kategori: 'Air', harga: 45000, durasi: '5 mnt', tinggi: '110 cm', desc: 'Perahu kecil yang bisa ditabrakkan satu sama lain di kolam dangkal.' },
+  { id: 'taman-lumba', nama: 'Taman Lumba-Lumba', kategori: 'Anak', harga: 35000, durasi: 'Bebas', tinggi: 'Semua usia', desc: 'Area interaktif dengan pertunjukan lumba-lumba mini.' }
 ];
 const PAKET = [
-  {id:'paket-murah',nama:'Paket Murah',tag:'Murah',kelas:'murah',desc:'Buat yang mau seru-seruan santai tanpa bikin kantong bolong.',wahanaIds:['dunia-air-cilik','komidi-putar'],harga:55000},
-  {id:'paket-reguler',nama:'Paket Reguler',tag:'Reguler',kelas:'reguler',desc:'Pilihan seimbang dengan 3 wahana favorit keluarga.',wahanaIds:['kereta-mini','rumah-cermin','komidi-putar'],harga:79000},
-  {id:'paket-mahal',nama:'Paket Premium',tag:'Premium',kelas:'premium',desc:'Paling lengkap, 3 wahana seru buat sehari penuh keseruan.',wahanaIds:['kapal-karam','bumper-boat','taman-lumba'],harga:119000}
+  { id: 'paket-murah', nama: 'Paket Murah', tag: 'Murah', kelas: 'murah', desc: 'Buat yang mau seru-seruan santai tanpa bikin kantong bolong.', wahanaIds: ['dunia-air-cilik', 'komidi-putar', 'taman-lumba'], harga: 55000 },
+  { id: 'paket-reguler', nama: 'Paket Reguler', tag: 'Reguler', kelas: 'reguler', desc: 'Pilihan seimbang dengan 3 wahana favorit keluarga.', wahanaIds: ['kereta-mini', 'bianglala', 'kolam-ombak'], harga: 79000 },
+  { id: 'paket-mahal', nama: 'Paket Premium', tag: 'Premium', kelas: 'premium', desc: 'Paling lengkap, 3 wahana seru buat sehari penuh keseruan.', wahanaIds: ['kapal-karam', 'bumper-boat', 'flying-fox'], harga: 119000 }
 ];
 const wById = id => WAHANA.find(w => w.id === id);
 const pById = id => PAKET.find(p => p.id === id);
@@ -66,6 +66,7 @@ async function loadDatabase() {
     if (!create.ok) throw new Error(`Gagal membuat state Supabase (${create.status}): ${await create.text()}`);
   }
   dbReady = true;
+  await migratePetugas();
 }
 function save() {
   if (!dbReady) return;
@@ -79,12 +80,44 @@ function save() {
     }).catch(e => console.error('Gagal menyimpan data ke Supabase:', e.message));
   }, 150);
 }
-function addUser(role, username, name, password) {
+function addUser(role, username, name, password, extra = {}) {
   const salt = rnd(8);
-  const u = { id: rnd(6), role, username, name, salt, pass: hash(password, salt), active: true, createdAt: Date.now() };
+  const u = { id: rnd(6), role, username, name, salt, pass: hash(password, salt), active: true, createdAt: Date.now(), ...extra };
   db.users.push(u);
   save();
   return u;
+}
+
+async function migratePetugas() {
+  if (db.petugasMigrated) return;
+  if (Array.isArray(db.petugas) && db.petugas.length) {
+    for (const p of db.petugas) {
+      if (!db.users.some(u => u.id === p.id || u.username === p.id)) {
+        const cleanName = (p.name || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8);
+        const cleanId = (p.id || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4);
+        let un = ('petugas_' + (cleanName || 'user') + '_' + (cleanId || '1')).replace(/_+/g, '_');
+        let counter = 1;
+        while (db.users.some(u => u.username === un)) {
+          un = 'petugas_' + counter++;
+        }
+        const salt = rnd(8);
+        db.users.push({
+          id: p.id,
+          role: 'petugas',
+          username: un,
+          name: p.name || 'Petugas Wahana',
+          salt,
+          pass: hash('petugas123', salt),
+          wahanaId: p.wahanaId || '',
+          active: p.active !== false,
+          createdAt: p.createdAt || Date.now()
+        });
+      }
+    }
+  }
+  db.petugas = [];
+  db.petugasMigrated = true;
+  await flushSave();
 }
 
 async function flushSave() {
@@ -106,9 +139,9 @@ function sse(res) {
 }
 function emit(filter, event, data) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const c of clients) if (filter(c)) { try { c.res.write(msg); } catch (e) {} }
+  for (const c of clients) if (filter(c)) { try { c.res.write(msg); } catch (e) { } }
 }
-setInterval(() => { for (const c of clients) try { c.res.write(': ping\n\n'); } catch (e) {} }, 20000);
+setInterval(() => { for (const c of clients) try { c.res.write(': ping\n\n'); } catch (e) { } }, 20000);
 
 /* ---------- domain ---------- */
 function nextSeq(name) { db.seq[name] = (db.seq[name] || 0) + 1; return db.seq[name]; }
@@ -118,12 +151,16 @@ function expireOrders() {
 }
 function ordTickets(o) { return db.tickets.filter(t => t.orderId === o.id); }
 function pubTicket(t) {
-  return { code: t.code, no: t.no, total: t.total, type: t.type, refId: t.refId, name: t.name, price: t.price, validDate: t.validDate,
-    rides: t.rides.map(id => ({ id, nama: wById(id).nama, used: t.usage[id] ? t.usage[id].at : null })) };
+  return {
+    code: t.code, no: t.no, total: t.total, type: t.type, refId: t.refId, name: t.name, price: t.price, validDate: t.validDate,
+    rides: t.rides.map(id => ({ id, nama: wById(id).nama, used: t.usage[id] ? t.usage[id].at : null }))
+  };
 }
 function pubOrder(o, withTickets = true) {
-  const r = { id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
-    status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null };
+  const r = {
+    id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
+    status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
+  };
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
   return r;
 }
@@ -146,15 +183,17 @@ function createOrder(body) {
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   const n = String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
   const d = wib();
-  const o = { id: rnd(9), key: rnd(18), code: `PTX-${n.slice(0, 4)}-${n.slice(4)}`, nama, method, items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
-    status: 'pending', createdAt: Date.now() };
+  const o = {
+    id: rnd(9), key: rnd(18), code: `PTX-${n.slice(0, 4)}-${n.slice(4)}`, nama, method, items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
+    status: 'pending', createdAt: Date.now()
+  };
   db.orders.push(o); save();
   emit(c => c.kind === 'staff', 'order', { id: o.id });
   return o;
 }
 function normCode(s) {
   s = String(s || '').trim();
-  try { const u = new URL(s); s = u.searchParams.get('order') || s; } catch (e) {}
+  try { const u = new URL(s); s = u.searchParams.get('order') || s; } catch (e) { }
   return s.toUpperCase().replace(/\s+/g, '');
 }
 function findOrderByCode(c) { c = normCode(c); return db.orders.find(o => o.code === c); }
@@ -204,8 +243,10 @@ function redeem(p, rawCode, ip) {
 function todayStats(p) {
   const k = dayKey();
   const mine = db.scans.filter(s => s.petugasId === p.id && dayKey(s.at) === k);
-  return { okCount: mine.filter(s => s.result === 'ok').length, rejected: mine.filter(s => s.result !== 'ok').length,
-    recent: mine.slice(-15).reverse() };
+  return {
+    okCount: mine.filter(s => s.result === 'ok').length, rejected: mine.filter(s => s.result !== 'ok').length,
+    recent: mine.slice(-15).reverse()
+  };
 }
 function report(range) {
   const conf = db.orders.filter(o => o.status === 'confirmed');
@@ -218,10 +259,14 @@ function report(range) {
   let keys = Object.keys(by).sort().reverse();
   if (range === 'bulan') keys = keys.filter(k => k.startsWith(month));
   else if (range !== 'semua') keys = keys.filter(k => k >= dayKey(now - 6 * 864e5));
-  const rows = keys.map(k => ({ key: k, trx: by[k].length, tiket: by[k].reduce((s, o) => s + ordTickets(o).length, 0), total: by[k].reduce((s, o) => s + o.total, 0),
-    ket: [...new Set(by[k].flatMap(o => o.items.map(i => i.name)))].slice(0, 2).join(' & ') + (new Set(by[k].flatMap(o => o.items.map(i => i.name))).size > 2 ? ' +' : '') }));
-  return { today: sum(o => dayKey(o.confirmedAt) === today), yesterday: sum(o => dayKey(o.confirmedAt) === yest), month: sum(o => dayKey(o.confirmedAt).startsWith(month)),
-    all: sum(() => true), days, rows, todayKey: today, yesterdayKey: yest };
+  const rows = keys.map(k => ({
+    key: k, trx: by[k].length, tiket: by[k].reduce((s, o) => s + ordTickets(o).length, 0), total: by[k].reduce((s, o) => s + o.total, 0),
+    ket: [...new Set(by[k].flatMap(o => o.items.map(i => i.name)))].slice(0, 2).join(' & ') + (new Set(by[k].flatMap(o => o.items.map(i => i.name))).size > 2 ? ' +' : '')
+  }));
+  return {
+    today: sum(o => dayKey(o.confirmedAt) === today), yesterday: sum(o => dayKey(o.confirmedAt) === yest), month: sum(o => dayKey(o.confirmedAt).startsWith(month)),
+    all: sum(() => true), days, rows, todayKey: today, yesterdayKey: yest
+  };
 }
 
 function popularity(range) {
@@ -248,18 +293,45 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 const send = (res, status, obj, headers = {}) => { const b = JSON.stringify(obj); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers }); res.end(b); };
 const readBody = req => new Promise((ok, no) => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e5) { req.destroy(); no(err(413, 'Terlalu besar')); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { no(err(400, 'JSON tidak valid')); } }); });
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(a => a[0]).map(a => [a[0], decodeURIComponent(a[1] || '')]));
-function sessionUser(req) {
-  const s = db.sessions[cookies(req).ptx]; if (!s) return null;
-  if (s.exp < Date.now()) { delete db.sessions[cookies(req).ptx]; return null; }
+const uCookie = un => 'ptx_u_' + String(un || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+const rCookie = role => 'ptx_r_' + String(role === '__admin__' ? 'admin' : (role || '')).trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+function sessionByCookie(req, name) {
+  const sid = cookies(req)[name]; if (!sid) return null;
+  const s = db.sessions[sid]; if (!s) return null;
+  if (s.exp < Date.now()) { delete db.sessions[sid]; return null; }
   const u = db.users.find(x => x.id === s.uid); return u && u.active ? u : null;
 }
-function need(req, ...roles) { const u = sessionUser(req); if (!u || (roles.length && !roles.includes(u.role) && u.role !== 'admin')) throw err(401, 'Silakan masuk terlebih dahulu.'); return u; }
-function petugasByToken(t) { const p = db.petugas.find(x => x.token === t && x.active); return p; }
+function sessionUser(req, asUser, asRole) {
+  const un = String(asUser || '').trim().toLowerCase();
+  if (un) {
+    const u = sessionByCookie(req, uCookie(un));
+    return (u && u.username === un) ? u : null;
+  }
+  const rl = String(asRole === '__admin__' ? 'admin' : (asRole || '')).trim().toLowerCase();
+  if (rl) {
+    if (rl === 'petugas') {
+      const u = sessionByCookie(req, rCookie('petugas'));
+      return (u && u.role === 'petugas') ? u : null;
+    }
+    const u = sessionByCookie(req, rCookie(rl));
+    if (u && (u.role === rl || u.role === 'admin')) return u;
+    if (rl !== 'admin') {
+      const adm = sessionByCookie(req, 'ptx_r_admin');
+      if (adm && adm.role === 'admin') return adm;
+    }
+    return sessionByCookie(req, 'ptx');
+  }
+  return sessionByCookie(req, 'ptx') || sessionByCookie(req, 'ptx_r_admin');
+}
+function needAs(req, asUser, ...roles) { const u = sessionUser(req, asUser, roles[0]); if (!u || (roles.length && !roles.includes(u.role) && u.role !== 'admin')) throw err(401, 'Silakan masuk terlebih dahulu.'); return u; }
+function need(req, ...roles) { return needAs(req, '', ...roles); }
 const hits = new Map();
 function limit(key, max, ms) { const n = Date.now(), a = (hits.get(key) || []).filter(t => n - t < ms); a.push(n); hits.set(key, a); if (a.length > max) throw err(429, 'Terlalu banyak percobaan, coba sebentar lagi.'); }
-const pubUser = u => ({ id: u.id, role: u.role, username: u.username, name: u.name, active: u.active });
-const pubPetugas = p => { const w = wById(p.wahanaId); const k = dayKey(); const n = db.scans.filter(s => s.petugasId === p.id && s.result === 'ok' && dayKey(s.at) === k).length;
-  return { id: p.id, name: p.name, wahanaId: p.wahanaId, wahana: w ? w.nama : '-', token: p.token, active: p.active, today: n, lastAt: (db.scans.filter(s => s.petugasId === p.id).slice(-1)[0] || {}).at || null }; };
+const pubUser = u => ({ id: u.id, role: u.role, username: u.username, name: u.name, wahanaId: u.wahanaId, active: u.active });
+const pubPetugas = p => {
+  const w = wById(p.wahanaId); const k = dayKey(); const n = db.scans.filter(s => s.petugasId === p.id && s.result === 'ok' && dayKey(s.at) === k).length;
+  return { id: p.id, name: p.name, username: p.username, wahanaId: p.wahanaId, wahana: w ? w.nama : '-', active: p.active, today: n, lastAt: (db.scans.filter(s => s.petugasId === p.id).slice(-1)[0] || {}).at || null };
+};
 
 async function api(req, res, u) {
   const m = req.method, p = u.pathname;
@@ -286,11 +358,81 @@ async function api(req, res, u) {
     limit('login' + ip, 12, 60e3);
     const b = await readBody(req); const usr = db.users.find(x => x.username === String(b.username || '').trim().toLowerCase() && x.active);
     if (!usr || !same(usr.pass, hash(String(b.password || ''), usr.salt))) throw err(401, 'Username atau kata sandi salah.');
+    const reqRole = String(b.role || '').trim().toLowerCase();
+    if (reqRole) {
+      if (!['admin', 'kasir', 'keuangan', 'petugas'].includes(reqRole)) throw err(400, 'Role tidak valid.');
+      const allowed = usr.role === reqRole || (usr.role === 'admin' && (reqRole === 'kasir' || reqRole === 'keuangan'));
+      if (!allowed) {
+        const RL = { admin: 'Admin', kasir: 'Kasir', keuangan: 'Staff Keuangan', petugas: 'Petugas Wahana' };
+        throw err(403, `Akun ini terdaftar sebagai ${RL[usr.role] || usr.role}, bukan ${RL[reqRole] || reqRole}.`);
+      }
+    }
     const sid = rnd(24); db.sessions[sid] = { uid: usr.id, exp: Date.now() + 12 * 3600e3 }; save();
-    return send(res, 200, pubUser(usr), { 'Set-Cookie': `ptx=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}` });
+    const setCookies = [
+      `${rCookie(usr.role)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`,
+      `${uCookie(usr.username)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`
+    ];
+    if (usr.role !== 'petugas') {
+      setCookies.push(`ptx=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`);
+    }
+    return send(res, 200, pubUser(usr), { 'Set-Cookie': setCookies });
   }
-  if (m === 'POST' && p === '/api/logout') { delete db.sessions[cookies(req).ptx]; save(); return send(res, 200, { ok: true }, { 'Set-Cookie': 'ptx=; HttpOnly; Path=/; Max-Age=0' }); }
-  if (m === 'GET' && p === '/api/me') { const usr = sessionUser(req); return send(res, 200, usr ? pubUser(usr) : null); }
+  if (m === 'POST' && p === '/api/logout') {
+    const asUser = String(u.searchParams.get('u') || '').trim().toLowerCase();
+    const asRole = String(u.searchParams.get('r') || '').trim().toLowerCase();
+    const ck = cookies(req);
+    const clearCookies = [];
+    if (asUser) {
+      const uc = uCookie(asUser);
+      if (ck[uc]) {
+        if (ck.ptx === ck[uc]) clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
+        if (ck.ptx_r_petugas === ck[uc]) clearCookies.push('ptx_r_petugas=; HttpOnly; Path=/; Max-Age=0');
+        delete db.sessions[ck[uc]];
+      }
+      clearCookies.push(`${uc}=; HttpOnly; Path=/; Max-Age=0`);
+    } else if (asRole) {
+      const rc = rCookie(asRole);
+      if (ck[rc]) {
+        const s = db.sessions[ck[rc]];
+        if (s) {
+          const usr = db.users.find(x => x.id === s.uid);
+          if (usr) clearCookies.push(`${uCookie(usr.username)}=; HttpOnly; Path=/; Max-Age=0`);
+        }
+        if (ck.ptx === ck[rc]) clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
+        delete db.sessions[ck[rc]];
+      }
+      clearCookies.push(`${rc}=; HttpOnly; Path=/; Max-Age=0`);
+    } else {
+      if (ck.ptx) {
+        const s = db.sessions[ck.ptx];
+        if (s) {
+          const usr = db.users.find(x => x.id === s.uid);
+          if (usr) {
+            clearCookies.push(`${uCookie(usr.username)}=; HttpOnly; Path=/; Max-Age=0`);
+            clearCookies.push(`${rCookie(usr.role)}=; HttpOnly; Path=/; Max-Age=0`);
+          }
+        }
+        delete db.sessions[ck.ptx];
+      }
+      clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
+    }
+    save();
+    return send(res, 200, { ok: true }, { 'Set-Cookie': clearCookies });
+  }
+  if (m === 'GET' && p === '/api/me') {
+    const asUser = String(u.searchParams.get('u') || '').trim().toLowerCase();
+    const asRole = String(u.searchParams.get('r') || '').trim().toLowerCase();
+    const usr = sessionUser(req, asUser, asRole);
+    return send(res, 200, usr ? pubUser(usr) : null);
+  }
+  if (m === 'GET' && p === '/api/sessions') {
+    const out = {};
+    for (const rl of ['admin', 'kasir', 'keuangan', 'petugas']) {
+      const usr = sessionByCookie(req, rCookie(rl));
+      if (usr && (usr.role === rl || (rl !== 'petugas' && usr.role === 'admin'))) out[rl] = pubUser(usr);
+    }
+    return send(res, 200, out);
+  }
 
   if (p === '/api/stream') {
     need(req); sse(res); const c = { res, kind: 'staff' }; clients.add(c); req.on('close', () => clients.delete(c)); return;
@@ -324,36 +466,66 @@ async function api(req, res, u) {
     need(req, '__admin__');
     if (p === '/api/admin/overview') {
       const k = dayKey();
-      return send(res, 200, { wahana: WAHANA.map(w => ({ id: w.id, nama: w.nama, kategori: w.kategori })), petugas: db.petugas.map(pubPetugas), users: db.users.filter(x => x.role !== 'admin').map(pubUser),
+      return send(res, 200, {
+        wahana: WAHANA.map(w => ({ id: w.id, nama: w.nama, kategori: w.kategori })),
+        petugas: db.users.filter(x => x.role === 'petugas').map(pubPetugas),
+        users: db.users.filter(x => x.role !== 'admin' && x.role !== 'petugas').map(pubUser),
         stats: { scansToday: db.scans.filter(s => dayKey(s.at) === k && s.result === 'ok').length, rejectedToday: db.scans.filter(s => dayKey(s.at) === k && s.result !== 'ok').length, pending: db.orders.filter(o => o.status === 'pending').length },
-        recent: db.scans.slice(-30).reverse() });
+        recent: db.scans.slice(-30).reverse()
+      });
     }
     if (p === '/api/admin/petugas' && m === 'POST') {
-      const b = await readBody(req); const name = String(b.name || '').trim().slice(0, 50);
+      const b = await readBody(req);
+      const name = String(b.name || '').trim().slice(0, 50);
+      const un = String(b.username || '').trim().toLowerCase();
+      const pw = String(b.password || '');
       if (name.length < 2) throw err(400, 'Nama petugas wajib diisi.');
+      if (!/^[a-z0-9_.]{3,20}$/.test(un)) throw err(400, 'Username 3-20 karakter (huruf kecil, angka, titik, garis bawah).');
+      if (pw.length < 6) throw err(400, 'Kata sandi minimal 6 karakter.');
       if (!wById(b.wahanaId)) throw err(400, 'Pilih wahana.');
-      if (db.petugas.some(x => x.active && x.wahanaId === b.wahanaId)) throw err(409, 'Wahana ini sudah punya petugas. Satu wahana hanya boleh satu petugas.');
-      const pt = { id: rnd(6), name, wahanaId: b.wahanaId, token: rnd(24), active: true, createdAt: Date.now() }; db.petugas.push(pt); save();
+      if (db.users.some(x => x.username === un)) throw err(409, 'Username sudah dipakai.');
+      const pt = addUser('petugas', un, name, pw, { wahanaId: b.wahanaId });
+      await flushSave();
       return send(res, 201, pubPetugas(pt));
     }
-    mm = p.match(/^\/api\/admin\/petugas\/(\w+)(?:\/(reset|toggle))?$/);
+    mm = p.match(/^\/api\/admin\/petugas\/([\w-]+)(?:\/(password|toggle))?$/);
     if (mm) {
-      const pt = db.petugas.find(x => x.id === mm[1]); if (!pt) throw err(404, 'Petugas tidak ditemukan.');
-      if (m === 'DELETE') { db.petugas.splice(db.petugas.indexOf(pt), 1); save(); emit(c => c.kind === 'scan' && c.petugasId === pt.id, 'revoked', {}); return send(res, 200, { ok: true }); }
-      if (mm[2] === 'reset') { pt.token = rnd(24); save(); emit(c => c.kind === 'scan' && c.petugasId === pt.id, 'revoked', {}); return send(res, 200, pubPetugas(pt)); }
+      const pt = db.users.find(x => x.id === mm[1] && x.role === 'petugas');
+      if (!pt) throw err(404, 'Petugas tidak ditemukan.');
+      if (m === 'DELETE') {
+        db.users.splice(db.users.indexOf(pt), 1);
+        for (const sid of Object.keys(db.sessions)) {
+          if (db.sessions[sid] && db.sessions[sid].uid === pt.id) delete db.sessions[sid];
+        }
+        await flushSave();
+        emit(c => c.kind === 'scan' && c.petugasId === pt.id, 'revoked', {});
+        return send(res, 200, { ok: true });
+      }
       if (mm[2] === 'toggle') {
-        if (!pt.active && db.petugas.some(x => x.active && x.wahanaId === pt.wahanaId)) throw err(409, 'Wahana ini sudah punya petugas aktif lain.');
-        pt.active = !pt.active; save(); if (!pt.active) emit(c => c.kind === 'scan' && c.petugasId === pt.id, 'revoked', {}); return send(res, 200, pubPetugas(pt));
+        pt.active = !pt.active;
+        await flushSave();
+        if (!pt.active) emit(c => c.kind === 'scan' && c.petugasId === pt.id, 'revoked', {});
+        return send(res, 200, pubPetugas(pt));
+      }
+      if (mm[2] === 'password') {
+        const pw = String((await readBody(req)).password || '');
+        if (pw.length < 6) throw err(400, 'Kata sandi minimal 6 karakter.');
+        pt.salt = rnd(8);
+        pt.pass = hash(pw, pt.salt);
+        await flushSave();
+        return send(res, 200, { ok: true });
       }
       if (m === 'PATCH') {
         const b = await readBody(req);
         if (b.name) pt.name = String(b.name).trim().slice(0, 50);
         if (b.wahanaId && b.wahanaId !== pt.wahanaId) {
           if (!wById(b.wahanaId)) throw err(400, 'Wahana tidak valid.');
-          if (db.petugas.some(x => x.active && x.id !== pt.id && x.wahanaId === b.wahanaId)) throw err(409, 'Wahana tujuan sudah punya petugas.');
-          pt.wahanaId = b.wahanaId; pt.token = rnd(24); emit(c => c.kind === 'scan' && c.petugasId === pt.id, 'revoked', {});
+          pt.wahanaId = b.wahanaId;
+          emit(c => c.kind === 'scan' && c.petugasId === pt.id, 'revoked', {});
         }
-        save(); return send(res, 200, pubPetugas(pt));
+        if (typeof b.active === 'boolean') pt.active = b.active;
+        await flushSave();
+        return send(res, 200, pubPetugas(pt));
       }
     }
     if (p === '/api/admin/users' && m === 'POST') {
@@ -363,31 +535,47 @@ async function api(req, res, u) {
       if (String(b.password || '').length < 6) throw err(400, 'Kata sandi minimal 6 karakter.');
       if (String(b.name || '').trim().length < 2) throw err(400, 'Nama wajib diisi.');
       if (db.users.some(x => x.username === un)) throw err(409, 'Username sudah dipakai.');
-      return send(res, 201, pubUser(addUser(b.role, un, String(b.name).trim().slice(0, 50), String(b.password))));
+      const nu = addUser(b.role, un, String(b.name).trim().slice(0, 50), String(b.password));
+      await flushSave();
+      return send(res, 201, pubUser(nu));
     }
-    mm = p.match(/^\/api\/admin\/users\/(\w+)(?:\/(password|toggle))?$/);
+    mm = p.match(/^\/api\/admin\/users\/([\w-]+)(?:\/(password|toggle))?$/);
     if (mm) {
       const usr = db.users.find(x => x.id === mm[1] && x.role !== 'admin'); if (!usr) throw err(404, 'Akun tidak ditemukan.');
-      if (m === 'DELETE') { db.users.splice(db.users.indexOf(usr), 1); save(); return send(res, 200, { ok: true }); }
-      if (mm[2] === 'toggle') { usr.active = !usr.active; save(); return send(res, 200, pubUser(usr)); }
-      if (mm[2] === 'password') { const pw = String((await readBody(req)).password || ''); if (pw.length < 6) throw err(400, 'Kata sandi minimal 6 karakter.'); usr.salt = rnd(8); usr.pass = hash(pw, usr.salt); save(); return send(res, 200, { ok: true }); }
+      if (m === 'DELETE') {
+        db.users.splice(db.users.indexOf(usr), 1);
+        for (const sid of Object.keys(db.sessions)) {
+          if (db.sessions[sid] && db.sessions[sid].uid === usr.id) delete db.sessions[sid];
+        }
+        await flushSave();
+        return send(res, 200, { ok: true });
+      }
+      if (mm[2] === 'toggle') { usr.active = !usr.active; await flushSave(); return send(res, 200, pubUser(usr)); }
+      if (mm[2] === 'password') { const pw = String((await readBody(req)).password || ''); if (pw.length < 6) throw err(400, 'Kata sandi minimal 6 karakter.'); usr.salt = rnd(8); usr.pass = hash(pw, usr.salt); await flushSave(); return send(res, 200, { ok: true }); }
     }
     throw err(404, 'Tidak ditemukan');
   }
 
   /* petugas wahana (scan) */
   if (p.startsWith('/api/scan/')) {
-    const pt = petugasByToken(req.headers['x-scan-token'] || u.searchParams.get('t') || '');
-    if (!pt) throw err(401, 'Link scan tidak valid atau sudah dinonaktifkan. Hubungi admin.');
-    const w = wById(pt.wahanaId);
-    if (p === '/api/scan/me') return send(res, 200, { name: pt.name, wahana: { id: w.id, nama: w.nama, kategori: w.kategori }, ...todayStats(pt) });
-    if (p === '/api/scan/stream') { sse(res); const c = { res, kind: 'scan', petugasId: pt.id }; clients.add(c); req.on('close', () => clients.delete(c)); return; }
-    if (p === '/api/scan/redeem' && m === 'POST') { limit('scan' + pt.id, 120, 60e3); const r = redeem(pt, (await readBody(req)).code, ip); return send(res, 200, { ...r, ...todayStats(pt) }); }
+    const asUser = String(u.searchParams.get('u') || '').trim().toLowerCase();
+    const usr = needAs(req, asUser, 'petugas');
+    let targetWahanaId = usr.wahanaId;
+    if (usr.role === 'admin') {
+      const targetPt = asUser ? db.users.find(x => x.username === asUser && x.role === 'petugas') : null;
+      targetWahanaId = u.searchParams.get('wahanaId') || (targetPt && targetPt.wahanaId) || usr.wahanaId || WAHANA[0].id;
+    }
+    const w = wById(targetWahanaId);
+    if (!w) throw err(400, 'Petugas belum ditugaskan ke wahana.');
+    const ptContext = { id: usr.id, name: usr.name, wahanaId: w.id };
+    if (p === '/api/scan/me') return send(res, 200, { id: usr.id, name: usr.name, username: usr.username, wahana: { id: w.id, nama: w.nama, kategori: w.kategori }, ...todayStats(ptContext) });
+    if (p === '/api/scan/stream') { sse(res); const c = { res, kind: 'scan', petugasId: usr.id }; clients.add(c); req.on('close', () => clients.delete(c)); return; }
+    if (p === '/api/scan/redeem' && m === 'POST') { limit('scan' + usr.id, 120, 60e3); const r = redeem(ptContext, (await readBody(req)).code, ip); return send(res, 200, { ...r, ...todayStats(ptContext) }); }
   }
   throw err(404, 'Tidak ditemukan');
 }
 
-const PAGES = { '/': 'index.html', '/admin': 'admin.html', '/kasir': 'kasir.html', '/keuangan': 'keuangan.html' };
+const PAGES = { '/': 'index.html', '/login': 'login.html', '/staff': 'login.html', '/admin': 'admin.html', '/kasir': 'kasir.html', '/keuangan': 'keuangan.html', '/scan': 'scan.html' };
 const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x'); let p = decodeURIComponent(u.pathname);
@@ -396,6 +584,7 @@ const server = http.createServer(async (req, res) => {
       return await api(req, res, u);
     }
     let file = PAGES[p.replace(/\/$/, '') || '/'];
+    if (/^\/scan\/[a-z0-9_.]{3,20}$/i.test(p.replace(/\/$/, ''))) file = 'scan.html';
     if (/^\/s\/[\w-]{10,}$/.test(p)) file = 'scan.html';
     if (!file) { file = p.slice(1); if (file.includes('..')) throw err(400, 'Bad path'); }
     const fp = path.join(PUB, file);
@@ -429,11 +618,12 @@ async function start() {
     addUser('admin', 'admin', 'Administrator', ap);
     addUser('kasir', 'kasir01', 'Hendra Setiawan', 'kasir123');
     addUser('keuangan', 'keuangan01', 'Hendra Setiawan', 'keuangan123');
-    console.log('Akun awal dibuat -> admin/' + ap + ' , kasir01/kasir123 , keuangan01/keuangan123 (segera ganti di /admin)');
+    addUser('petugas', 'petugas01', 'Budi Santoso', 'petugas123', { wahanaId: WAHANA[0].id });
+    console.log('Akun awal dibuat -> admin/' + ap + ' , kasir01/kasir123 , keuangan01/keuangan123 , petugas01/petugas123 (segera ganti di /admin)');
     await flushSave();
   }
   server.listen(PORT, () => console.log('PANDATIX berjalan di port ' + PORT + ' dengan database Supabase'));
 }
-process.on('SIGINT', async () => { try { await flushSave(); } catch (e) {} process.exit(0); });
-process.on('SIGTERM', async () => { try { await flushSave(); } catch (e) {} process.exit(0); });
+process.on('SIGINT', async () => { try { await flushSave(); } catch (e) { } process.exit(0); });
+process.on('SIGTERM', async () => { try { await flushSave(); } catch (e) { } process.exit(0); });
 start().catch(e => { console.error('Startup gagal:', e.message); process.exit(1); });
