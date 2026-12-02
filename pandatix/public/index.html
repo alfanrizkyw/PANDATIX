@@ -67,23 +67,27 @@
       box-shadow: none !important;
       -webkit-backdrop-filter: none !important;
       backdrop-filter: none !important;
-      transition: background .22s ease, box-shadow .22s ease;
     }
 
     .hdr::after {
       display: none !important;
     }
 
-    body.not-home .hdr {
-      background: #143A2B !important;
-      box-shadow: 0 4px 18px rgba(8, 32, 22, .24) !important;
+    /* lapisan membaur: pekat di atas, memudar halus ke bawah tanpa garis batas */
+    .hdr::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 -46px 0;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(10, 34, 24, .96) 0%, rgba(13, 40, 29, .85) 48%, rgba(15, 44, 32, .4) 74%, rgba(15, 44, 32, 0) 100%);
+      opacity: 0;
+      transition: opacity .28s ease;
     }
 
-    body.is-scrolled.is-home .hdr {
-      background: #0E2E20 !important;
-      -webkit-backdrop-filter: none !important;
-      backdrop-filter: none !important;
-      box-shadow: 0 4px 20px rgba(8, 32, 22, .3) !important;
+    body.not-home .hdr::before,
+    body.is-scrolled.is-home .hdr::before {
+      opacity: 1;
     }
 
     .hdr .hwrap {
@@ -1227,7 +1231,6 @@
 
     .fav .pk {
       flex: 0 0 min(300px, 80vw);
-      aspect-ratio: 4 / 4.8;
       scroll-snap-align: center;
       background: #fff;
       border-radius: 20px;
@@ -1382,9 +1385,9 @@
       border: 1px solid var(--pk-chip-line);
     }
 
-    /* harga & tombol tetap hijau brand di semua tier */
+    /* harga emas agar tidak monoton hijau; tombol tetap hijau brand di semua tier */
     .fav .pk[data-pk] .pprice .big b {
-      color: var(--p);
+      color: #B45309;
     }
 
     .fav .pk[data-pk] .pprice .big span {
@@ -1450,15 +1453,10 @@
     }
 
     .fav .pk .pbody .d {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--ink-2);
-      line-height: 1.35;
+      line-height: 1.45;
       margin: 0;
-      height: 31px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
     }
 
     .fav .pk .feats {
@@ -1471,15 +1469,35 @@
     }
 
     .fav .pk .feats li {
-      font-size: 11.5px;
-      line-height: 1.25;
+      font-size: 12px;
+      line-height: 1.35;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 7px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      height: 18px;
+      min-height: 17px;
+    }
+
+    .pk-more {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 2px 0 0 -6px;
+      padding: 4px 7px;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ocean);
+      border-radius: 8px;
+      transition: color .15s, background .15s;
+    }
+
+    .pk-more:hover {
+      color: #0C5F77;
+      background: rgba(19, 128, 159, .09);
     }
 
     .pk-spacer {
@@ -1761,7 +1779,7 @@
     .pprice .big b {
       font-size: 25px;
       font-weight: 800;
-      color: var(--p);
+      color: #B45309;
       letter-spacing: -.03em;
       line-height: 1;
     }
@@ -2165,9 +2183,31 @@
     .wc .ds {
       font-size: 12px;
       color: var(--ink-3);
-      white-space: nowrap;
+      line-height: 1.42;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis
+    }
+
+    .wc-more {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ocean);
+      transition: color .15s;
+    }
+
+    .wc-more:hover {
+      color: #0C5F77;
     }
 
     .wc .ft {
@@ -2191,7 +2231,7 @@
 
     .wc b {
       font-size: 16px;
-      color: var(--p)
+      color: #B45309
     }
 
     .wc .wacts {
@@ -2670,13 +2710,13 @@
 
     .pik-pr b {
       font-size: 14.5px;
-      color: var(--p)
+      color: #B45309
     }
 
     .pik-pw {
       font-size: 13.5px;
       font-weight: 800;
-      color: var(--p);
+      color: #B45309;
       white-space: nowrap
     }
 
@@ -3819,6 +3859,109 @@
       color: var(--ink)
     }
 
+    #pkModal .in {
+      width: min(94vw, 500px)
+    }
+
+    .pkmi-d {
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.55;
+      margin: 0 0 14px;
+    }
+
+    .pkmi-h {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin: 0 0 8px;
+    }
+
+    .pkmi-rides {
+      list-style: none;
+      margin: 0 0 14px;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+
+    .pkmi-rides li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+
+    .pkmi-rides li b {
+      font-size: 13px;
+      display: block;
+    }
+
+    .pkmi-rides li small {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-top: 1px;
+    }
+
+    .pkmi-rides .inc {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--p-cont);
+      color: var(--p);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .pkmi-price {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-3);
+      margin-bottom: 6px;
+    }
+
+    .pkmi-price s {
+      font-weight: 700;
+    }
+
+    .pkmi-save {
+      font-weight: 800;
+      font-size: 12px;
+      color: #92400E;
+      background: #FEF3C7;
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .pkmi-big {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -.03em;
+      color: #B45309;
+      margin-bottom: 14px;
+    }
+
+    .pkmi-big small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
     .mapbox {
       position: relative;
       height: 260px;
@@ -4149,7 +4292,7 @@
       embed: 'https://maps.google.com/maps?q=-7.6703198%2C112.6810375&z=16&hl=id&output=embed'
     };
     /* ---------- state ---------- */
-    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payMethod = 'qris', payNama = '', payEmail = '', tab = 'tiket', cur = null, pinSel = null;
+    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payMethod = 'qris', payNama = '', tab = 'tiket', cur = null, pinSel = null;
     let undoBuf = null, undoTimer = null, modalOpen = null;
     const pkQty = {}, wQty = {};
     const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
@@ -4395,12 +4538,13 @@
     <div class="pbody">
       ${pd(p) ? `<p class="d">${esc(pd(p))}</p>` : ''}
       <ul class="feats">${pkFeats(p).map(f => `<li><span class="st">${ico('check', 11, 2.8)}</span>${esc(f)}</li>`).join('')}</ul>
+      <button type="button" class="pk-more" onclick="pkModal('${p.id}')">${L('Baca selengkapnya')} ${ico('right', 13, 2.4)}</button>
       <div class="pk-spacer"></div>
       <div class="pprice"><div class="cor-row"><span class="cor">${rp(p.normal)}</span><span class="disc-pill">-${d}%</span></div><div class="big"><b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div></div>
       <div class="pk-actions">${stepperHTML('pkq_' + p.id, pkQty[p.id] || 1, 'pkqty', p.id)}<button class="btn block" onclick="buyPaket('${p.id}')">${L('Pilih Paket')} ${ico('right', 15, 2.6)}</button></div>
     </div></article>`;
     }
-    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"><span class="tag ${w.kategori}">${ct(w.kategori)}</span></div><div class="bd"><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span></div></div><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><div class="wacts">${stepperHTML('wq_' + w.id, wQty[w.id] || 1, 'wqty', w.id, 'sm')}<button class="btn btn-sm" onclick="addWahana('${w.id}')">${ico('plusc', 14, 2.4)} ${L('Tambah')}</button></div></div></article>`;
+    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"><span class="tag ${w.kategori}">${ct(w.kategori)}</span></div><div class="bd"><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span><button type="button" class="wc-more" onclick="event.stopPropagation();go('/w/${w.id}')">${L('Baca selengkapnya')} ${ico('right', 13, 2.4)}</button></div></div><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><div class="wacts">${stepperHTML('wq_' + w.id, wQty[w.id] || 1, 'wqty', w.id, 'sm')}<button class="btn btn-sm" onclick="addWahana('${w.id}')">${ico('plusc', 14, 2.4)} ${L('Tambah')}</button></div></div></article>`;
     const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
     function heroCurveSVG() {
       return `<svg viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 C140 52 300 54 450 50 C600 46 760 34 900 22 C980 15 1060 14 1140 20 C1230 27 1340 36 1440 40 L1440 64 L0 64 Z" fill="#F3F6F3"/></svg>`;
@@ -4665,13 +4809,11 @@
   <h1 class="h1">${L('Pembayaran')}</h1>
   <div class="pgr"><div style="display:grid;gap:16px">
     <section class="card box"><h3>${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button><div id="pickBox" hidden></div></section>
-    <section class="card box"><div class="bh"><h3>${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Carmenita')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div>
-    <div class="field" style="margin-top:12px"><label for="em">${L('Email')} <span style="color:var(--ink-3);font-weight:500">· ${L('opsional')}</span></label><input class="inp" id="em" type="email" inputmode="email" maxlength="120" autocomplete="email" placeholder="${L('cth. carmenita@gmail.com')}" value="${esc(payEmail)}"><span class="errtxt" id="emE" hidden>${L('Format email tidak valid.')}</span><span class="fhint">${L('QR & kode booking dikirim otomatis ke email ini setelah kasir mengonfirmasi pembayaran.')}</span></div></section>
+    <section class="card box"><div class="bh"><h3>${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Carmenita')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div></section>
     <section class="card box"><h3>${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section></div>
   <div class="rt" style="display:grid;gap:16px"><section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div class="nm"><span>${L('Draf pemesanan')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
   <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button></div></div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
-      $('#em').addEventListener('input', e => { payEmail = e.target.value; e.target.classList.remove('err'); $('#emE').hidden = true });
       drawPay();
     }
     let pickOpen = false;
@@ -4754,12 +4896,10 @@
     async function bayar() {
       if (!cart.length) return;
       const nm = $('#nm'); if (nm.value.trim().length < 2) { nm.classList.add('err'); $('#nmE').hidden = false; nm.focus(); nm.style.animation = 'shake .4s'; setTimeout(() => nm.style.animation = '', 450); return }
-      const em = $('#em'), ev = em.value.trim();
-      if (ev && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ev)) { em.classList.add('err'); $('#emE').hidden = false; em.focus(); em.style.animation = 'shake .4s'; setTimeout(() => em.style.animation = '', 450); return }
       const b = $('#pay'); b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Memproses…')}`;
       try {
-        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), email: ev, method: payMethod, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
-        order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); cart = []; saveCart(); payNama = ''; payEmail = ''; undoBuf = null; go('/tunggu')
+        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), method: payMethod, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
+        order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); cart = []; saveCart(); payNama = ''; undoBuf = null; go('/tunggu')
       }
       catch (e) { toast(e.message, true); b.disabled = false; b.innerHTML = L('Bayar sekarang') + ' ' + ico('right', 18, 2.6) }
     }
@@ -4852,6 +4992,28 @@
     }
     function fillParkModal() { const r = myRides(); $('#parkBody').innerHTML = `<div class="peta" style="padding:0">${parkInner({ mine: r.mine, used: r.used, sel: pinSel })}</div>`; const s = $('#parkBody .plist .sel'); if (s) s.scrollIntoView({ block: 'nearest' }) }
     function openPark(sel) { if (!CAT) return; const r = myRides(); pinSel = sel || r.mine[0] || PARK.pins[0].id; fillParkModal(); showModal('parkModal') }
+    function pkModal(id) {
+      if (!CAT) return;
+      const p = CAT.paket.find(x => x.id === id);
+      if (!p) return;
+      const d = disc(p);
+      const old = $('#pkModal'); if (old) old.remove();
+      const rides = (p.wahanaIds || []).map(rid => {
+        const w = wById(rid);
+        if (!w) return '';
+        return `<li><div><b>${esc(wn(w))}</b><small>${esc(ct(w.kategori))} · ${rp(w.harga)}</small></div><span class="inc">${ico('check', 12, 2.8)}</span></li>`;
+      }).join('');
+      $('#modals').insertAdjacentHTML('beforeend', `<div class="modal" id="pkModal"><div class="in">
+    <div class="mh"><div><h3>${esc(pn(p))}</h3><p>${L('Penjelasan lengkap paket bundling ini')}</p></div><button class="xbtn" onclick="closeModal('pkModal')" aria-label="${L('Tutup')}">${ico('x', 18, 2.4)}</button></div>
+    <p class="pkmi-d">${esc(pd(p))}</p>
+    <p class="pkmi-h">${L('Wahana yang termasuk')}</p>
+    <ul class="pkmi-rides">${rides}</ul>
+    <div class="pkmi-price"><span>${L('Harga satuan wahana')}: <s>${rp(p.normal)}</s></span><span class="pkmi-save">${L('Hemat')} ${rp(p.normal - p.harga)} (−${d}%)</span></div>
+    <div class="pkmi-big">${rp(p.harga)}<small>${L('/ orang · sudah termasuk tiket masuk semua wahana di atas')}</small></div>
+    <button class="btn block" onclick="closeModal('pkModal');buyPaket('${p.id}')">${L('Pilih Paket Ini')} ${ico('right', 15, 2.6)}</button>
+  </div></div>`);
+      showModal('pkModal');
+    }
     function pickPin(id) { pinSel = id; if ($('#parkModal').classList.contains('show')) fillParkModal(); if (tab === 'peta' && $('#tbody')) drawTab(false) }
     function drawTab(anim) {
       const o = cur, b = $('#tbody'); if (!b) return;

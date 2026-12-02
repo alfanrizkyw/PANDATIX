@@ -4,7 +4,6 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { URL } = require('url');
-const { sendTicketsEmail, setConfig, testEmail } = require('./mail');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -159,7 +158,7 @@ function pubTicket(t) {
 }
 function pubOrder(o, withTickets = true) {
   const r = {
-    id: o.id, code: o.code, nota: o.nota, nama: o.nama, email: o.email || null, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
+    id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
     status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
   };
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
@@ -168,8 +167,6 @@ function pubOrder(o, withTickets = true) {
 function createOrder(body, host) {
   const nama = String(body.nama || '').trim().slice(0, 60);
   if (nama.length < 2) throw err(400, 'Nama lengkap wajib diisi.');
-  const email = String(body.email || '').trim().slice(0, 120);
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw err(400, 'Format email tidak valid.');
   const method = ['tunai', 'qris'].includes(body.method) ? body.method : null;
   if (!method) throw err(400, 'Pilih metode pembayaran.');
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20) throw err(400, 'Keranjang kosong.');
@@ -187,7 +184,7 @@ function createOrder(body, host) {
   const n = String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
   const d = wib();
   const o = {
-    id: rnd(9), key: rnd(18), code: `PTX-${n.slice(0, 4)}-${n.slice(4)}`, nama, email: email || null, host: String(host || '').slice(0, 120),
+    id: rnd(9), key: rnd(18), code: `PTX-${n.slice(0, 4)}-${n.slice(4)}`, nama, host: String(host || '').slice(0, 120),
     method, items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
     status: 'pending', createdAt: Date.now()
   };
@@ -220,11 +217,6 @@ async function confirmOrder(o, user) {
   save();
   emit(c => c.kind === 'staff', 'order', { id: o.id });
   emit(c => c.kind === 'order' && c.orderId === o.id, 'order', pubOrder(o));
-  if (o.email) {
-    try {
-      await Promise.race([sendTicketsEmail(o), new Promise(r => setTimeout(r, 10000))]);
-    } catch (e) { console.error('Gagal mengirim email tiket:', e.message); }
-  }
   return o;
 }
 function redeem(p, rawCode, ip) {
@@ -567,40 +559,6 @@ async function api(req, res, u) {
       if (mm[2] === 'toggle') { usr.active = !usr.active; await flushSave(); return send(res, 200, pubUser(usr)); }
       if (mm[2] === 'password') { const pw = String((await readBody(req)).password || ''); if (pw.length < 6) throw err(400, 'Kata sandi minimal 6 karakter.'); usr.salt = rnd(8); usr.pass = hash(pw, usr.salt); await flushSave(); return send(res, 200, { ok: true }); }
     }
-    if (p === '/api/admin/mail' && m === 'GET') {
-      const c = db.mail || {};
-      return send(res, 200, { host: c.host || '', port: c.port || 465, secure: c.secure !== false, user: c.user || '', from: c.from || '', passSet: !!(c.pass && String(c.pass).trim()) });
-    }
-    if (p === '/api/admin/mail' && m === 'POST') {
-      const b = await readBody(req);
-      const host = String(b.host || '').trim().slice(0, 120);
-      const user = String(b.user || '').trim().slice(0, 120);
-      let pass = String(b.pass || '').trim().slice(0, 200);
-      if (!host) throw err(400, 'Host SMTP wajib diisi.');
-      if (!user) throw err(400, 'Username (email pengirim) wajib diisi.');
-      if (!pass && db.mail && db.mail.pass) pass = db.mail.pass;
-      if (!pass) throw err(400, 'Kata sandi SMTP wajib diisi.');
-      const cfg = {
-        host,
-        port: Math.min(65535, Math.max(1, parseInt(b.port) || 465)),
-        secure: b.secure !== false,
-        user,
-        pass,
-        from: String(b.from || '').trim().slice(0, 120)
-      };
-      db.mail = cfg;
-      setConfig(cfg);
-      await flushSave();
-      return send(res, 200, { ok: true });
-    }
-    if (p === '/api/admin/mail/test' && m === 'POST') {
-      const b = await readBody(req);
-      const to = String(b.to || '').trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) throw err(400, 'Alamat email tujuan tidak valid.');
-      if (!db.mail || !db.mail.pass) throw err(400, 'Simpan pengaturan email dulu, lalu kirim tes.');
-      try { await testEmail(to); } catch (e) { throw err(502, 'Gagal mengirim: ' + (e.message || 'kesalahan SMTP')); }
-      return send(res, 200, { ok: true, msg: 'Email tes terkirim ke ' + to });
-    }
     throw err(404, 'Tidak ditemukan');
   }
 
@@ -661,7 +619,6 @@ const server = http.createServer(async (req, res) => {
 });
 async function start() {
   await loadDatabase();
-  setConfig(db.mail || null);
   if (!db.users.length) {
     const ap = process.env.ADMIN_PASSWORD || 'admin123';
     addUser('admin', 'admin', 'Administrator', ap);

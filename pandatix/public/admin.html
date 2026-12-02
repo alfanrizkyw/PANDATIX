@@ -7,7 +7,6 @@
 .tb2:hover{border-color:var(--p);color:var(--p)}.tb2.on{background:var(--p);border-color:var(--p);color:#fff}
 .frm{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;padding:20px;margin-bottom:22px}
 .frm.u{grid-template-columns:1fr 1fr 1fr 1fr auto}
-.frm.mail{grid-template-columns:1.3fr .55fr .8fr 1.25fr 1.25fr 1fr auto}
 .sel{appearance:none;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234A524D' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center}
 .hint{font-size:12px;color:var(--ink-3);margin:-10px 0 18px}
 .wl{display:grid;gap:12px}
@@ -53,28 +52,27 @@
 .popx .tb td:nth-child(2),.popx .tb th:nth-child(2){text-align:left!important;color:var(--ink)}
 .popx .tb td:nth-child(2){font-weight:600}
 @media(max-width:640px){.pstats{grid-template-columns:1fr}.prw{grid-template-columns:26px 1fr;gap:10px}.prw .rk{width:26px;height:26px}}
-@media(max-width:900px){.frm,.frm.u,.frm.mail{grid-template-columns:1fr 1fr}.frm .btn{grid-column:1/-1}.wr{grid-template-columns:1fr;gap:10px}}
-@media(max-width:520px){.frm,.frm.u,.frm.mail{grid-template-columns:1fr}}
+@media(max-width:900px){.frm,.frm.u{grid-template-columns:1fr 1fr}.frm .btn{grid-column:1/-1}.wr{grid-template-columns:1fr;gap:10px}}
+@media(max-width:520px){.frm,.frm.u{grid-template-columns:1fr}}
 </style></head><body>
 <script src="/vendor/qrcode.js"></script><script src="/common.js"></script><script src="/staff.js"></script>
 <script>
-let D=null,tab='petugas',POP=null,popRange='7d',popBusy=false,MAIL=null,mailBusy=false;
+let D=null,tab='petugas',POP=null,popRange='7d',popBusy=false;
 Shell.boot({roles:[],roleLabel:'Admin',idPrefix:'ADMIN',onReady(main){
-  main.innerHTML=`<div class="ttl"><div><h1>Panel Admin</h1><p>Kelola akun petugas wahana, penugasan wahana, staf kasir/keuangan, dan email tiket otomatis. Pantau wahana yang paling sering dikunjungi.</p></div></div>
+  main.innerHTML=`<div class="ttl"><div><h1>Panel Admin</h1><p>Kelola akun petugas wahana, penugasan wahana, staf kasir/keuangan. Pantau wahana yang paling sering dikunjungi.</p></div></div>
   <div class="kpis" id="kp"></div><div class="tabs3" id="tb"></div><div id="body"></div>
   <div class="mq" id="mReassign"><div class="in" style="text-align:left"><h3 style="margin-bottom:6px">Ganti Wahana Petugas</h3><p id="mrName" style="color:var(--ink-2);font-size:13px;margin-bottom:14px"></p><div class="field" style="margin-bottom:16px"><label>Pilih Wahana</label><select class="inp sel" id="mrWahana"></select></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-w" onclick="$('#mReassign').classList.remove('show')">Batal</button><button class="btn" id="mrSave">Simpan</button></div></div></div>`;
   load();const d=debounce(load,200);Shell.stream({scan:d,order:d,_reconnect:d});
 }});
-async function load(){try{D=await api('/api/admin/overview');if(tab==='popularitas')POP=null;if(tab==='email')MAIL=null;draw()}catch(e){toast(e.message,true)}}
+async function load(){try{D=await api('/api/admin/overview');if(tab==='popularitas')POP=null;draw()}catch(e){toast(e.message,true)}}
 function draw(){
   const act=D.petugas.filter(p=>p.active).length;
   const covered=new Set(D.petugas.filter(p=>p.active).map(p=>p.wahanaId)).size;
   const K=[['Tiket masuk hari ini',D.stats.scansToday,'scan valid'],['Scan ditolak',D.stats.rejectedToday,'hari ini'],['Wahana terjaga',covered+' / '+D.wahana.length,act+' petugas aktif'],['Pesanan menunggu',D.stats.pending,'belum dikonfirmasi']];
   $('#kp').innerHTML=K.map(k=>`<div class="card kpi"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="f"><span>${k[2]}</span><span></span></div></div>`).join('');
-  $('#tb').innerHTML=[['petugas','Petugas Wahana'],['popularitas','Popularitas Wahana'],['staf','Akun Kasir & Keuangan'],['email','Email Tiket'],['log','Aktivitas Scan']].map(t=>`<button class="tb2 ${tab===t[0]?'on':''}" onclick="tab='${t[0]}';draw()">${t[1]}</button>`).join('');
-  $('#body').innerHTML=tab==='petugas'?vPetugas():tab==='popularitas'?vPop():tab==='staf'?vStaf():tab==='email'?vEmail():vLog();
+  $('#tb').innerHTML=[['petugas','Petugas Wahana'],['popularitas','Popularitas Wahana'],['staf','Akun Kasir & Keuangan'],['log','Aktivitas Scan']].map(t=>`<button class="tb2 ${tab===t[0]?'on':''}" onclick="tab='${t[0]}';draw()">${t[1]}</button>`).join('');
+  $('#body').innerHTML=tab==='petugas'?vPetugas():tab==='popularitas'?vPop():tab==='staf'?vStaf():vLog();
   if(tab==='popularitas'&&!POP&&!popBusy)loadPop();
-  if(tab==='email'&&!MAIL&&!mailBusy)loadMail();
 }
 const POP_RANGE=[['hari','Hari ini'],['7d','7 hari'],['semua','Semua']];
 const POP_HUES=[['#1B6B44','#4F9C74'],['#C2410C','#F97316'],['#1D4ED8','#38BDF8'],['#7E22CE','#C084FC'],['#0E7490','#22D3EE'],['#B45309','#FBBF24'],['#BE185D','#EC4899'],['#15803D','#4ADE80'],['#0F766E','#5EEAD4'],['#9A3412','#FB923C'],['#4338CA','#818CF8'],['#A16207','#FDE68A'],['#166534','#86EFAC']];
@@ -177,42 +175,5 @@ async function pwU(id){const p=prompt('Kata sandi baru (min. 6 karakter):');if(!
 async function togU(id){try{await api('/api/admin/users/'+id+'/toggle',{method:'POST',body:{}});load()}catch(x){toast(x.message,true)}}
 async function delU(id){if(!confirm('Hapus akun ini?'))return;try{await api('/api/admin/users/'+id,{method:'DELETE'});load()}catch(x){toast(x.message,true)}}
 const RS={not_found:'Kode tidak ditemukan',unpaid:'Belum dibayar',expired:'Tidak berlaku hari ini',wrong_ride:'Bukan wahana ini',used:'Sudah dipakai'};
-function vEmail(){
-  return `<section class="card pnl"><div class="pnl-h"><div><h3>Email Tiket Otomatis</h3><p>Akun pengirim untuk QR &amp; kode booking ke email pemesan. Tersimpan aman di server — bebas dari email pribadi admin. Bikin akun pengirim sekali di penyedia SMTP gratis (mis. Brevo), lalu isi di sini.</p></div></div><div id="emlBody">${vEmailInner()}</div></section>`;
-}
-function vEmailInner(){
-  if(!MAIL)return `<div class="popload"><span class="spin"></span> Memuat pengaturan email…</div>`;
-  if(MAIL.error)return `<div class="empty">Gagal memuat: ${esc(MAIL.error)}<div style="margin-top:14px"><button class="btn-w" onclick="MAIL=null;draw()">${ico('refresh',14,2)} Coba lagi</button></div></div>`;
-  const on=MAIL.passSet;
-  return `<form class="card frm mail" onsubmit="saveMail(event)">
-  <div class="field"><label>Host SMTP</label><input class="inp" id="mh" required placeholder="smtp.brevo.com" value="${esc(MAIL.host)}"></div>
-  <div class="field"><label>Port</label><input class="inp" id="mp" inputmode="numeric" required placeholder="587" value="${MAIL.port||465}"></div>
-  <div class="field"><label>Keamanan</label><select class="inp sel" id="ms"><option value="1" ${MAIL.secure!==false?'selected':''}>SSL (secure)</option><option value="0" ${MAIL.secure===false?'selected':''}>STARTTLS</option></select></div>
-  <div class="field"><label>Username (email pengirim)</label><input class="inp" id="mu" type="email" required placeholder="tiket@lembahpandawa.id" value="${esc(MAIL.user)}"></div>
-  <div class="field"><label>Kata sandi SMTP${on?' · terisi':''}</label><input class="inp" id="mx" type="password" placeholder="${on?'Kosongkan = pakai yang lama':'Kata sandi / API key'}"></div>
-  <div class="field"><label>Alamat pengirim (opsional)</label><input class="inp" id="mf" placeholder="sama dengan username" value="${esc(MAIL.from)}"></div>
-  <button class="btn">${ico('check',18,2.4)} Simpan</button></form>
-  <div class="popfoot" style="margin-top:-10px"><span>Status: ${on?`<b style="color:var(--p)">Aktif</b> · kirim dari ${esc(MAIL.from||MAIL.user)}`:'<b style="color:var(--e)">Belum diatur</b> · isi akun SMTP lalu simpan'}.</span></div>
-  <form class="card frm mail" style="margin-top:14px;margin-bottom:0" onsubmit="sendTest(event)">
-  <div class="field" style="grid-column:1/-1"><label>Kirim email tes</label><input class="inp" id="mt" type="email" required placeholder="cth. carmenita@gmail.com"></div>
-  <button class="btn" id="mtBtn" type="submit">${ico('nav',16,2.2)} Kirim Tes</button>
-  <span id="mtRes" style="font-size:12.5px;align-self:center"></span></form>`;
-}
-async function loadMail(){if(mailBusy)return;mailBusy=true;try{MAIL=await api('/api/admin/mail')}catch(e){MAIL={error:e.message}}mailBusy=false;if(tab==='email'&&$('#emlBody'))$('#emlBody').innerHTML=vEmailInner();}
-async function saveMail(e){
-  e.preventDefault();
-  try{
-    await api('/api/admin/mail',{method:'POST',body:{host:$('#mh').value,port:$('#mp').value,secure:$('#ms').value==='1',user:$('#mu').value,pass:$('#mx').value,from:$('#mf').value}});
-    toast('Pengaturan email disimpan');
-    MAIL=null;draw();
-  }catch(x){toast(x.message,true)}
-}
-async function sendTest(e){
-  e.preventDefault();
-  const b=$('#mtBtn');b.disabled=true;const h=b.innerHTML;b.innerHTML='<span class="spin" style="border-color:var(--p-200);border-top-color:var(--p)"></span> Mengirim…';$('#mtRes').textContent='';
-  try{const r=await api('/api/admin/mail/test',{method:'POST',body:{to:$('#mt').value}});$('#mtRes').innerHTML='<b style="color:var(--p)">'+esc(r.msg||'Terkirim.')+'</b>'}
-  catch(x){$('#mtRes').innerHTML='<b style="color:var(--e)">'+esc(x.message)+'</b>'}
-  b.disabled=false;b.innerHTML=h;
-}
 function vLog(){return `<section class="card pnl"><div class="pnl-h"><div><h3>Aktivitas Scan Terbaru</h3><p>Update real-time dari semua petugas wahana</p></div></div>${D.recent.length?`<table class="tb lg"><thead><tr><th>Waktu</th><th>Wahana</th><th>Petugas</th><th>Kode</th><th>Hasil</th></tr></thead><tbody>${D.recent.map(s=>`<tr><td>${fTimeS(s.at)}</td><td>${esc((D.wahana.find(w=>w.id===s.wahanaId)||{}).nama||'-')}</td><td>${esc(s.petugas)}</td><td>${esc(s.code)}</td><td><span class="chip ${s.result==='ok'?'':'red'}">${s.result==='ok'?'Valid · '+esc(s.nama||''):RS[s.reason]||'Ditolak'}</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada aktivitas scan.</div>'}</section>`}
 </script></body></html>
