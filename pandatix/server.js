@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { URL } = require('url');
+const { sendTicketsEmail } = require('./mail');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -158,15 +159,17 @@ function pubTicket(t) {
 }
 function pubOrder(o, withTickets = true) {
   const r = {
-    id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
+    id: o.id, code: o.code, nota: o.nota, nama: o.nama, email: o.email || null, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
     status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
   };
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
   return r;
 }
-function createOrder(body) {
+function createOrder(body, host) {
   const nama = String(body.nama || '').trim().slice(0, 60);
   if (nama.length < 2) throw err(400, 'Nama lengkap wajib diisi.');
+  const email = String(body.email || '').trim().slice(0, 120);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw err(400, 'Format email tidak valid.');
   const method = ['tunai', 'qris'].includes(body.method) ? body.method : null;
   if (!method) throw err(400, 'Pilih metode pembayaran.');
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20) throw err(400, 'Keranjang kosong.');
@@ -184,7 +187,8 @@ function createOrder(body) {
   const n = String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
   const d = wib();
   const o = {
-    id: rnd(9), key: rnd(18), code: `PTX-${n.slice(0, 4)}-${n.slice(4)}`, nama, method, items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
+    id: rnd(9), key: rnd(18), code: `PTX-${n.slice(0, 4)}-${n.slice(4)}`, nama, email: email || null, host: String(host || '').slice(0, 120),
+    method, items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
     status: 'pending', createdAt: Date.now()
   };
   db.orders.push(o); save();
@@ -197,7 +201,7 @@ function normCode(s) {
   return s.toUpperCase().replace(/\s+/g, '');
 }
 function findOrderByCode(c) { c = normCode(c); return db.orders.find(o => o.code === c); }
-function confirmOrder(o, user) {
+async function confirmOrder(o, user) {
   expireOrders();
   if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dikonfirmasi sebelumnya.');
   if (o.status !== 'pending') throw err(410, 'Pesanan sudah kedaluwarsa. Minta pelanggan membuat pesanan baru.');
@@ -216,6 +220,11 @@ function confirmOrder(o, user) {
   save();
   emit(c => c.kind === 'staff', 'order', { id: o.id });
   emit(c => c.kind === 'order' && c.orderId === o.id, 'order', pubOrder(o));
+  if (o.email) {
+    try {
+      await Promise.race([sendTicketsEmail(o), new Promise(r => setTimeout(r, 10000))]);
+    } catch (e) { console.error('Gagal mengirim email tiket:', e.message); }
+  }
   return o;
 }
 function redeem(p, rawCode, ip) {
@@ -340,7 +349,12 @@ async function api(req, res, u) {
   if (m === 'GET' && p === '/api/popularity') { const r = u.searchParams.get('range'); return send(res, 200, popularity(['hari', '7d', 'semua'].includes(r) ? r : '7d')); }
 
   /* pelanggan */
-  if (m === 'POST' && p === '/api/orders') { limit('ord' + ip, 30, 60e3); const o = createOrder(await readBody(req)); return send(res, 201, { ...pubOrder(o), key: o.key }); }
+  if (m === 'POST' && p === '/api/orders') {
+    limit('ord' + ip, 30, 60e3);
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^\w.:-]/g, '');
+    const o = createOrder(await readBody(req), host);
+    return send(res, 201, { ...pubOrder(o), key: o.key });
+  }
   let mm = p.match(/^\/api\/orders\/([\w-]+)(\/stream)?$/);
   if (mm) {
     expireOrders();
@@ -445,7 +459,7 @@ async function api(req, res, u) {
   }
   if (p === '/api/kasir/confirm' && m === 'POST') {
     const usr = need(req, 'kasir'); const o = findOrderByCode((await readBody(req)).code);
-    if (!o) throw err(404, 'Kode pesanan tidak ditemukan.'); confirmOrder(o, usr); return send(res, 200, pubOrder(o));
+    if (!o) throw err(404, 'Kode pesanan tidak ditemukan.'); await confirmOrder(o, usr); return send(res, 200, pubOrder(o));
   }
   if (p === '/api/kasir/history' && m === 'GET') {
     const usr = need(req, 'kasir'); expireOrders();
