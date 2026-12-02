@@ -73,20 +73,14 @@
       display: none !important;
     }
 
-    /* lapisan membaur: tipis di atas, memudar halus dan cepat ke bawah tanpa garis batas */
+    /* lapisan membaur di belakang header: pekat di atas, memudar panjang & halus tanpa garis batas */
     .hdr::before {
       content: '';
       position: absolute;
-      inset: 0 0 -18px 0;
+      inset: 0 0 -62px 0;
       z-index: -1;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(8, 26, 19, .93) 0%, rgba(9, 28, 21, .68) 44%, rgba(11, 32, 24, .28) 76%, rgba(11, 32, 24, 0) 100%);
-      opacity: 0;
-      transition: opacity .28s ease;
-    }
-
-    body.not-home .hdr::before,
-    body.is-scrolled.is-home .hdr::before {
+      background: linear-gradient(180deg, rgba(5, 20, 13, .95) 0%, rgba(6, 22, 15, .9) 16%, rgba(6, 23, 15, .8) 30%, rgba(7, 25, 16, .62) 45%, rgba(8, 26, 18, .42) 60%, rgba(9, 28, 20, .24) 75%, rgba(9, 29, 20, .1) 88%, rgba(10, 30, 21, 0) 100%);
       opacity: 1;
     }
 
@@ -616,7 +610,7 @@
       z-index: 1;
       pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(8, 28, 20, .3) 0%, rgba(8, 28, 20, .1) 28%, rgba(8, 28, 20, .26) 60%, rgba(8, 28, 20, .5) 100%),
+        linear-gradient(180deg, rgba(8, 28, 20, .2) 0%, rgba(8, 28, 20, .08) 26%, rgba(8, 28, 20, .24) 60%, rgba(8, 28, 20, .5) 100%),
         linear-gradient(90deg, rgba(8, 28, 20, .3) 0%, rgba(8, 28, 20, .1) 48%, rgba(8, 28, 20, 0) 78%);
     }
 
@@ -646,7 +640,7 @@
     .hero-curve svg {
       display: block;
       width: 100%;
-      height: 34px
+      height: 56px
     }
 
     .hero-art .cl {
@@ -921,7 +915,7 @@
       }
 
       .hero-curve svg {
-        height: 30px
+        height: 40px
       }
 
       .ftr .ftr-art-img {
@@ -1226,7 +1220,7 @@
     }
 
     .fav .pk {
-      flex: 0 0 min(300px, 80vw);
+      flex: 0 0 min(272px, 80vw);
       scroll-snap-align: center;
       background: #fff;
       border-radius: 20px;
@@ -1241,7 +1235,7 @@
 
     @media(min-width: 960px) {
       .fav .pk {
-        flex: 0 0 300px;
+        flex: 0 0 272px;
       }
     }
 
@@ -1329,10 +1323,10 @@
 
     .fav .pk .pk-orn {
       position: absolute;
-      top: -48px;
-      right: -48px;
-      width: 132px;
-      height: 132px;
+      top: -40px;
+      right: -40px;
+      width: 108px;
+      height: 108px;
       border-radius: 50%;
       background: radial-gradient(circle at 50% 50%, var(--pk-orn), rgba(255, 255, 255, 0) 66%);
       pointer-events: none;
@@ -1392,11 +1386,11 @@
 
     .fav .pk .pk-header {
       position: relative;
-      padding: 10px 14px 6px;
+      padding: 8px 12px 5px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      height: 44px;
+      height: 40px;
       flex-shrink: 0;
     }
 
@@ -1409,19 +1403,19 @@
     }
 
     .fav .pk .ptitle h3 {
-      font-size: 18px;
+      font-size: 16.5px;
       letter-spacing: -.02em;
       margin: 0;
     }
 
     .fav .pk .pk-slider-wrap {
       position: relative;
-      margin: 0 14px;
+      margin: 0 12px;
       border-radius: 10px;
       overflow: hidden;
       background: var(--p-cont);
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 3px 8px -3px rgba(10, 40, 30, .14);
-      height: 96px;
+      height: 74px;
       flex-shrink: 0;
       pointer-events: none;
       user-select: none;
@@ -1440,16 +1434,16 @@
 
     .fav .pk .pbody {
       position: relative;
-      padding: 8px 14px 12px;
+      padding: 6px 12px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       flex: 1;
       min-height: 0;
     }
 
     .fav .pk .pbody .d {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--ink-2);
       line-height: 1.45;
       margin: 0;
@@ -1477,9 +1471,8 @@
       align-self: flex-start;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      margin: 2px 0 0 -6px;
-      padding: 4px 7px;
+      gap: 4px;
+      padding: 2px 0;
       border: 0;
       background: none;
       cursor: pointer;
@@ -1487,13 +1480,11 @@
       font-size: 12px;
       font-weight: 700;
       color: var(--ocean);
-      border-radius: 8px;
-      transition: color .15s, background .15s;
+      transition: color .15s;
     }
 
     .pk-more:hover {
       color: #0C5F77;
-      background: rgba(19, 128, 159, .09);
     }
 
     .pk-spacer {
@@ -1519,19 +1510,19 @@
       flex-shrink: 0;
     }
 
-    .fav .pk .pk-actions .btn {
-      flex: 1;
+    /* di kartu paket pil "Tambah" melebar penuh, tombol centang menempel di kanan */
+    .fav .pk .pk-actions .morph {
+      flex: 1 1 auto;
       min-width: 0;
-      height: 38px;
-      min-height: 38px;
-      padding: 0 10px;
-      font-size: 12.5px;
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
+      width: auto;
+    }
+
+    .fav .pk .pk-actions .m-add {
+      width: 100%;
+    }
+
+    .fav .pk .pk-actions .m-stp {
+      width: 100%;
     }
 
     .fav .pk .pk-actions .stepper {
@@ -1554,13 +1545,14 @@
       height: 13px;
     }
 
-    /* tombol tambah morph: ikon + saat kosong, melebar jadi stepper saat diisi */
+    /* tombol tambah seragam: pil "Tambah" (teks putih) -> melebar jadi stepper saat terisi */
     .morph {
       --mh: 38px;
       --mwx: 116px;
+      --maddw: 98px;
       position: relative;
       height: var(--mh);
-      width: var(--mh);
+      width: var(--maddw);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1576,7 +1568,7 @@
       position: absolute;
       left: 0;
       top: 0;
-      width: var(--mh);
+      width: var(--maddw);
       height: var(--mh);
       border-radius: 999px;
       background: var(--p);
@@ -1585,10 +1577,15 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 5px;
       cursor: pointer;
       z-index: 1;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -.01em;
       box-shadow: 0 6px 14px -6px rgba(12, 62, 40, .55);
-      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), opacity .2s ease;
+      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), opacity .2s ease, background .15s ease;
     }
 
     .m-add:hover {
@@ -1596,18 +1593,18 @@
     }
 
     .m-add:active {
-      transform: scale(.9);
+      transform: scale(.95);
     }
 
     .morph.on .m-add {
       opacity: 0;
-      transform: scale(.35) rotate(90deg);
+      transform: scale(.5);
       pointer-events: none;
     }
 
     .m-stp {
       position: absolute;
-      left: 0;
+      left: 50%;
       top: 0;
       width: var(--mwx);
       height: var(--mh);
@@ -1619,26 +1616,26 @@
       background: var(--p);
       box-shadow: 0 6px 14px -6px rgba(12, 62, 40, .55);
       opacity: 0;
-      transform: scale(.55);
+      transform: translateX(-50%) scale(.55);
       pointer-events: none;
       transition: opacity .2s ease, transform .32s cubic-bezier(.34, 1.56, .64, 1);
     }
 
     .morph.on .m-stp {
       opacity: 1;
-      transform: scale(1);
+      transform: translateX(-50%) scale(1);
       pointer-events: auto;
     }
 
     .m-min,
     .m-plus {
       flex-shrink: 0;
-      width: calc(var(--mh) - 6px);
-      height: calc(var(--mh) - 6px);
+      width: calc(var(--mh) - 8px);
+      height: calc(var(--mh) - 8px);
       border-radius: 999px;
       border: 0;
-      background: rgba(255, 255, 255, .17);
-      color: #fff;
+      background: #fff;
+      color: var(--p);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1648,7 +1645,7 @@
 
     .m-min:hover,
     .m-plus:hover {
-      background: rgba(255, 255, 255, .3);
+      background: #E8F4EE;
     }
 
     .m-min:active,
@@ -1677,13 +1674,43 @@
       }
     }
 
+    /* tombol centang: langsung ke keranjang/pembayaran (hanya di beranda) */
+    .m-go {
+      flex-shrink: 0;
+      width: var(--mgo, 38px);
+      height: var(--mgo, 38px);
+      border-radius: 999px;
+      border: 1.5px solid var(--p);
+      background: #fff;
+      color: var(--p);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform .16s ease, background .15s ease, color .15s ease;
+    }
+
+    .m-go:hover {
+      background: var(--p);
+      color: #fff;
+    }
+
+    .m-go:active {
+      transform: scale(.9);
+    }
+
     .wacts .morph {
       --mh: 34px;
       --mwx: 108px;
+      --maddw: 92px;
     }
 
     .wacts .m-q {
       font-size: 13px;
+    }
+
+    .wacts .m-go {
+      --mgo: 34px;
     }
 
     .pk.popular {
@@ -1905,7 +1932,7 @@
     }
 
     .pprice .big b {
-      font-size: 25px;
+      font-size: 22px;
       font-weight: 800;
       color: #B45309;
       letter-spacing: -.03em;
@@ -1924,14 +1951,14 @@
     /* promo banner */
     .promo-banner {
       max-width: 1060px;
-      margin: 20px auto 0;
+      margin: 12px auto 0;
       padding: 0 16px;
     }
 
     .promo-card {
       border-radius: 20px;
       overflow: hidden;
-      box-shadow: 0 10px 28px -8px rgba(18, 72, 46, .22);
+      box-shadow: 0 16px 34px -22px rgba(18, 72, 46, .3);
       transition: transform .2s ease, box-shadow .2s ease;
       cursor: pointer;
       display: block;
@@ -1940,7 +1967,7 @@
 
     .promo-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 14px 34px -8px rgba(18, 72, 46, .3);
+      box-shadow: 0 20px 40px -22px rgba(18, 72, 46, .36);
     }
 
     .promo-img {
@@ -2724,6 +2751,31 @@
       flex-shrink: 0
     }
 
+    /* di layar sempit: nama & harga tetap utuh, stepper + total turun ke baris sendiri */
+    @media(max-width: 440px) {
+      .ol {
+        flex-wrap: wrap;
+        row-gap: 10px
+      }
+
+      .ol .i {
+        flex: 1 1 130px
+      }
+
+      .ol .i span {
+        white-space: nowrap
+      }
+
+      .ol .q {
+        order: 3
+      }
+
+      .ol .a {
+        order: 4;
+        margin-left: auto
+      }
+    }
+
     .fhint {
       display: block;
       font-size: 11.5px;
@@ -2797,10 +2849,6 @@
       font-weight: 700;
       cursor: pointer;
       transition: background .18s ease, color .18s ease, box-shadow .18s ease;
-    }
-
-    .pik-tab svg {
-      flex-shrink: 0;
     }
 
     .pik-tab-n {
@@ -4342,7 +4390,7 @@
       }
 
       .fav .pk {
-        flex-basis: 320px
+        flex-basis: 272px
       }
 
       .dgrid {
@@ -4495,16 +4543,16 @@
     const clampQ = v => Math.max(1, Math.min(CAT.qtyMax, parseInt(v) || 1));
     const bump = id => { const e = $('#' + id); if (e) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump') } };
     const disc = p => Math.max(0, Math.round((1 - p.harga / p.normal) * 100));
-    /* ---------- tombol tambah morph (ikon + ↔ stepper) ---------- */
+    /* ---------- tombol tambah (pil "Tambah" -> stepper) ---------- */
     const cartQtyOf = (type, id) => { const x = cart.find(c => c.type === type && c.id === id); return x ? x.qty : 0 };
     const morphHTML = (type, id) => {
-      const q = type === 'paket' ? (pkQty[id] || 0) : cartQtyOf('wahana', id);
+      const q = cartQtyOf(type, id);
       return `<div class="morph${q ? ' on' : ''}" id="morph_${type}_${id}">
-        <button type="button" class="m-add" aria-label="${L('Tambah ke keranjang')}" onclick="morphAdd('${type}','${id}')">${ico('plus', 17, 2.8)}</button>
+        <button type="button" class="m-add" aria-label="${L('Tambah ke keranjang')}" onclick="morphAdd('${type}','${id}')">${ico('plus', 16, 2.8)} ${L('Tambah')}</button>
         <div class="m-stp">
-          <button type="button" class="m-min" aria-label="${L('Kurangi jumlah')}" onclick="morphMin('${type}','${id}')">${ico('minus', 14, 2.8)}</button>
+          <button type="button" class="m-min" aria-label="${L('Kurangi jumlah')}" onclick="morphMin('${type}','${id}')">${ico('minus', 13, 2.8)}</button>
           <b class="m-q">${q}</b>
-          <button type="button" class="m-plus" aria-label="${L('Tambah jumlah')}" onclick="morphPlus('${type}','${id}')">${ico('plus', 14, 2.8)}</button>
+          <button type="button" class="m-plus" aria-label="${L('Tambah jumlah')}" onclick="morphPlus('${type}','${id}')">${ico('plus', 13, 2.8)}</button>
         </div></div>`;
     };
     function morphSet(type, id, q) {
@@ -4514,39 +4562,35 @@
       b.textContent = q;
       if (q) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop') }
     }
+    function morphName(type, id) {
+      if (type === 'paket') { const p = CAT.paket.find(x => x.id === id); return p ? pn(p) : L('Paket') }
+      const w = wById(id); return w ? wn(w) : L('Wahana');
+    }
     function morphAdd(type, id) {
-      if (type === 'paket') {
-        pkQty[id] = clampQ((pkQty[id] || 0) + 1);
-        morphSet('paket', id, pkQty[id]);
-        return;
-      }
-      const was = cartQtyOf('wahana', id);
-      addCart('wahana', id, 1);
-      wQty[id] = cartQtyOf('wahana', id);
-      morphSet('wahana', id, wQty[id]);
-      if (!was) { const w = wById(id); toast(esc(wn(w)) + ' · ' + L('Ditambahkan ke keranjang')) }
+      const was = cartQtyOf(type, id);
+      addCart(type, id, 1);
+      if (type === 'wahana') wQty[id] = cartQtyOf('wahana', id);
+      morphSet(type, id, cartQtyOf(type, id));
+      if (!was) toast(esc(morphName(type, id)) + ' · ' + L('Ditambahkan ke keranjang'));
     }
     function morphPlus(type, id) {
-      if (type === 'paket') {
-        pkQty[id] = clampQ((pkQty[id] || 0) + 1);
-        morphSet('paket', id, pkQty[id]);
-        return;
-      }
-      addCart('wahana', id, 1);
-      wQty[id] = cartQtyOf('wahana', id);
-      morphSet('wahana', id, wQty[id]);
+      addCart(type, id, 1);
+      if (type === 'wahana') wQty[id] = cartQtyOf('wahana', id);
+      morphSet(type, id, cartQtyOf(type, id));
     }
     function morphMin(type, id) {
-      if (type === 'paket') {
-        pkQty[id] = Math.max(0, (pkQty[id] || 0) - 1);
-        morphSet('paket', id, pkQty[id]);
-        return;
-      }
-      const x = cart.find(c => c.type === 'wahana' && c.id === id); if (!x) return;
+      const x = cart.find(c => c.type === type && c.id === id); if (!x) return;
       if (x.qty > 1) x.qty--; else cart.splice(cart.indexOf(x), 1);
-      wQty[id] = cartQtyOf('wahana', id);
+      if (type === 'wahana') wQty[id] = cartQtyOf('wahana', id);
       saveCart();
-      morphSet('wahana', id, wQty[id]);
+      morphSet(type, id, cartQtyOf(type, id));
+    }
+    function morphGoPay(type, id) {
+      if (!cartQtyOf(type, id)) addCart(type, id, 1);
+      if (type === 'wahana') wQty[id] = cartQtyOf('wahana', id);
+      saveCart();
+      morphSet(type, id, cartQtyOf(type, id));
+      go('/bayar');
     }
     /* ---------- helper data & teks ---------- */
     const L = id => id;
@@ -4716,8 +4760,6 @@
       const hRaw = location.hash.slice(1) || '/';
       const h = hRaw.split('?')[0];
       const q = hRaw.includes('?') ? new URLSearchParams(hRaw.split('?')[1]) : null;
-      document.body.classList.toggle('is-home', h === '/');
-      document.body.classList.toggle('not-home', h !== '/');
       if (!CAT) {
         renderSkeleton(h);
         try { CAT = await api('/api/catalog') } catch (e) { app.innerHTML = `<div class="page narrow"><div class="card box"><h3>${L('Server tidak dapat dihubungi')}</h3><p style="color:var(--ink-3);font-size:13.5px;margin-top:8px">${L('Muat ulang halaman beberapa saat lagi.')}</p></div></div>`; return }
@@ -4738,9 +4780,6 @@
       go('/');
     }
     addEventListener('hashchange', route);
-    window.addEventListener('scroll', () => {
-      document.body.classList.toggle('is-scrolled', window.scrollY > 20);
-    }, { passive: true });
     /* ---------- HOME ---------- */
     /* nama wahana selalu diambil dari katalog supaya konsisten dengan riwayat */
     const pkFeats = p => (p.wahanaIds || []).map(id => { const w = wById(id); return w ? wn(w) : id; });
@@ -4778,15 +4817,16 @@
       <button type="button" class="pk-more" onclick="pkModal('${p.id}')">${L('Baca selengkapnya')} ${ico('right', 13, 2.4)}</button>
       <div class="pk-spacer"></div>
       <div class="pprice"><div class="cor-row"><span class="cor">${rp(p.normal)}</span><span class="disc-pill">-${d}%</span></div><div class="big"><b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div></div>
-      <div class="pk-actions">${morphHTML('paket', p.id)}<button class="btn block" onclick="buyPaket('${p.id}')">${L('Pilih Paket')} ${ico('right', 15, 2.6)}</button></div>
+      <div class="pk-actions">${morphHTML('paket', p.id)}<button type="button" class="m-go" onclick="morphGoPay('paket','${p.id}')" aria-label="${L('Pilih paket ini dan lanjut ke pembayaran')}">${ico('check', 17, 2.8)}</button></div>
     </div></article>`;
     }
-    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"><span class="tag ${w.kategori}">${ct(w.kategori)}</span></div><div class="bd"><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span><button type="button" class="wc-more" onclick="event.stopPropagation();go('/w/${w.id}')">${L('Baca selengkapnya')} ${ico('right', 13, 2.4)}</button></div></div><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><div class="wacts">${morphHTML('wahana', w.id)}</div></div></article>`;
+    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"><span class="tag ${w.kategori}">${ct(w.kategori)}</span></div><div class="bd"><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span><button type="button" class="wc-more" onclick="event.stopPropagation();go('/w/${w.id}')">${L('Baca selengkapnya')} ${ico('right', 13, 2.4)}</button></div></div><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><div class="wacts">${morphHTML('wahana', w.id)}<button type="button" class="m-go" onclick="morphGoPay('wahana','${w.id}')" aria-label="${L('Tambah dan lanjut ke keranjang')}">${ico('check', 15, 2.8)}</button></div></div></article>`;
     const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
     function heroCurveSVG() {
-      return `<svg viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 C140 52 300 54 450 50 C600 46 760 34 900 22 C980 15 1060 14 1140 20 C1230 27 1340 36 1440 40 L1440 64 L0 64 Z" fill="#F3F6F3"/></svg>`;
+      return `<svg viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 64 L0 64 Z" fill="#F3F6F3"/></svg>`;
     }
     function pgHome() {
+      wAll = true;
       wLimit = 4;
       window.__curFavIndex = 0;
       app.innerHTML = `
@@ -4990,7 +5030,6 @@
       const inp = $('#pkq_' + id + ' input'); if (inp && (!el || el.value !== '')) inp.value = pkQty[id];
       if (d) bump('pkq_' + id);
     }
-    function buyPaket(id) { addCart('paket', id, pkQty[id] || 1); go('/bayar') }
     function wqty(d, el, id) {
       const v = wQty[id] || 1;
       wQty[id] = el ? (el.value === '' ? v : clampQ(el.value)) : clampQ(v + d);
@@ -5003,38 +5042,39 @@
       toast(esc(wn(w)) + ' · ' + L('Ditambahkan ke keranjang'));
     }
     let wLimit = 4;
-    function renderTabs() { const cats = [['all', L('Semua')], ['fav', L('Favorit')], ...[...new Set(CAT.wahana.map(w => w.kategori))].map(c => [c, ct(c)])]; $('#tabs').innerHTML = cats.map(([k, label]) => `<button class="tb2 ${k === curCat ? 'on' : ''}" onclick="curCat='${k}';wLimit=4;renderTabs();renderGrid()">${k === 'fav' ? ico('star', 13, 2) + ' ' : ''}${esc(label)}</button>`).join('') }
+    let wAll = true;
+    function renderTabs() { const cats = [['all', L('Semua')], ['fav', L('Favorit')], ...[...new Set(CAT.wahana.map(w => w.kategori))].map(c => [c, ct(c)])]; $('#tabs').innerHTML = cats.map(([k, label]) => `<button class="tb2 ${k === curCat ? 'on' : ''}" onclick="curCat='${k}';wAll=true;wLimit=4;renderTabs();renderGrid()">${k === 'fav' ? ico('star', 13, 2) + ' ' : ''}${esc(label)}</button>`).join('') }
     function renderGrid() {
       const l = CAT.wahana.filter(w => curCat === 'all' || (curCat === 'fav' ? w.favorit : w.kategori === curCat));
-      const visible = l.slice(0, wLimit);
+      const visible = wAll ? l : l.slice(0, wLimit);
       $('#wg').innerHTML = visible.map(cardHTML).join('');
       const moreWrap = $('#wMoreWrap');
       if (moreWrap) {
-        if (l.length > wLimit) {
-          moreWrap.innerHTML = `<button type="button" class="btn btn-out w-more-btn" onclick="loadMoreWahana()">${ico('plus', 15, 2.4)} ${L('Muat lebih banyak')}</button>`;
+        if (l.length > 4) {
+          moreWrap.innerHTML = wAll
+            ? `<button type="button" class="btn btn-out w-more-btn" onclick="toggleMoreWahana()">${ico('minus', 15, 2.4)} ${L('Muat lebih sedikit')}</button>`
+            : `<button type="button" class="btn btn-out w-more-btn" onclick="toggleMoreWahana()">${ico('plus', 15, 2.4)} ${L('Muat lebih banyak')}</button>`;
         } else {
           moreWrap.innerHTML = '';
         }
       }
     }
-    function loadMoreWahana() {
-      wLimit += 4;
+    function toggleMoreWahana() {
+      wAll = !wAll;
+      if (!wAll) wLimit = 4;
       renderGrid();
     }
-    window.loadMoreWahana = loadMoreWahana;
+    window.toggleMoreWahana = toggleMoreWahana;
     /* ---------- DETAIL ---------- */
-    let dq = 1;
     function pgDetail(id) {
-      const w = wById(id); if (!w) return go('/'); dq = 1;
+      const w = wById(id); if (!w) return go('/');
       app.innerHTML = `<div class="page"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <div class="dgrid"><div class="dimg" style="${img(w.id)}"><div class="in"><span class="tag ${w.kategori}">${ct(w.kategori)}</span><h1>${esc(wn(w))}</h1></div></div>
   <div class="right"><div class="pills"><span class="pill">${ico('vert', 17, 2)} ${hReq(w.tinggi)}</span><button class="pill" onclick="openPark('${w.id}')">${ico('map', 17, 2)} ${L('Lihat di peta')}</button></div>
   <div class="card about"><h3>${L('Tentang Wahana')}</h3><p>${esc(wd(w))}</p><hr><div class="sf">${ico('shield', 16, 2)} ${L('Diawasi instruktur bersertifikasi & standar K3 resmi')}</div></div>
-  <div class="card buy"><div class="t"><div><small>${L('Harga per tiket')}</small><div class="pr">${rp(w.harga)}</div></div>${stepperHTML('ds', 1, 'dqty')}</div>
-  <div class="sub"><span>${L('Subtotal')}</span><b id="dsub">${rp(w.harga)}</b></div>
-  <button class="btn block" onclick="addCart('wahana','${w.id}',dq);go('/bayar')">${L('Lanjut ke pembayaran')} ${ico('right', 18, 2.6)}</button></div></div></div></div>`;
+  <div class="card buy"><div class="t"><div><small>${L('Harga per tiket')}</small><div class="pr">${rp(w.harga)}</div></div>${morphHTML('wahana', w.id)}</div>
+  <button class="btn block" onclick="morphGoPay('wahana','${w.id}')">${L('Lanjut ke pembayaran')} ${ico('right', 18, 2.6)}</button></div></div></div></div>`;
     }
-    function dqty(d, el) { const w = wById(location.hash.split('/')[2]); dq = el ? (el.value === '' ? dq : clampQ(el.value)) : clampQ(dq + d); if (!el || el.value !== '') $('#ds input').value = dq; $('#dsub').textContent = rp(w.harga * dq); if (d) bump('ds') }
     /* ---------- BAYAR ---------- */
     const METHODS = [['tunai', 'Tunai', 'Bayar langsung di loket', 'cash'], ['qris', 'QRIS', 'Scan pakai aplikasi apa saja', 'qr']];
     const mName = m => m[1], mSub = m => m[2];
@@ -5066,14 +5106,14 @@
     }
     function renderPick() {
       const box = $('#pickBox'); if (!box) return;
-      const tab = (k, label, ic, n) => `<button type="button" class="pik-tab${pickTab === k ? ' on' : ''}" role="tab" aria-selected="${pickTab === k}" onclick="pickTab='${k}';renderPick()">${ico(ic, 15, 2.2)} ${label}<span class="pik-tab-n">${n}</span></button>`;
+      const tab = (k, label, n) => `<button type="button" class="pik-tab${pickTab === k ? ' on' : ''}" role="tab" aria-selected="${pickTab === k}" onclick="pickTab='${k}';renderPick()">${label}<span class="pik-tab-n">${n}</span></button>`;
       const pk = CAT.paket.map(p => {
         const d = disc(p);
         const sum = pd(p) || pkFeats(p).slice(0, 3).join(' · ');
         return `<div class="pik"><div class="pik-h"><b>${esc(pn(p))}</b>${d ? `<span class="chip">-${d}%</span>` : ''}</div><div class="pik-s">${esc(sum)}</div><div class="pik-b"><span class="pik-pr"><s>${rp(p.normal)}</s><b>${rp(p.harga)}</b></span>${stepperHTML('pkq_' + p.id, pkQty[p.id] || 1, 'pkqty', p.id, 'sm')}<button class="btn btn-sm" onclick="addPaketInPay('${p.id}')">${L('Tambah')}</button></div></div>`
       }).join('');
       const ws = CAT.wahana.map(w => `<div class="pik w"><div class="pik-th" style="${img(w.id)}"></div><div class="pik-m"><b>${esc(wn(w))}</b><span>${esc(ct(w.kategori))}</span></div><span class="pik-pw">${rp(w.harga)}</span>${stepperHTML('wq_' + w.id, wQty[w.id] || 1, 'wqty', w.id, 'sm')}<button class="btn btn-sm" onclick="addWahanaInPay('${w.id}')">${L('Tambah')}</button></div>`).join('');
-      box.innerHTML = `<div class="pik-tabs" role="tablist">${tab('paket', L('Paket Bundling'), 'bag', CAT.paket.length)}${tab('wahana', L('Per Wahana'), 'ticket', CAT.wahana.length)}</div>
+      box.innerHTML = `<div class="pik-tabs" role="tablist">${tab('paket', L('Paket'), CAT.paket.length)}${tab('wahana', L('Wahana'), CAT.wahana.length)}</div>
         <div class="pik-body">${pickTab === 'paket' ? `<div class="pik-grid">${pk}</div>` : `<div class="pik-list">${ws}</div>`}</div>`;
     }
     function addPaketInPay(id) {
@@ -5251,7 +5291,7 @@
     <ul class="pkmi-rides">${rides}</ul>
     <div class="pkmi-price"><span>${L('Harga satuan wahana')}: <s>${rp(p.normal)}</s></span><span class="pkmi-save">${L('Hemat')} ${rp(p.normal - p.harga)} (−${d}%)</span></div>
     <div class="pkmi-big">${rp(p.harga)}<small>${L('/ orang · sudah termasuk tiket masuk semua wahana di atas')}</small></div>
-    <button class="btn block" onclick="closeModal('pkModal');buyPaket('${p.id}')">${L('Pilih Paket Ini')} ${ico('right', 15, 2.6)}</button>
+    <button class="btn block" onclick="closeModal('pkModal');morphGoPay('paket','${p.id}')">${L('Pilih Paket Ini')} ${ico('right', 15, 2.6)}</button>
   </div></div>`);
       showModal('pkModal');
     }
