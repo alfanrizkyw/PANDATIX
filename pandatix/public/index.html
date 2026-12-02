@@ -416,8 +416,7 @@
       background: transparent;
       border: 0;
       padding: 0;
-      color: #E2EFE7;
-      overflow: hidden
+      color: #E2EFE7
     }
 
     .ftr .ftr-art {
@@ -427,16 +426,18 @@
       margin-bottom: -1px;
       pointer-events: none;
       user-select: none;
-      overflow: hidden
+      overflow: hidden;
+      background: #F3F6F3
     }
 
     .ftr .ftr-art-img {
       display: block;
       width: 100%;
+      max-width: 1440px;
       height: auto;
-      max-height: 280px;
-      object-fit: cover;
-      object-position: center top;
+      max-height: 300px;
+      object-fit: contain;
+      object-position: center bottom;
       margin: 0 auto
     }
 
@@ -593,8 +594,7 @@
       }
     }
 
-    .sec,
-    .ftr {
+    .sec {
       content-visibility: auto;
       contain-intrinsic-size: 1px 480px;
     }
@@ -872,15 +872,25 @@
     }
 
     .hero-txt {
+      position: relative;
       align-self: flex-start;
-      max-width: 640px;
-      padding: 16px 18px 18px;
-      border-radius: 18px;
-      background: linear-gradient(180deg, rgba(8, 30, 20, .32) 0%, rgba(8, 30, 20, .14) 70%, rgba(8, 30, 20, .06) 100%);
-      -webkit-backdrop-filter: blur(7px);
-      backdrop-filter: blur(7px);
-      border: 1px solid rgba(255, 255, 255, .13);
-      box-shadow: 0 10px 30px -24px rgba(6, 28, 20, .6);
+      max-width: 660px;
+      padding: 4px 24px 8px 2px;
+    }
+
+    .hero-txt::before {
+      content: "";
+      position: absolute;
+      inset: -46px -130px -54px -60px;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(115% 100% at 5% 42%, rgba(5, 24, 17, .56) 0%, rgba(5, 24, 17, .3) 46%, rgba(5, 24, 17, .12) 72%, transparent 90%),
+        linear-gradient(98deg, rgba(5, 24, 17, .32) 0%, transparent 80%);
+      -webkit-backdrop-filter: blur(7px) saturate(1.12);
+      backdrop-filter: blur(7px) saturate(1.12);
+      -webkit-mask-image: radial-gradient(135% 120% at 12% 40%, #000 28%, rgba(0, 0, 0, .62) 54%, transparent 82%);
+      mask-image: radial-gradient(135% 120% at 12% 40%, #000 28%, rgba(0, 0, 0, .62) 54%, transparent 82%);
     }
 
     .hero-txt h1 {
@@ -900,8 +910,7 @@
       }
 
       .hero-txt {
-        padding: 13px 14px 15px;
-        border-radius: 15px;
+        padding: 2px 14px 6px 0;
       }
     }
 
@@ -2091,10 +2100,10 @@
 
     .wc {
       display: flex;
-      gap: 14px;
+      flex-direction: column;
+      gap: 10px;
       padding: 13px;
       text-align: left;
-      cursor: pointer;
       transition: transform .18s, border-color .18s, box-shadow .18s;
       animation: fadeUp .4s both;
       width: 100%;
@@ -2105,6 +2114,20 @@
       border-color: var(--p);
       transform: translateY(-2px);
       box-shadow: 0 14px 28px -18px rgba(18, 72, 46, .4)
+    }
+
+    .wc .wgo {
+      flex: 1;
+      display: flex;
+      gap: 14px;
+      min-width: 0;
+      cursor: pointer;
+      border-radius: 12px
+    }
+
+    .wc .wgo:focus-visible {
+      outline: 2px solid var(--p);
+      outline-offset: 2px
     }
 
     .wc .im {
@@ -2135,14 +2158,6 @@
       gap: 3px
     }
 
-    .wc .k {
-      font-size: 11px;
-      color: var(--p);
-      font-weight: 700;
-      letter-spacing: .03em;
-      text-transform: uppercase
-    }
-
     .wc h3 {
       font-size: 16.5px
     }
@@ -2157,11 +2172,12 @@
 
     .wc .ft {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
       border-top: 1px solid var(--line);
-      margin-top: 8px;
-      padding-top: 9px
+      padding-top: 10px
     }
 
     .wc small {
@@ -2178,18 +2194,11 @@
       color: var(--p)
     }
 
-    .wc .go {
-      display: inline-flex;
+    .wc .wacts {
+      display: flex;
       align-items: center;
-      gap: 3px;
-      height: 34px;
-      padding: 0 15px;
-      border-radius: 999px;
-      border: 1.5px solid var(--p);
-      color: var(--p);
-      font-weight: 700;
-      font-size: 12px;
-      pointer-events: none
+      gap: 8px;
+      flex-shrink: 0
     }
 
     /* section header */
@@ -2586,6 +2595,147 @@
       font-size: 13px;
       color: var(--ink-3);
       padding: 8px 0 14px
+    }
+
+    /* pemilih wahana/paket inline di halaman bayar */
+    #pickBox {
+      margin-top: 14px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      animation: fadeUp .35s both
+    }
+
+    .pik-hd {
+      font-size: 11.5px;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--ink-2);
+      margin: 2px 0 9px
+    }
+
+    .pik-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px
+    }
+
+    .pik {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      background: var(--bg)
+    }
+
+    .pik-h {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px
+    }
+
+    .pik-h b {
+      font-size: 13.5px
+    }
+
+    .pik-s {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      line-height: 1.4
+    }
+
+    .pik-b {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 3px
+    }
+
+    .pik-pr {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+      margin-right: auto
+    }
+
+    .pik-pr s {
+      font-size: 10.5px;
+      color: var(--ink-3)
+    }
+
+    .pik-pr b {
+      font-size: 14.5px;
+      color: var(--p)
+    }
+
+    .pik-pw {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--p);
+      white-space: nowrap
+    }
+
+    .pik-list {
+      display: grid;
+      gap: 8px
+    }
+
+    .pik.w {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 12px
+    }
+
+    .pik-th {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background-size: cover;
+      background-position: center;
+      background-color: var(--p-cont);
+      flex-shrink: 0
+    }
+
+    .pik-m {
+      flex: 1;
+      min-width: 120px;
+      display: flex;
+      flex-direction: column
+    }
+
+    .pik-m b {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .pik-m span {
+      font-size: 10.5px;
+      color: var(--ink-3)
+    }
+
+    @media(max-width:900px) {
+      .pik-grid {
+        grid-template-columns: 1fr 1fr
+      }
+    }
+
+    @media(max-width:560px) {
+      .pik-grid {
+        grid-template-columns: 1fr
+      }
+
+      .pik-m {
+        min-width: 90px
+      }
     }
 
     .ml {
@@ -4001,7 +4151,7 @@
     /* ---------- state ---------- */
     let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payMethod = 'qris', payNama = '', payEmail = '', tab = 'tiket', cur = null, pinSel = null;
     let undoBuf = null, undoTimer = null, modalOpen = null;
-    const pkQty = {};
+    const pkQty = {}, wQty = {};
     const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
     cart = ls.get('ptx_cart') || []; order = ls.get('ptx_order');
     const saveCart = () => { ls.set('ptx_cart', cart); updateCartBadge(); };
@@ -4250,7 +4400,7 @@
       <div class="pk-actions">${stepperHTML('pkq_' + p.id, pkQty[p.id] || 1, 'pkqty', p.id)}<button class="btn block" onclick="buyPaket('${p.id}')">${L('Pilih Paket')} ${ico('right', 15, 2.6)}</button></div>
     </div></article>`;
     }
-    const cardHTML = (w, i) => `<button class="card wc" style="animation-delay:${i * 35}ms" onclick="go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><span class="k">${ct(w.kategori)}</span><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="go">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></button>`;
+    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"><span class="tag ${w.kategori}">${ct(w.kategori)}</span></div><div class="bd"><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span></div></div><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><div class="wacts">${stepperHTML('wq_' + w.id, wQty[w.id] || 1, 'wqty', w.id, 'sm')}<button class="btn btn-sm" onclick="addWahana('${w.id}')">${ico('plusc', 14, 2.4)} ${L('Tambah')}</button></div></div></article>`;
     const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
     function heroCurveSVG() {
       return `<svg viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 C140 52 300 54 450 50 C600 46 760 34 900 22 C980 15 1060 14 1140 20 C1230 27 1340 36 1440 40 L1440 64 L0 64 Z" fill="#F3F6F3"/></svg>`;
@@ -4460,6 +4610,17 @@
       if (d) bump('pkq_' + id);
     }
     function buyPaket(id) { addCart('paket', id, pkQty[id] || 1); go('/bayar') }
+    function wqty(d, el, id) {
+      const v = wQty[id] || 1;
+      wQty[id] = el ? (el.value === '' ? v : clampQ(el.value)) : clampQ(v + d);
+      const inp = $('#wq_' + id + ' input'); if (inp && (!el || el.value !== '')) inp.value = wQty[id];
+      if (d) bump('wq_' + id);
+    }
+    function addWahana(id) {
+      const w = wById(id); if (!w) return;
+      addCart('wahana', id, wQty[id] || 1);
+      toast(esc(wn(w)) + ' · ' + L('Ditambahkan ke keranjang'));
+    }
     let wLimit = 4;
     function renderTabs() { const cats = [['all', L('Semua')], ['fav', L('Favorit')], ...[...new Set(CAT.wahana.map(w => w.kategori))].map(c => [c, ct(c)])]; $('#tabs').innerHTML = cats.map(([k, label]) => `<button class="tb2 ${k === curCat ? 'on' : ''}" onclick="curCat='${k}';wLimit=4;renderTabs();renderGrid()">${k === 'fav' ? ico('star', 13, 2) + ' ' : ''}${esc(label)}</button>`).join('') }
     function renderGrid() {
@@ -4503,7 +4664,7 @@
       app.innerHTML = `<div class="page"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <h1 class="h1">${L('Pembayaran')}</h1>
   <div class="pgr"><div style="display:grid;gap:16px">
-    <section class="card box"><h3>${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" onclick="go('/')">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button></section>
+    <section class="card box"><h3>${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button><div id="pickBox" hidden></div></section>
     <section class="card box"><div class="bh"><h3>${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Carmenita')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div>
     <div class="field" style="margin-top:12px"><label for="em">${L('Email')} <span style="color:var(--ink-3);font-weight:500">· ${L('opsional')}</span></label><input class="inp" id="em" type="email" inputmode="email" maxlength="120" autocomplete="email" placeholder="${L('cth. carmenita@gmail.com')}" value="${esc(payEmail)}"><span class="errtxt" id="emE" hidden>${L('Format email tidak valid.')}</span><span class="fhint">${L('QR & kode booking dikirim otomatis ke email ini setelah kasir mengonfirmasi pembayaran.')}</span></div></section>
     <section class="card box"><h3>${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section></div>
@@ -4512,6 +4673,35 @@
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
       $('#em').addEventListener('input', e => { payEmail = e.target.value; e.target.classList.remove('err'); $('#emE').hidden = true });
       drawPay();
+    }
+    let pickOpen = false;
+    function togglePick() {
+      pickOpen = !pickOpen;
+      const b = $('#pickBtn'), box = $('#pickBox');
+      if (!b || !box) return;
+      b.setAttribute('aria-expanded', String(pickOpen));
+      b.innerHTML = pickOpen ? ico('xc', 17, 2.2) + ' ' + L('Tutup pilihan wahana') : ico('plusc', 17, 2.2) + ' ' + L('Pilih wahana lain');
+      box.hidden = !pickOpen;
+      if (pickOpen && !box.dataset.ready) { box.dataset.ready = '1'; box.innerHTML = pickHTML() }
+    }
+    function pickHTML() {
+      const pk = CAT.paket.map(p => {
+        const d = disc(p);
+        const sum = pd(p) || pkFeats(p).slice(0, 3).join(' · ');
+        return `<div class="pik"><div class="pik-h"><b>${esc(pn(p))}</b>${d ? `<span class="chip">-${d}%</span>` : ''}</div><div class="pik-s">${esc(sum)}</div><div class="pik-b"><span class="pik-pr"><s>${rp(p.normal)}</s><b>${rp(p.harga)}</b></span>${stepperHTML('pkq_' + p.id, pkQty[p.id] || 1, 'pkqty', p.id, 'sm')}<button class="btn btn-sm" onclick="addPaketInPay('${p.id}')">${L('Tambah')}</button></div></div>`
+      }).join('');
+      const ws = CAT.wahana.map(w => `<div class="pik w"><div class="pik-th" style="${img(w.id)}"></div><div class="pik-m"><b>${esc(wn(w))}</b><span>${esc(ct(w.kategori))}</span></div><span class="pik-pw">${rp(w.harga)}</span>${stepperHTML('wq_' + w.id, wQty[w.id] || 1, 'wqty', w.id, 'sm')}<button class="btn btn-sm" onclick="addWahanaInPay('${w.id}')">${L('Tambah')}</button></div>`).join('');
+      return `<div class="pik-hd">${L('Paket Bundling')}</div><div class="pik-grid">${pk}</div><div class="pik-hd" style="margin-top:16px">${L('Per Wahana')}</div><div class="pik-list">${ws}</div>`;
+    }
+    function addPaketInPay(id) {
+      const p = CAT.paket.find(x => x.id === id); if (!p) return;
+      addCart('paket', id, pkQty[id] || 1);
+      toast(esc(pn(p)) + ' · ' + L('Ditambahkan ke keranjang'));
+      if ($('#ols')) drawPay();
+    }
+    function addWahanaInPay(id) {
+      addWahana(id);
+      if ($('#ols')) drawPay();
     }
     function drawPay() {
       const empty = !cart.length;

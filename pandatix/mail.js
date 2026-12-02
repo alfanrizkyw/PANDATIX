@@ -5,8 +5,31 @@ const zlib = require('zlib');
 let nodemailer = null;
 try { nodemailer = require('nodemailer'); } catch (e) { }
 
+/* Konfigurasi SMTP bisa datang dari env (deploy awal) atau dari panel admin (db.mail). */
+let cfg = null;
+function setConfig(c) { cfg = (c && typeof c === 'object') ? c : null; }
+function val(key, env, dflt) {
+  if (cfg && cfg[key] !== undefined && cfg[key] !== null && String(cfg[key]).trim() !== '') return cfg[key];
+  const e = process.env[env];
+  return (e === undefined || e === null || String(e).trim() === '') ? dflt : e;
+}
 function configured() {
-  return !!nodemailer && !!(process.env.SMTP_USER || '').trim() && !!(process.env.SMTP_PASS || '').trim();
+  return !!nodemailer && !!String(val('user', 'SMTP_USER', '')).trim() && !!String(val('pass', 'SMTP_PASS', '')).trim();
+}
+function makeTransporter() {
+  return nodemailer.createTransport({
+    host: String(val('host', 'SMTP_HOST', 'smtp.gmail.com')),
+    port: +val('port', 'SMTP_PORT', 465),
+    secure: String(val('secure', 'SMTP_SECURE', 'true')) !== 'false',
+    auth: { user: val('user', 'SMTP_USER', ''), pass: val('pass', 'SMTP_PASS', '') },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000
+  });
+}
+function fromAddr() {
+  const f = String(val('from', 'SMTP_FROM', '')).trim();
+  return f ? `"PANDATIX · Lembah Pandawa" <${f}>` : `"PANDATIX · Lembah Pandawa" <${val('user', 'SMTP_USER', '')}>`;
 }
 
 /* ---------- QR PNG server-side (pakai lib yang sama dengan frontend) ---------- */
@@ -99,17 +122,9 @@ async function sendTicketsEmail(order) {
     <div style="background:#FBFCFB;border-top:1px solid #E1EAE3;padding:16px 28px;text-align:center;font-size:11.5px;color:#9AA39D">PANDATIX · Sistem Tiket Lembah Pandawa</div>
   </div></div>`;
   const text = `Halo ${order.nama},\n\nPembayaran kamu sudah dikonfirmasi. Kode booking kamu:\n\n  ${order.code}\n\n${nTiket} tiket · ${HF[wib(order.confirmedAt || order.createdAt).getUTCDay()]}, ${fDate(order.confirmedAt || order.createdAt)}\n\nBuka halaman tiket kamu di:\n${link}\n\nTunjukkan QR di email ini ke petugas di pintu wahana.\n\n- PANDATIX · Lembah Pandawa`;
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: +(process.env.SMTP_PORT || 465),
-    secure: String(process.env.SMTP_SECURE || 'true') !== 'false',
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000
-  });
+  const transporter = makeTransporter();
   const info = await transporter.sendMail({
-    from: `"PANDATIX · Lembah Pandawa" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
+    from: fromAddr(),
     to: order.email,
     subject: `Tiket PANDATIX kamu sudah terbit · ${order.code}`,
     text,
@@ -119,4 +134,20 @@ async function sendTicketsEmail(order) {
   return !!info;
 }
 
-module.exports = { sendTicketsEmail, qrPng };
+async function testEmail(to) {
+  if (!configured()) { const e = new Error('Pengaturan email belum lengkap.'); e.status = 400; throw e; }
+  const info = await makeTransporter().sendMail({
+    from: fromAddr(),
+    to,
+    subject: 'Tes Email PANDATIX',
+    text: 'Pengaturan email PANDATIX aktif. QR & kode booking akan terkirim dari alamat ini.',
+    html: `<div style="background:#F3F6F3;padding:28px 14px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif">
+  <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid #E1EAE3;border-radius:18px;overflow:hidden">
+    <div style="background:linear-gradient(135deg,#12482E,#1B6B44);padding:22px 26px"><div style="color:#A9E4C6;font-size:11px;font-weight:700;letter-spacing:.22em">PANDATIX</div><div style="color:#FFFFFF;font-size:20px;font-weight:800;margin-top:4px">Tes Email Berhasil</div></div>
+    <div style="padding:24px 26px;color:#4A524D;font-size:14.5px;line-height:1.6">Pengaturan email PANDATIX kamu aktif. QR &amp; kode booking pesanan akan terkirim otomatis dari alamat ini setelah kasir mengonfirmasi pembayaran.</div>
+  </div></div>`
+  });
+  return !!info;
+}
+
+module.exports = { sendTicketsEmail, testEmail, setConfig, qrPng };

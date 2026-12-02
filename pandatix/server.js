@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { URL } = require('url');
-const { sendTicketsEmail } = require('./mail');
+const { sendTicketsEmail, setConfig, testEmail } = require('./mail');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -567,6 +567,40 @@ async function api(req, res, u) {
       if (mm[2] === 'toggle') { usr.active = !usr.active; await flushSave(); return send(res, 200, pubUser(usr)); }
       if (mm[2] === 'password') { const pw = String((await readBody(req)).password || ''); if (pw.length < 6) throw err(400, 'Kata sandi minimal 6 karakter.'); usr.salt = rnd(8); usr.pass = hash(pw, usr.salt); await flushSave(); return send(res, 200, { ok: true }); }
     }
+    if (p === '/api/admin/mail' && m === 'GET') {
+      const c = db.mail || {};
+      return send(res, 200, { host: c.host || '', port: c.port || 465, secure: c.secure !== false, user: c.user || '', from: c.from || '', passSet: !!(c.pass && String(c.pass).trim()) });
+    }
+    if (p === '/api/admin/mail' && m === 'POST') {
+      const b = await readBody(req);
+      const host = String(b.host || '').trim().slice(0, 120);
+      const user = String(b.user || '').trim().slice(0, 120);
+      let pass = String(b.pass || '').trim().slice(0, 200);
+      if (!host) throw err(400, 'Host SMTP wajib diisi.');
+      if (!user) throw err(400, 'Username (email pengirim) wajib diisi.');
+      if (!pass && db.mail && db.mail.pass) pass = db.mail.pass;
+      if (!pass) throw err(400, 'Kata sandi SMTP wajib diisi.');
+      const cfg = {
+        host,
+        port: Math.min(65535, Math.max(1, parseInt(b.port) || 465)),
+        secure: b.secure !== false,
+        user,
+        pass,
+        from: String(b.from || '').trim().slice(0, 120)
+      };
+      db.mail = cfg;
+      setConfig(cfg);
+      await flushSave();
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/admin/mail/test' && m === 'POST') {
+      const b = await readBody(req);
+      const to = String(b.to || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) throw err(400, 'Alamat email tujuan tidak valid.');
+      if (!db.mail || !db.mail.pass) throw err(400, 'Simpan pengaturan email dulu, lalu kirim tes.');
+      try { await testEmail(to); } catch (e) { throw err(502, 'Gagal mengirim: ' + (e.message || 'kesalahan SMTP')); }
+      return send(res, 200, { ok: true, msg: 'Email tes terkirim ke ' + to });
+    }
     throw err(404, 'Tidak ditemukan');
   }
 
@@ -627,6 +661,7 @@ const server = http.createServer(async (req, res) => {
 });
 async function start() {
   await loadDatabase();
+  setConfig(db.mail || null);
   if (!db.users.length) {
     const ap = process.env.ADMIN_PASSWORD || 'admin123';
     addUser('admin', 'admin', 'Administrator', ap);
