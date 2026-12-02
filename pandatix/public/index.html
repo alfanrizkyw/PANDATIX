@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="/img/hero.jpg?v=2" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=glass5">
+  <link rel="stylesheet" href="/app.css?v=glass6">
   <style>
     html {
       scroll-behavior: auto
@@ -634,11 +634,13 @@
       padding: 26px 20px 44px
     }
 
+    /* isian gelombang sengaja melewati tepi hero (22px) agar baris potong
+       selalu 100% warna latar - tidak pernah ada garis 1px */
     .hero-curve {
       position: absolute;
       left: 0;
       right: 0;
-      bottom: -18px;
+      bottom: -22px;
       z-index: 2;
       line-height: 0;
       pointer-events: none
@@ -647,7 +649,7 @@
     .hero-curve svg {
       display: block;
       width: 100%;
-      height: 74px
+      height: 78px
     }
 
     .hero-art .cl {
@@ -920,11 +922,11 @@
       }
 
       .hero-curve {
-        bottom: -14px
+        bottom: -18px
       }
 
       .hero-curve svg {
-        height: 52px
+        height: 56px
       }
 
       .ftr .ftr-art-img {
@@ -1229,7 +1231,7 @@
     }
 
     .fav .pk {
-      flex: 0 0 min(272px, 80vw);
+      flex: 0 0 min(228px, 76vw);
       scroll-snap-align: center;
       background: #fff;
       border-radius: 20px;
@@ -1244,7 +1246,7 @@
 
     @media(min-width: 960px) {
       .fav .pk {
-        flex: 0 0 272px;
+        flex: 0 0 228px;
       }
     }
 
@@ -1395,11 +1397,11 @@
 
     .fav .pk .pk-header {
       position: relative;
-      padding: 8px 12px 5px;
+      padding: 7px 11px 4px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      height: 40px;
+      height: 36px;
       flex-shrink: 0;
     }
 
@@ -1412,19 +1414,19 @@
     }
 
     .fav .pk .ptitle h3 {
-      font-size: 16.5px;
+      font-size: 15px;
       letter-spacing: -.02em;
       margin: 0;
     }
 
     .fav .pk .pk-slider-wrap {
       position: relative;
-      margin: 0 12px;
+      margin: 0 11px;
       border-radius: 10px;
       overflow: hidden;
       background: var(--p-cont);
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 3px 8px -3px rgba(10, 40, 30, .14);
-      height: 74px;
+      height: 64px;
       flex-shrink: 0;
       pointer-events: none;
       user-select: none;
@@ -1443,18 +1445,18 @@
 
     .fav .pk .pbody {
       position: relative;
-      padding: 6px 12px 10px;
+      padding: 5px 11px 9px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       flex: 1;
       min-height: 0;
     }
 
     .fav .pk .pbody .d {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--ink-2);
-      line-height: 1.45;
+      line-height: 1.4;
       margin: 0;
     }
 
@@ -1468,12 +1470,12 @@
     }
 
     .fav .pk .feats li {
-      font-size: 12px;
-      line-height: 1.35;
+      font-size: 11.5px;
+      line-height: 1.3;
       display: flex;
       align-items: flex-start;
-      gap: 7px;
-      min-height: 17px;
+      gap: 6px;
+      min-height: 16px;
     }
 
     .pk-more {
@@ -1486,7 +1488,7 @@
       background: none;
       cursor: pointer;
       font: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--ocean);
       transition: color .15s;
@@ -1960,7 +1962,7 @@
     /* promo banner */
     .promo-banner {
       max-width: 1060px;
-      margin: 12px auto 0;
+      margin: 26px auto 0;
       padding: 0 16px;
     }
 
@@ -1993,7 +1995,7 @@
       position: relative;
       overflow: hidden;
       max-width: 1060px;
-      margin: 22px 16px 32px;
+      margin: 26px 16px 32px;
       border-radius: 26px;
       box-shadow: 0 18px 42px -12px rgba(10, 42, 26, .38);
     }
@@ -4399,7 +4401,7 @@
       }
 
       .fav .pk {
-        flex-basis: 272px
+        flex-basis: 228px
       }
 
       .dgrid {
@@ -4837,10 +4839,10 @@
     const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"><span class="tag ${w.kategori}">${ct(w.kategori)}</span></div><div class="bd"><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span><button type="button" class="wc-more" onclick="event.stopPropagation();go('/w/${w.id}')">${L('Baca selengkapnya')} ${ico('right', 13, 2.4)}</button></div></div><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><div class="wacts">${morphHTML('wahana', w.id)}<button type="button" class="m-go" onclick="morphGoPay('wahana','${w.id}')" aria-label="${L('Tambah dan lanjut ke keranjang')}">${ico('check', 15, 2.8)}</button></div></div></article>`;
     const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
     function heroCurveSVG() {
-      return `<svg viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 80 L0 80 Z" fill="#F3F6F3"/></svg>`;
+      return `<svg viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 90 L0 90 Z" fill="#F3F6F3"/></svg>`;
     }
     function pgHome() {
-      wAll = true;
+      wAll = false;
       wLimit = 4;
       window.__curFavIndex = 0;
       app.innerHTML = `
@@ -5056,8 +5058,8 @@
       toast(esc(wn(w)) + ' · ' + L('Ditambahkan ke keranjang'));
     }
     let wLimit = 4;
-    let wAll = true;
-    function renderTabs() { const cats = [['all', L('Semua')], ['fav', L('Favorit')], ...[...new Set(CAT.wahana.map(w => w.kategori))].map(c => [c, ct(c)])]; $('#tabs').innerHTML = cats.map(([k, label]) => `<button class="tb2 ${k === curCat ? 'on' : ''}" onclick="curCat='${k}';wAll=true;wLimit=4;renderTabs();renderGrid()">${k === 'fav' ? ico('star', 13, 2) + ' ' : ''}${esc(label)}</button>`).join('') }
+    let wAll = false;
+    function renderTabs() { const cats = [['all', L('Semua')], ['fav', L('Favorit')], ...[...new Set(CAT.wahana.map(w => w.kategori))].map(c => [c, ct(c)])]; $('#tabs').innerHTML = cats.map(([k, label]) => `<button class="tb2 ${k === curCat ? 'on' : ''}" onclick="curCat='${k}';wAll=false;wLimit=4;renderTabs();renderGrid()">${k === 'fav' ? ico('star', 13, 2) + ' ' : ''}${esc(label)}</button>`).join('') }
     function renderGrid() {
       const l = CAT.wahana.filter(w => curCat === 'all' || (curCat === 'fav' ? w.favorit : w.kategori === curCat));
       const visible = wAll ? l : l.slice(0, wLimit);
