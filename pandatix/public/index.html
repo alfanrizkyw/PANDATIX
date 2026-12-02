@@ -73,14 +73,20 @@
       display: none !important;
     }
 
-    /* lapisan membaur di belakang header: pekat di atas, memudar panjang & halus tanpa garis batas */
+    /* lapisan membaur: tipis di atas, memudar halus dan cepat ke bawah tanpa garis batas */
     .hdr::before {
       content: '';
       position: absolute;
-      inset: 0 0 -62px 0;
+      inset: 0 0 -18px 0;
       z-index: -1;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(5, 20, 13, .95) 0%, rgba(6, 22, 15, .9) 16%, rgba(6, 23, 15, .8) 30%, rgba(7, 25, 16, .62) 45%, rgba(8, 26, 18, .42) 60%, rgba(9, 28, 20, .24) 75%, rgba(9, 29, 20, .1) 88%, rgba(10, 30, 21, 0) 100%);
+      background: linear-gradient(180deg, rgba(8, 26, 19, .93) 0%, rgba(9, 28, 21, .68) 44%, rgba(11, 32, 24, .28) 76%, rgba(11, 32, 24, 0) 100%);
+      opacity: 0;
+      transition: opacity .28s ease;
+    }
+
+    body.not-home .hdr::before,
+    body.is-scrolled.is-home .hdr::before {
       opacity: 1;
     }
 
@@ -533,7 +539,7 @@
       z-index: 2;
       isolation: isolate;
       overflow: hidden;
-      background: #1A4735;
+      background: #F3F6F3;
       margin-top: calc(-1*var(--hh));
       padding-top: var(--hh)
     }
@@ -632,7 +638,7 @@
       position: absolute;
       left: 0;
       right: 0;
-      bottom: -1px;
+      bottom: -18px;
       z-index: 2;
       line-height: 0;
       pointer-events: none
@@ -641,7 +647,7 @@
     .hero-curve svg {
       display: block;
       width: 100%;
-      height: 56px
+      height: 74px
     }
 
     .hero-art .cl {
@@ -880,12 +886,10 @@
     .hero-txt::before {
       content: "";
       position: absolute;
-      inset: -52px -150px -58px -70px;
+      inset: -120px -190px -130px -130px;
       z-index: -1;
       pointer-events: none;
-      background:
-        radial-gradient(125% 110% at 8% 42%, rgba(4, 21, 15, .62) 0%, rgba(4, 21, 15, .36) 42%, rgba(4, 21, 15, .14) 66%, transparent 84%),
-        linear-gradient(96deg, rgba(4, 21, 15, .22) 0%, transparent 58%);
+      background: radial-gradient(68% 62% at 38% 52%, rgba(4, 21, 15, .58) 0%, rgba(4, 21, 15, .44) 26%, rgba(4, 21, 15, .27) 48%, rgba(4, 21, 15, .12) 68%, rgba(4, 21, 15, .04) 84%, transparent 94%);
     }
 
     .hero-txt h1 {
@@ -915,8 +919,12 @@
         padding-bottom: 46px
       }
 
+      .hero-curve {
+        bottom: -14px
+      }
+
       .hero-curve svg {
-        height: 40px
+        height: 52px
       }
 
       .ftr .ftr-art-img {
@@ -4761,6 +4769,8 @@
       const hRaw = location.hash.slice(1) || '/';
       const h = hRaw.split('?')[0];
       const q = hRaw.includes('?') ? new URLSearchParams(hRaw.split('?')[1]) : null;
+      document.body.classList.toggle('is-home', h === '/');
+      document.body.classList.toggle('not-home', h !== '/');
       if (!CAT) {
         renderSkeleton(h);
         try { CAT = await api('/api/catalog') } catch (e) { app.innerHTML = `<div class="page narrow"><div class="card box"><h3>${L('Server tidak dapat dihubungi')}</h3><p style="color:var(--ink-3);font-size:13.5px;margin-top:8px">${L('Muat ulang halaman beberapa saat lagi.')}</p></div></div>`; return }
@@ -4781,6 +4791,9 @@
       go('/');
     }
     addEventListener('hashchange', route);
+    window.addEventListener('scroll', () => {
+      document.body.classList.toggle('is-scrolled', window.scrollY > 20);
+    }, { passive: true });
     /* ---------- HOME ---------- */
     /* nama wahana selalu diambil dari katalog supaya konsisten dengan riwayat */
     const pkFeats = p => (p.wahanaIds || []).map(id => { const w = wById(id); return w ? wn(w) : id; });
@@ -4824,7 +4837,7 @@
     const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"><span class="tag ${w.kategori}">${ct(w.kategori)}</span></div><div class="bd"><h3>${esc(wn(w))}</h3><span class="ds">${esc(wd(w))}</span><button type="button" class="wc-more" onclick="event.stopPropagation();go('/w/${w.id}')">${L('Baca selengkapnya')} ${ico('right', 13, 2.4)}</button></div></div><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><div class="wacts">${morphHTML('wahana', w.id)}<button type="button" class="m-go" onclick="morphGoPay('wahana','${w.id}')" aria-label="${L('Tambah dan lanjut ke keranjang')}">${ico('check', 15, 2.8)}</button></div></div></article>`;
     const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
     function heroCurveSVG() {
-      return `<svg viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 64 L0 64 Z" fill="#F3F6F3"/></svg>`;
+      return `<svg viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 80 L0 80 Z" fill="#F3F6F3"/></svg>`;
     }
     function pgHome() {
       wAll = true;
