@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="/img/hero.jpg?v=2" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=glass6">
+  <link rel="stylesheet" href="/app.css?v=glass7">
   <style>
     html {
       scroll-behavior: auto
@@ -1582,29 +1582,32 @@
       width: var(--maddw);
       height: var(--mh);
       border-radius: 999px;
-      background: var(--p);
+      background: linear-gradient(180deg, #1F7449 0%, #1B6B44 55%, #175A39 100%);
       color: #fff;
       border: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 6px;
       cursor: pointer;
       z-index: 1;
       font: inherit;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 800;
       letter-spacing: -.01em;
-      box-shadow: 0 6px 14px -6px rgba(12, 62, 40, .55);
-      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), opacity .2s ease, background .15s ease;
+      box-shadow: 0 3px 0 #0F3F28, 0 6px 14px -6px rgba(18, 72, 46, .5);
+      transition: transform .18s cubic-bezier(.34, 1.4, .5, 1), box-shadow .12s, background .2s, opacity .2s ease;
     }
 
     .m-add:hover {
-      background: #176a45;
+      background: linear-gradient(180deg, #68B28A 0%, #4F9C74 55%, #3F8A64 100%);
+      box-shadow: 0 3px 0 #2D6B4A, 0 6px 14px -6px rgba(18, 72, 46, .4);
     }
 
     .m-add:active {
-      transform: scale(.95);
+      background: linear-gradient(180deg, #165A38 0%, #12482E 100%);
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0A2B1B;
     }
 
     .morph.on .m-add {
@@ -1624,8 +1627,8 @@
       align-items: center;
       gap: 4px;
       border-radius: 999px;
-      background: var(--p);
-      box-shadow: 0 6px 14px -6px rgba(12, 62, 40, .55);
+      background: linear-gradient(180deg, #1F7449 0%, #1B6B44 55%, #175A39 100%);
+      box-shadow: 0 3px 0 #0F3F28, 0 6px 14px -6px rgba(18, 72, 46, .5);
       opacity: 0;
       transform: translateX(-50%) scale(.55);
       pointer-events: none;
@@ -4524,7 +4527,7 @@
     </div>
   </div>
   <script src="/vendor/qrcode.js"></script>
-  <script src="/common.js?v=glass1"></script>
+  <script src="/common.js?v=glass2"></script>
   <script src="/peta.js"></script>
   <script>
     /* ---------- tempat ---------- */
@@ -4561,8 +4564,9 @@
     const cartQtyOf = (type, id) => { const x = cart.find(c => c.type === type && c.id === id); return x ? x.qty : 0 };
     const morphHTML = (type, id) => {
       const q = cartQtyOf(type, id);
+      const beli = type === 'paket';
       return `<div class="morph${q ? ' on' : ''}" id="morph_${type}_${id}">
-        <button type="button" class="m-add" aria-label="${L('Tambah ke keranjang')}" onclick="morphAdd('${type}','${id}')">${ico('plus', 16, 2.8)} ${L('Tambah')}</button>
+        <button type="button" class="m-add" aria-label="${beli ? L('Beli paket ini') : L('Tambah ke keranjang')}" onclick="morphAdd('${type}','${id}')">${beli ? ico('cart', 16, 2.4) : ico('plus', 16, 2.8)} ${beli ? L('Beli') : L('Tambah')}</button>
         <div class="m-stp">
           <button type="button" class="m-min" aria-label="${L('Kurangi jumlah')}" onclick="morphMin('${type}','${id}')">${ico('minus', 13, 2.8)}</button>
           <b class="m-q">${q}</b>
@@ -4585,7 +4589,7 @@
       addCart(type, id, 1);
       if (type === 'wahana') wQty[id] = cartQtyOf('wahana', id);
       morphSet(type, id, cartQtyOf(type, id));
-      if (!was) toast(esc(morphName(type, id)) + ' · ' + L('Ditambahkan ke keranjang'));
+      if (!was) toast(esc(morphName(type, id)) + ' · ' + L('Masuk keranjang'));
     }
     function morphPlus(type, id) {
       addCart(type, id, 1);
@@ -5058,7 +5062,7 @@
     function addWahana(id) {
       const w = wById(id); if (!w) return;
       addCart('wahana', id, wQty[id] || 1);
-      toast(esc(wn(w)) + ' · ' + L('Ditambahkan ke keranjang'));
+      toast(esc(wn(w)) + ' · ' + L('Masuk keranjang'));
     }
     let wLimit = 4;
     let wAll = false;
@@ -5138,7 +5142,7 @@
     function addPaketInPay(id) {
       const p = CAT.paket.find(x => x.id === id); if (!p) return;
       addCart('paket', id, pkQty[id] || 1);
-      toast(esc(pn(p)) + ' · ' + L('Ditambahkan ke keranjang'));
+      toast(esc(pn(p)) + ' · ' + L('Masuk keranjang'));
       if ($('#ols')) drawPay();
     }
     function addWahanaInPay(id) {

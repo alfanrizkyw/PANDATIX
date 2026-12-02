@@ -87,9 +87,24 @@ svg{display:block;flex-shrink:0}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .fade-up{animation:fadeUp .5s cubic-bezier(.22,.9,.3,1) both}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);background:var(--p-dark);color:#fff;padding:12px 20px;border-radius:999px;font-size:13.5px;font-weight:600;z-index:200;opacity:0;pointer-events:none;transition:.3s cubic-bezier(.22,.9,.3,1);max-width:92vw;text-align:center;box-shadow:0 12px 30px -10px rgba(0,0,0,.4)}
-.toast.show{opacity:1;transform:translate(-50%,0)}
+/* toast: kecil, rapi, ikon + bar progres, hover jeda, klik tutup */
+.toast{position:fixed;left:50%;bottom:16px;z-index:200;display:flex;align-items:center;gap:8px;
+  width:max-content;max-width:min(88vw,340px);padding:8px 13px 8px 9px;border-radius:13px;
+  background:var(--p-dark);color:#fff;font-size:12.5px;font-weight:600;line-height:1.35;
+  opacity:0;pointer-events:none;transform:translate(-50%,14px) scale(.92);
+  transition:opacity .18s ease,transform .36s cubic-bezier(.34,1.5,.5,1);
+  box-shadow:0 16px 32px -14px rgba(8,34,24,.55);overflow:hidden}
+.toast.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;cursor:pointer}
+.toast.show:hover{transform:translate(-50%,-2px) scale(1.02)}
 .toast.bad{background:var(--e-dark)}
+.toast-ic{flex:0 0 18px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+.toast.bad .toast-ic{background:rgba(255,255,255,.28)}
+.toast-ic svg{width:11px;height:11px}
+.toast-tx{min-width:0;overflow-wrap:anywhere}
+.toast-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:rgba(255,255,255,.45);transform-origin:left center;opacity:0}
+.toast.run .toast-bar{opacity:1;animation:toastBar 2.4s linear forwards}
+.toast.paused .toast-bar{animation-play-state:paused}
+@keyframes toastBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ===== staff / admin shell (desktop dashboard design) ===== */

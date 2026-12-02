@@ -64,8 +64,37 @@ async function api(url,opt={}){
   if(!r.ok){const e=new Error(j.error||'Terjadi kesalahan');e.status=r.status;throw e}
   return j;
 }
-function toast(msg,bad){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}
-  t.textContent=msg;t.classList.toggle('bad',!!bad);requestAnimationFrame(()=>t.classList.add('show'));clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800)}
+const TOAST_MS=2400;
+function toastEl(){
+  let t=$('.toast');
+  if(!t){
+    t=document.createElement('div');t.className='toast';
+    t.innerHTML='<span class="toast-ic"></span><span class="toast-tx"></span><span class="toast-bar"></span>';
+    t.addEventListener('click',()=>{clearTimeout(t._t);t._t=null;t.classList.remove('show','run','paused')});
+    t.addEventListener('mouseenter',()=>{
+      if(!t._t)return;clearTimeout(t._t);t._t=null;
+      t._left=Math.max(700,t._left-(performance.now()-t._start));
+      t.classList.add('paused');
+    });
+    t.addEventListener('mouseleave',()=>{
+      if(t._t)return;t.classList.remove('paused');t._start=performance.now();
+      t._t=setTimeout(()=>{t.classList.remove('show','run');t._t=null},t._left);
+    });
+    document.body.appendChild(t);
+  }
+  return t;
+}
+function toast(msg,bad){
+  const t=toastEl();
+  t.querySelector('.toast-tx').textContent=msg;
+  t.querySelector('.toast-ic').innerHTML=ico(bad?'x':'check',11,3.2);
+  t.classList.toggle('bad',!!bad);
+  t.classList.remove('paused');
+  if(!t.classList.contains('show'))requestAnimationFrame(()=>t.classList.add('show'));
+  t.classList.remove('run');void t.offsetWidth;t.classList.add('run');
+  t._left=TOAST_MS;t._start=performance.now();
+  clearTimeout(t._t);t._t=setTimeout(()=>{t.classList.remove('show','run');t._t=null},TOAST_MS);
+}
 function qrSvg(text,px,margin=0){
   const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let d='';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+margin} ${r+margin}h1v1h-1z`;
