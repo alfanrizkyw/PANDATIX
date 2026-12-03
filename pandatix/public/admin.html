@@ -68,7 +68,7 @@ async function load(){try{D=await api('/api/admin/overview');if(tab==='popularit
 function draw(){
   const act=D.petugas.filter(p=>p.active).length;
   const covered=new Set(D.petugas.filter(p=>p.active).map(p=>p.wahanaId)).size;
-  const K=[['Tiket masuk hari ini',D.stats.scansToday,'scan valid'],['Scan ditolak',D.stats.rejectedToday,'hari ini'],['Wahana terjaga',covered+' / '+D.wahana.length,act+' petugas aktif'],['Pesanan menunggu',D.stats.pending,'belum dikonfirmasi']];
+  const K=[['Tiket masuk hari ini',D.stats.scansToday,'scan valid'],['Scan ditolak',D.stats.rejectedToday,'hari ini'],['Wahana terjaga',covered+' / '+D.wahana.length,act+' petugas aktif'],['Pesanan menunggu',D.stats.pending,'belum dibayar']];
   $('#kp').innerHTML=K.map(k=>`<div class="card kpi"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="f"><span>${k[2]}</span><span></span></div></div>`).join('');
   $('#tb').innerHTML=[['petugas','Petugas Wahana'],['popularitas','Popularitas Wahana'],['staf','Akun Kasir & Keuangan'],['log','Aktivitas Scan']].map(t=>`<button class="tb2 ${tab===t[0]?'on':''}" onclick="tab='${t[0]}';draw()">${t[1]}</button>`).join('');
   $('#body').innerHTML=tab==='petugas'?vPetugas():tab==='popularitas'?vPop():tab==='staf'?vStaf():vLog();

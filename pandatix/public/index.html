@@ -3140,6 +3140,62 @@
       flex-shrink: 0
     }
 
+    .mo:disabled {
+      opacity: .5;
+      cursor: not-allowed
+    }
+
+    .gwnote {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--p-dark);
+      background: var(--p-cont);
+      border: 1px solid var(--p-200);
+      border-radius: 13px;
+      padding: 11px 13px;
+      text-align: left
+    }
+
+    .gwnote svg {
+      color: var(--p);
+      flex: 0 0 auto;
+      margin-top: 1px
+    }
+
+    .gwnote.bad {
+      color: var(--s-dark);
+      background: var(--s-cont);
+      border-color: var(--s-300)
+    }
+
+    .gwnote.bad svg {
+      color: var(--s-dark)
+    }
+
+    .copyb {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line-2);
+      background: #fff;
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color .16s, color .16s
+    }
+
+    .copyb:hover {
+      border-color: var(--p-300);
+      color: var(--p)
+    }
+
     .nota {
       padding: 22px
     }
@@ -3285,6 +3341,21 @@
 
     .hg-c svg {
       animation: flip 3s ease-in-out infinite
+    }
+
+    .hg-c.ok {
+      background: var(--p-cont);
+      color: var(--p)
+    }
+
+    .hg-c.bad {
+      background: var(--e-cont);
+      color: var(--e)
+    }
+
+    .hg-c.ok svg,
+    .hg-c.bad svg {
+      animation: none
     }
 
     @keyframes flip {
@@ -4527,7 +4598,7 @@
     </div>
   </div>
   <script src="/vendor/qrcode.js"></script>
-  <script src="/common.js?v=glass2"></script>
+  <script src="/common.js?v=glass3"></script>
   <script src="/peta.js"></script>
   <script>
     /* ---------- tempat ---------- */
@@ -4541,7 +4612,7 @@
       embed: 'https://maps.google.com/maps?q=-7.6703198%2C112.6810375&z=16&hl=id&output=embed'
     };
     /* ---------- state ---------- */
-    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payMethod = 'qris', payNama = '', tab = 'tiket', cur = null, pinSel = null;
+    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'all', payNama = '', tab = 'tiket', cur = null, pinSel = null;
     let undoBuf = null, undoTimer = null, modalOpen = null;
     const pkQty = {}, wQty = {};
     const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
@@ -4795,7 +4866,7 @@
       if (h === '/') return pgHome();
       if (m = h.match(/^\/w\/([\w-]+)$/)) return pgDetail(m[1]);
       if (h === '/bayar') return pgBayar();
-      if (h === '/tunggu') return pgTunggu();
+      if (h === '/tunggu') return pgTunggu(q);
       if (h === '/tiket') return pgTiket(q);
       go('/');
     }
@@ -5099,8 +5170,20 @@
   <button class="btn block" onclick="morphGoPay('wahana','${w.id}')">${L('Lanjut ke pembayaran')} ${ico('right', 18, 2.6)}</button></div></div></div></div>`;
     }
     /* ---------- BAYAR ---------- */
-    const METHODS = [['tunai', 'Tunai', 'Bayar langsung di loket', 'cash'], ['qris', 'QRIS', 'Scan pakai aplikasi apa saja', 'qr']];
-    const mName = m => m[1], mSub = m => m[2];
+    const CH = [
+      ['all', 'Semua metode', 'QRIS, e-wallet, transfer bank, kartu, minimarket', 'wallet'],
+      ['qris', 'QRIS', 'Scan dari aplikasi bank atau e-wallet apa pun', 'qr'],
+      ['ewallet', 'E-Wallet', 'GoPay, ShopeePay, DANA, OVO, LinkAja', 'flash'],
+      ['bank', 'Transfer Bank / VA', 'BCA, BNI, BRI, Mandiri, CIMB Niaga', 'bank'],
+      ['card', 'Kartu Kredit / Debit', 'Visa, Mastercard, JCB dengan 3D Secure', 'card'],
+      ['cstore', 'Minimarket & Tunai', 'Bayar di kasir Alfamart, Indomaret, Pegadaian', 'store']
+    ];
+    const CH_LEGACY = { tunai: 'Tunai Loket' };
+    const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', oci: 'OVO', link_aja: 'LinkAja', bank_transfer: 'Transfer Bank', credit_card: 'Kartu Kredit/Debit', cstore: 'Minimarket', alfamart: 'Alfamart', indomaret: 'Indomaret', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA' };
+    const chOf = k => CH.find(c => c[0] === k) || CH[0];
+    const chLabel = k => CH_LEGACY[k] || chOf(k)[1];
+    const payLabel = o => (o && o.pay && GWTYPE[String(o.pay.type || '').toLowerCase()]) || chLabel(o && o.method);
+    const gwoff = () => !(CAT && CAT.pay && CAT.pay.gateway);
     const calc = () => { const sub = cart.reduce((s, c) => s + ref(c.type, c.id).harga * c.qty, 0); return { sub, fee: cart.length ? CAT.fee : 0, total: sub + (cart.length ? CAT.fee : 0) } };
     function pgBayar() {
       cart = cart.filter(c => ref(c.type, c.id)); saveCart();
@@ -5155,15 +5238,18 @@
         const r = ref(c.type, c.id), nm = itemName(r);
         return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)} / tiket</span></div><div class="q">${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><div class="a">${rp(r.harga * c.qty)}<br><button class="del" onclick="rmCart(${i})" aria-label="${L('Hapus ' + nm + ' dari pesanan')}">${ico('trash', 13, 2.2)} ${L('Hapus')}</button></div></div>`
       }).join('');
-      $('#mls').innerHTML = METHODS.map(m => `<button class="mo ${payMethod === m[0] ? 'on' : ''}" onclick="payMethod='${m[0]}';drawPay()" aria-pressed="${payMethod === m[0]}"><span class="mi">${ico(m[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(mName(m))}</b></span><span class="sb">${esc(mSub(m))}</span></span></button>`).join('');
+      const off = gwoff();
+      $('#mls').innerHTML = CH.map(c => `<button class="mo ${payChannel === c[0] ? 'on' : ''}" ${off ? 'disabled' : ''} onclick="payChannel='${c[0]}';drawPay()" aria-pressed="${payChannel === c[0]}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(c[2])}</span></span></button>`).join('')
+        + (off ? `<div class="gwnote bad">${ico('info', 16, 2.2)}<span>${L('Pembayaran online belum diaktifkan. Hubungi admin PANDATIX.')}</span></div>`
+          : `<div class="gwnote">${ico('shield', 16, 2.2)}<span>${L('Dibayar aman lewat Midtrans. Tiket terbit otomatis begitu pembayaran terkonfirmasi — tidak perlu antre di loket.')}</span></div>`);
       drawTotals();
     }
     function drawTotals() {
       const empty = !cart.length;
-      const t = calc(), M = METHODS.find(m => m[0] === payMethod);
+      const t = calc(), M = chOf(payChannel);
       $('#nrs').innerHTML = (empty ? '' : cart.map(c => { const r = ref(c.type, c.id); return `<div class="nr"><span>${esc(itemName(r))} × ${c.qty}</span><b>${rp(r.harga * c.qty)}</b></div>` }).join(''))
-        + `<div class="nr"><span>${L('Biaya admin')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode')}</span><span class="mt">${ico(M[3], 17, 2)}${M[0] === 'qris' ? 'QRIS' : esc(mName(M))}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
-      const b = $('#pay'); if (b) b.disabled = empty;
+        + `<div class="nr"><span>${L('Biaya admin')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(M[1])}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
+      const b = $('#pay'); if (b) b.disabled = empty || gwoff();
     }
     function cartQty(d, el, i) {
       const c = cart[i]; if (!c) return;
@@ -5199,13 +5285,54 @@
     }
     async function bayar() {
       if (!cart.length) return;
+      if (gwoff()) { toast(L('Pembayaran online belum diaktifkan.'), true); return }
       const nm = $('#nm'); if (nm.value.trim().length < 2) { nm.classList.add('err'); $('#nmE').hidden = false; nm.focus(); nm.style.animation = 'shake .4s'; setTimeout(() => nm.style.animation = '', 450); return }
       const b = $('#pay'); b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Memproses…')}`;
       try {
-        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), method: payMethod, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
-        order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); cart = []; saveCart(); payNama = ''; undoBuf = null; go('/tunggu')
+        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), channel: payChannel, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
+        order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); cart = []; saveCart(); payNama = ''; undoBuf = null; cur = o; go('/tunggu');
+        openSnap(o);
       }
       catch (e) { toast(e.message, true); b.disabled = false; b.innerHTML = L('Bayar sekarang') + ' ' + ico('right', 18, 2.6) }
+    }
+    /* ---------- midtrans snap ---------- */
+    let snapP = null;
+    function loadSnap() {
+      if (window.snap) return Promise.resolve(true);
+      if (snapP) return snapP;
+      const p = CAT.pay || {};
+      snapP = new Promise(ok => {
+        if (!p.clientKey) return ok(false);
+        const s = document.createElement('script');
+        s.src = `https://app.${p.mode === 'production' ? '' : 'sandbox.'}midtrans.com/snap/snap.js`;
+        s.dataset.clientKey = p.clientKey;
+        s.onload = () => ok(!!window.snap); s.onerror = () => ok(false);
+        document.head.appendChild(s);
+      });
+      return snapP;
+    }
+    async function openSnap(o) {
+      const pay = (o && o.pay) || {};
+      if (!pay.token) { toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
+      const ready = await loadSnap();
+      if (!ready || !window.snap) { if (pay.link) location.href = pay.link; else toast(L('Halaman pembayaran gagal dimuat.'), true); return }
+      window.snap.pay(pay.token, {
+        onSuccess: () => { toast(L('Pembayaran berhasil, tiket segera terbit.')) },
+        onPending: () => { toast(L('Pembayaran tertunda, selesaikan di aplikasimu.'), true) },
+        onError: () => { toast(L('Pembayaran gagal, coba metode lain ya.'), true) },
+        onClose: () => { if (!cur || cur.status !== 'confirmed') toast(L('Pembayaran belum selesai.'), true) }
+      });
+    }
+    async function payAgain() {
+      if (!order) return go('/');
+      const b = $('#payAgain'); if (b) { b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Menyiapkan…')}` }
+      try { const o = await api(`/api/orders/${order.id}/pay?key=${encodeURIComponent(order.key)}`, { method: 'POST', body: {} }); cur = o; drawWait(o); openSnap(o) }
+      catch (e) { toast(e.message, true); if (e.status === 409 || e.status === 410) { try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`); drawWait(cur) } catch (x) { } } else if (b) { b.disabled = false; b.innerHTML = ico('card', 18, 2.4) + ' ' + L('Bayar sekarang') } }
+    }
+    function copyCode(c) {
+      const done = () => toast(L('Kode pesanan disalin.'));
+      if (navigator.clipboard) navigator.clipboard.writeText(c).then(done, () => toast(L('Gagal menyalin.'), true));
+      else done();
     }
     /* ---------- realtime ---------- */
     function subscribe(onUpdate) {
@@ -5216,7 +5343,11 @@
     }
     function badOrder() { ls.del('ptx_order'); order = null; cur = null; go('/') }
     /* ---------- TUNGGU ---------- */
-    async function pgTunggu() {
+    async function pgTunggu(qp) {
+      if (!order && qp) {
+        const id = qp.get('id'), key = qp.get('key');
+        if (id && key) { order = { id, key }; ls.set('ptx_order', order) }
+      }
       if (!order) return go('/');
       app.innerHTML = `<div class="page narrow"><div class="card wait" id="wt"><div style="height:340px;display:grid;place-items:center"><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:30px;height:30px"></span></div></div></div>`;
       try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`) } catch (e) { toast(L('Pesanan tidak ditemukan.'), true); return badOrder() }
@@ -5225,12 +5356,19 @@
     }
     function drawWait(o) {
       const el = $('#wt'); if (!el) return;
-      if (o.status === 'expired') { el.innerHTML = `<div class="hg-c" style="background:var(--e-cont);color:var(--e)">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Kasir tidak mengonfirmasi pesanan ini dalam batas waktu. Buat pesanan baru untuk melanjutkan.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
-      el.innerHTML = `<div class="hg-c">${ico('hourglass', 28, 2)}</div><h2>${L('Menunggu konfirmasi kasir')}</h2><p class="s">${L('Kasir memindai kode ini untuk menerbitkan tiketmu.')}</p>
-  <div class="qrb">${qrSvg(location.origin + '/kasir?order=' + o.code, 240, 0)}</div>
-  <span class="scanp"><i></i>${L('Scan QR ini dengan kamera HP kasir')}</span>
-  <div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><span class="chip">${L('Menunggu Kasir')}</span></div>
-  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Halaman konfirmasi otomatis terbuka di HP kasir. Setelah kasir menyetujui, tiket muncul di sini secara otomatis — tidak perlu refresh.')}</span></div>`;
+      if (o.status === 'expired') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Pembayaran tidak selesai dalam batas waktu. Buat pesanan baru untuk melanjutkan.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
+      if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Coba lagi, atau pilih metode bayar yang lain.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
+      if (o.pay && (o.pay.status === 'settlement' || o.pay.status === 'capture')) {
+        el.innerHTML = `<div class="hg-c ok">${ico('checkc', 28, 2)}</div><h2>${L('Pembayaran diterima')}</h2><p class="s">${L('Tiket sedang diterbitkan otomatis, tahan sebentar ya.')}</p><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:26px;height:26px"></span>`;
+        return;
+      }
+      const va = o.pay && o.pay.va;
+      el.innerHTML = `<div class="hg-c">${ico('wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
+  <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
+  <button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L(o.pay && o.pay.token ? 'Lanjut bayar' : 'Bayar sekarang')}</button>
+  <span class="scanp"><i></i>${va ? esc(L('Kode bayar') + ': ' + va) : L('Menunggu pembayaran lewat Midtrans')}</span>
+  <div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>
+  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Begitu pembayaran terkonfirmasi, tiket langsung terbit dan halaman ini membuka tiketmu otomatis. Batas waktu bayar 2 jam.')}</span></div>`;
     }
     function boom() {
       const c = document.createElement('div'); c.className = 'conf'; const cols = ['#1B6B44', '#4F9C74', '#8FC8A9', '#8B5E3C', '#D2B196'];
@@ -5327,11 +5465,11 @@
     <button class="btn btn-out block again" onclick="openPark()">${ico('map', 17, 2.2)} ${L('Buka peta kawasan')}</button>`
       }
       else if (tab === 'nota') {
-        const M = METHODS.find(m => m[0] === o.method) || METHODS[0];
+        const M = chOf(o.method);
         b.innerHTML = `<div class="card pnota"><div class="h"><h3>${L('Nota Pemesanan')}</h3><span class="chip">${L('Lunas')}</span></div>
     <div class="meta"><div><small>${L('Nomor Pesanan')}</small><b>${o.nota}</b></div><div style="text-align:right"><small>${L('Waktu Transaksi')}</small><span>${fDate(o.confirmedAt)}, ${fTime(o.confirmedAt).replace('.', ':')}</span></div></div>
     ${o.items.map(i => `<div class="nr"><span>${esc(txName(i.name))} × ${i.qty}</span><b>${rp(i.price * i.qty)}</b></div>`).join('')}
-    <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${ico(M[3], 17, 2)}${o.method === 'qris' ? 'QRIS' : esc(mName(M))}</span></div>
+    <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(payLabel(o))}</span></div>
     <div class="nt"><span>${L('Total dibayar')}</span><b>${rp(o.total)}</b></div></div>
     <button class="btn btn-out block again" onclick="dlNota(this)">${ico('dl', 17, 2.2)} ${L('Download nota (JPG)')}</button>
     <button class="btn btn-out block again" onclick="badOrder()">${ico('bag', 17, 2.2)} ${L('Pesan tiket lagi')}</button>`
@@ -5398,7 +5536,7 @@
       y += 4; c.strokeStyle = '#E1EAE3'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(70, y); c.lineTo(W - 70, y); c.stroke();
       y += 34; c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 18px ${F}`; c.fillText(L('Biaya admin'), 70, y);
       c.textAlign = 'right'; c.fillStyle = '#181C19'; c.font = `600 18px ${F}`; c.fillText(rp(o.fee || 0), W - 70, y);
-      y += 34; const mObj = METHODS.find(m => m[0] === o.method), mLabel = o.method === 'qris' ? 'QRIS' : (mObj ? mName(mObj) : (o.method || '-'));
+      y += 34; const mLabel = payLabel(o);
       c.textAlign = 'left'; c.fillStyle = '#7B837E'; c.font = `500 18px ${F}`; c.fillText(L('Metode pembayaran'), 70, y);
       c.textAlign = 'right'; c.fillStyle = '#181C19'; c.font = `600 18px ${F}`; c.fillText(mLabel, W - 70, y);
       y += 18; c.strokeStyle = '#E1EAE3'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(70, y); c.lineTo(W - 70, y); c.stroke();

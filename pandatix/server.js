@@ -11,6 +11,25 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const PUB = path.join(__dirname, 'public');
 const ADMIN_FEE = 5000, QTY_MAX = 50, PENDING_TTL = 2 * 3600e3;
 
+/* ---------- gateway pembayaran: Midtrans Snap ---------- */
+const MT_SERVER_KEY = String(process.env.MIDTRANS_SERVER_KEY || '').trim();
+const MT_CLIENT_KEY = String(process.env.MIDTRANS_CLIENT_KEY || '').trim();
+const MT_MODE = String(process.env.MIDTRANS_MODE || 'sandbox').trim().toLowerCase() === 'production' ? 'production' : 'sandbox';
+const MT_HOST = MT_MODE === 'production' ? 'app.midtrans.com' : 'app.sandbox.midtrans.com';
+const GW_ON = !!MT_SERVER_KEY;
+const GW_TTL = 2 * 3600;
+const GW_USER = { id: 'midtrans', name: 'Midtrans' };
+const GW_CH = {
+  all: null,
+  qris: ['qris'],
+  ewallet: ['gopay', 'shopeepay', 'dana', 'oci', 'link_aja'],
+  bank: ['bank_transfer'],
+  card: ['credit_card'],
+  cstore: ['cstore'],
+};
+const GW_PAID = ['settlement', 'capture'];
+const GW_DEAD = ['cancel', 'failure', 'expire', 'refund', 'partial_refund', 'refund_verified', 'authorization_required'];
+
 /* ---------- katalog ---------- */
 const WAHANA = [
   { id: 'ombak-raksasa', nama: 'Roller Coaster Samudra', kategori: 'Ekstrem', harga: 85000, durasi: '3 mnt', tinggi: '120 cm', favorit: true, desc: 'Roller coaster tercepat di Lembah Pandawa, menukik tajam menghadap laut lepas.' },
@@ -161,14 +180,16 @@ function pubOrder(o, withTickets = true) {
     id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
     status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
   };
+  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null };
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
+  if (withTickets && o.pay) { r.pay = r.pay || {}; r.pay.token = o.pay.token || null; r.pay.link = o.pay.link || null }
   return r;
 }
 function createOrder(body, host) {
   const nama = String(body.nama || '').trim().slice(0, 60);
   if (nama.length < 2) throw err(400, 'Nama lengkap wajib diisi.');
-  const method = ['tunai', 'qris'].includes(body.method) ? body.method : null;
-  if (!method) throw err(400, 'Pilih metode pembayaran.');
+  const channel = String(body.channel || '').trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(GW_CH, channel)) throw err(400, 'Pilih metode pembayaran.');
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20) throw err(400, 'Keranjang kosong.');
   const items = [];
   for (const it of body.items) {
@@ -181,15 +202,13 @@ function createOrder(body, host) {
     else items.push({ type: it.type === 'paket' ? 'paket' : 'wahana', refId: ref.id, name: ref.nama, price: ref.harga, qty });
   }
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const n = String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
-  const d = wib();
+  let c; do { const n = String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); c = `PTX-${n.slice(0, 4)}-${n.slice(4)}` } while (db.orders.some(o => o.code === c));
   const o = {
-    id: rnd(9), key: rnd(18), code: `PTX-${n.slice(0, 4)}-${n.slice(4)}`, nama, host: String(host || '').slice(0, 120),
-    method, items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
-    status: 'pending', createdAt: Date.now()
+    id: rnd(9), key: rnd(18), code: c, nama, host: String(host || '').slice(0, 120),
+    method: channel, items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
+    status: 'pending', createdAt: Date.now(), pay: { channel }
   };
   db.orders.push(o); save();
-  emit(c => c.kind === 'staff', 'order', { id: o.id });
   return o;
 }
 function normCode(s) {
@@ -218,6 +237,72 @@ async function confirmOrder(o, user) {
   emit(c => c.kind === 'staff', 'order', { id: o.id });
   emit(c => c.kind === 'order' && c.orderId === o.id, 'order', pubOrder(o));
   return o;
+}
+/* ---------- gateway: charge + notifikasi ---------- */
+const isoWib = ms => new Date(+ms + 7 * 3600e3).toISOString().slice(0, 19) + '+07:00';
+async function gwCharge(o, origin) {
+  o.pay = o.pay || { channel: o.method };
+  if (o.pay.token) return o.pay;
+  if (!GW_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
+  const ch = Object.prototype.hasOwnProperty.call(GW_CH, o.pay.channel) ? o.pay.channel : 'all';
+  const body = {
+    transaction_details: {
+      order_id: o.code, gross_amount: Math.round(o.total),
+      expiry_timestamp: isoWib(Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000))
+    },
+    item_details: o.items.map(i => ({ id: i.refId, name: String(i.name).slice(0, 50), price: i.price, quantity: i.qty }))
+      .concat([{ id: 'biaya-admin', name: 'Biaya admin', price: o.fee, quantity: 1 }]),
+    customer_details: { first_name: (o.nama || 'Pelanggan').slice(0, 50) },
+    callbacks: {
+      finish: origin + '/#/tiket?id=' + o.id + '&key=' + o.key,
+      pending: origin + '/#/tunggu?id=' + o.id + '&key=' + o.key,
+      error: origin + '/#/tunggu?id=' + o.id + '&key=' + o.key
+    }
+  };
+  if (GW_CH[ch]) body.enabled_payments = GW_CH[ch];
+  const r = await fetch(`https://${MT_HOST}/snap/v1/transactions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Basic ' + Buffer.from(MT_SERVER_KEY + ':').toString('base64') },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.token) {
+    console.error('Midtrans charge gagal:', r.status, String(JSON.stringify(j)).slice(0, 300));
+    throw err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.');
+  }
+  o.pay.token = j.token; o.pay.link = j.redirect_url || null; o.pay.txId = j.transaction_id || null; o.pay.at = Date.now();
+  save();
+  return o.pay;
+}
+function gwSign(b) {
+  return crypto.createHash('sha1').update(MT_SERVER_KEY + (b.order_id || '') + (b.status_code || '') + (b.gross_amount || '') + (b.transaction_time || '')).digest('hex');
+}
+async function gwNotify(req, res) {
+  if (!GW_ON) throw err(503, 'Pembayaran online belum diaktifkan.');
+  const b = await readForm(req);
+  const st = String(b.transaction_status || b.status || '').toLowerCase();
+  const sig = String(b.signature_key || '');
+  const exp = gwSign(b);
+  if (sig.length !== exp.length || !same(sig, exp)) { console.warn('Notifikasi Midtrans ditolak: signature tidak cocok', b.order_id); throw err(403, 'Signature tidak valid'); }
+  const o = findOrderByCode(b.order_id);
+  if (!o) return send(res, 200, { ok: false, reason: 'order_not_found' });
+  o.pay = o.pay || { channel: o.method };
+  const amt = Math.round(+b.gross_amount || 0);
+  Object.assign(o.pay, {
+    channel: o.pay.channel || o.method, status: st || o.pay.status, type: b.payment_type || o.pay.type || null,
+    va: b.va_number || b.masked_card || o.pay.va || null, fraud: b.fraud_status || null,
+    statusCode: b.status_code || null, at: Date.now()
+  });
+  if (amt !== Math.round(o.total)) o.pay.flag = 'amount';
+  else if (GW_PAID.includes(st) && b.fraud_status !== 'deny') {
+    if (o.status === 'expired') o.status = 'pending';
+    if (o.status === 'pending') { try { await confirmOrder(o, GW_USER) } catch (e) { if (e.status !== 409) throw e } }
+  } else if (st === 'expire') { if (o.status === 'pending') o.status = 'expired' }
+  else if (GW_DEAD.includes(st)) { if (o.status === 'pending') o.status = 'failed' }
+  save();
+  emit(c => c.kind === 'staff', 'order', { id: o.id });
+  emit(c => c.kind === 'order' && c.orderId === o.id, 'order', pubOrder(o));
+  return send(res, 200, { ok: true, order_id: o.code, status: o.status });
 }
 function redeem(p, rawCode, ip) {
   const c = String(rawCode || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -293,6 +378,12 @@ function err(status, msg) { const e = new Error(msg); e.status = status; return 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm', '.webmanifest': 'application/manifest+json' };
 const send = (res, status, obj, headers = {}) => { const b = JSON.stringify(obj); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers }); res.end(b); };
 const readBody = req => new Promise((ok, no) => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e5) { req.destroy(); no(err(413, 'Terlalu besar')); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { no(err(400, 'JSON tidak valid')); } }); });
+const readForm = req => new Promise((ok, no) => { let raw = ''; req.on('data', d => { raw += d; if (raw.length > 1e5) { req.destroy(); no(err(413, 'Terlalu besar')); } }); req.on('end', () => { try { ok(raw ? JSON.parse(raw) : {}); } catch (e) { const b = {}; for (const [k, v] of new URLSearchParams(raw)) b[k] = v; ok(b) } }); });
+const originOf = req => {
+  const h = String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^\w.:-]/g, '') || 'localhost:' + PORT;
+  const pr = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || (/^(localhost|127\.|\[::1\])/.test(h) ? 'http' : 'https');
+  return pr + '://' + h;
+};
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(a => a[0]).map(a => [a[0], decodeURIComponent(a[1] || '')]));
 const uCookie = un => 'ptx_u_' + String(un || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
 const rCookie = role => 'ptx_r_' + String(role === '__admin__' ? 'admin' : (role || '')).trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
@@ -337,17 +428,34 @@ const pubPetugas = p => {
 async function api(req, res, u) {
   const m = req.method, p = u.pathname;
   const ip = req.socket.remoteAddress;
-  if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey() });
+  if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: { gateway: GW_ON, mode: MT_MODE, clientKey: GW_ON ? MT_CLIENT_KEY : '', channels: Object.keys(GW_CH) } });
   if (m === 'GET' && p === '/api/popularity') { const r = u.searchParams.get('range'); return send(res, 200, popularity(['hari', '7d', 'semua'].includes(r) ? r : '7d')); }
+
+  /* notifikasi gateway (body urlencoded, tanpa session) */
+  if (m === 'POST' && p === '/api/payments/midtrans/webhook') { limit('gw' + ip, 300, 60e3); return gwNotify(req, res) }
 
   /* pelanggan */
   if (m === 'POST' && p === '/api/orders') {
     limit('ord' + ip, 30, 60e3);
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^\w.:-]/g, '');
     const o = createOrder(await readBody(req), host);
+    try { await gwCharge(o, originOf(req)) }
+    catch (e) { const i = db.orders.indexOf(o); if (i >= 0) db.orders.splice(i, 1); save(); throw e }
+    emit(c => c.kind === 'staff', 'order', { id: o.id });
     return send(res, 201, { ...pubOrder(o), key: o.key });
   }
-  let mm = p.match(/^\/api\/orders\/([\w-]+)(\/stream)?$/);
+  let mm = p.match(/^\/api\/orders\/([\w-]+)\/pay$/);
+  if (mm) {
+    if (m !== 'POST') throw err(404, 'Tidak ditemukan');
+    limit('pay' + mm[1], 20, 60e3);
+    const o = db.orders.find(x => x.id === mm[1]);
+    if (!o || !same(o.key, u.searchParams.get('key') || '')) throw err(404, 'Pesanan tidak ditemukan.');
+    if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dibayar.');
+    if (o.status !== 'pending') throw err(410, 'Pesanan sudah tidak aktif. Buat pesanan baru ya.');
+    await gwCharge(o, originOf(req));
+    return send(res, 200, { ...pubOrder(o), key: o.key });
+  }
+  mm = p.match(/^\/api\/orders\/([\w-]+)(\/stream)?$/);
   if (mm) {
     expireOrders();
     const o = db.orders.find(x => x.id === mm[1]);
@@ -446,16 +554,19 @@ async function api(req, res, u) {
 
   /* kasir */
   if (p === '/api/kasir/lookup' && m === 'GET') {
-    need(req, 'kasir'); expireOrders(); const o = findOrderByCode(u.searchParams.get('code'));
+    need(req, 'kasir'); expireOrders();
+    const raw = String(u.searchParams.get('code') || '').trim(), q = normCode(raw);
+    let o = db.orders.find(x => x.code === q);
+    if (!o) { const t = db.tickets.find(x => x.code === q || x.code === raw.toUpperCase()); if (t) o = db.orders.find(x => x.id === t.orderId) }
     if (!o) throw err(404, 'Kode pesanan tidak ditemukan.'); return send(res, 200, pubOrder(o, false));
   }
   if (p === '/api/kasir/confirm' && m === 'POST') {
-    const usr = need(req, 'kasir'); const o = findOrderByCode((await readBody(req)).code);
+    const usr = need(req, 'admin'); const o = findOrderByCode((await readBody(req)).code);
     if (!o) throw err(404, 'Kode pesanan tidak ditemukan.'); await confirmOrder(o, usr); return send(res, 200, pubOrder(o));
   }
   if (p === '/api/kasir/history' && m === 'GET') {
     const usr = need(req, 'kasir'); expireOrders();
-    const l = db.orders.filter(o => o.status === 'confirmed' && (usr.role === 'admin' || o.confirmedBy === usr.id)).sort((a, b) => b.confirmedAt - a.confirmedAt).slice(0, 40);
+    const l = db.orders.filter(o => o.status === 'confirmed' && (usr.role === 'admin' || o.confirmedBy === usr.id || o.confirmedBy === 'midtrans')).sort((a, b) => b.confirmedAt - a.confirmedAt).slice(0, 40);
     return send(res, 200, { orders: l.map(o => pubOrder(o, false)), pending: db.orders.filter(o => o.status === 'pending').length });
   }
 
@@ -586,7 +697,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x'); let p = decodeURIComponent(u.pathname);
     if (p.startsWith('/api/')) {
-      if (req.method !== 'GET' && !String(req.headers['content-type'] || '').includes('json') && req.method !== 'DELETE') throw err(415, 'Content-Type harus JSON');
+      if (req.method !== 'GET' && !String(req.headers['content-type'] || '').includes('json') && req.method !== 'DELETE' && p !== '/api/payments/midtrans/webhook') throw err(415, 'Content-Type harus JSON');
       return await api(req, res, u);
     }
     let file = PAGES[p.replace(/\/$/, '') || '/'];
