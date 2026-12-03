@@ -19,11 +19,13 @@ const MT_HOST = MT_MODE === 'production' ? 'app.midtrans.com' : 'app.sandbox.mid
 const GW_ON = !!MT_SERVER_KEY;
 const GW_TTL = 2 * 3600;
 const GW_USER = { id: 'midtrans', name: 'Midtrans' };
+/* nilai harus persis seperti daftar enabled_payments Snap: other_qris, gopay/shopeepay/dana/ovo, lalu nama VA per bank */
 const GW_CH = {
-  qris: ['qris'],
-  ewallet: ['gopay', 'shopeepay', 'dana', 'oci', 'link_aja'],
-  bank: ['bank_transfer'],
+  qris: ['other_qris'],
+  ewallet: ['gopay', 'shopeepay', 'dana', 'ovo'],
+  bank: ['bca_va', 'bni_va', 'bri_va', 'cimb_va', 'permata_va', 'other_va', 'echannel'],
 };
+const GW_BASIC = () => 'Basic ' + Buffer.from(MT_SERVER_KEY + ':').toString('base64');
 const GW_PAID = ['settlement', 'capture'];
 const GW_DEAD = ['cancel', 'failure', 'expire', 'refund', 'partial_refund', 'refund_verified', 'authorization_required'];
 
@@ -259,7 +261,11 @@ async function gwCharge(o, origin) {
   if (GW_CH[ch]) body.enabled_payments = GW_CH[ch];
   const r = await fetch(`https://${MT_HOST}/snap/v1/transactions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Basic ' + Buffer.from(MT_SERVER_KEY + ':').toString('base64') },
+    headers: {
+      'Content-Type': 'application/json', Accept: 'application/json', Authorization: GW_BASIC(),
+      /* supaya tidak bergantung pada kolom Notification URL di dashboard Midtrans */
+      'X-Append-Notification': origin + '/api/payments/midtrans/webhook'
+    },
     body: JSON.stringify(body)
   });
   const j = await r.json().catch(() => ({}));
@@ -271,23 +277,29 @@ async function gwCharge(o, origin) {
   save();
   return o.pay;
 }
+/* Midtrans: SHA512(order_id+status_code+gross_amount+ServerKey); akun lama masih SHA1 string yang sama */
 function gwSign(b) {
-  return crypto.createHash('sha1').update(MT_SERVER_KEY + (b.order_id || '') + (b.status_code || '') + (b.gross_amount || '') + (b.transaction_time || '')).digest('hex');
+  const base = String(b.order_id || '') + String(b.status_code || '') + String(b.gross_amount || '') + MT_SERVER_KEY;
+  return [crypto.createHash('sha512').update(base).digest('hex'), crypto.createHash('sha1').update(base).digest('hex')];
 }
 async function gwNotify(req, res) {
   if (!GW_ON) throw err(503, 'Pembayaran online belum diaktifkan.');
   const b = await readForm(req);
-  const st = String(b.transaction_status || b.status || '').toLowerCase();
   const sig = String(b.signature_key || '');
   const exp = gwSign(b);
-  if (sig.length !== exp.length || !same(sig, exp)) { console.warn('Notifikasi Midtrans ditolak: signature tidak cocok', b.order_id); throw err(403, 'Signature tidak valid'); }
+  if (!exp.some(x => sig.length === x.length && same(sig, x))) { console.warn('Notifikasi Midtrans ditolak: signature tidak cocok', b.order_id); throw err(403, 'Signature tidak valid'); }
   const o = findOrderByCode(b.order_id);
   if (!o) return send(res, 200, { ok: false, reason: 'order_not_found' });
+  await applyGw(o, b);
+  return send(res, 200, { ok: true, order_id: o.code, status: o.status });
+}
+async function applyGw(o, b) {
+  const st = String(b.transaction_status || b.status || '').toLowerCase();
   o.pay = o.pay || { channel: o.method };
   const amt = Math.round(+b.gross_amount || 0);
   Object.assign(o.pay, {
     channel: o.pay.channel || o.method, status: st || o.pay.status, type: b.payment_type || o.pay.type || null,
-    va: b.va_number || b.masked_card || o.pay.va || null, fraud: b.fraud_status || null,
+    va: b.va_number || b.permata_va_number || b.masked_card || o.pay.va || null, fraud: b.fraud_status || null,
     statusCode: b.status_code || null, at: Date.now()
   });
   if (amt !== Math.round(o.total)) o.pay.flag = 'amount';
@@ -299,7 +311,21 @@ async function gwNotify(req, res) {
   save();
   emit(c => c.kind === 'staff', 'order', { id: o.id });
   emit(c => c.kind === 'order' && c.orderId === o.id, 'order', pubOrder(o));
-  return send(res, 200, { ok: true, order_id: o.code, status: o.status });
+}
+/*penjaga: kalau notifikasi webhook terlambat/hilang, status ditanya langsung ke Midtrans saat halaman tunggu polling*/
+async function gwSync(o) {
+  if (!GW_ON || !o || o.status !== 'pending' || !o.code) return;
+  if (Date.now() - ((o.pay && o.pay.syncAt) || 0) < 20000) return;
+  o.pay = o.pay || { channel: o.method }; o.pay.syncAt = Date.now();
+  let j;
+  try {
+    const r = await fetch(`https://${MT_HOST}/v2/${encodeURIComponent(o.code)}/status`, { headers: { Accept: 'application/json', Authorization: GW_BASIC() } });
+    if (!r.ok) return;
+    j = await r.json();
+  } catch (e) { return }
+  if (!j || !j.transaction_status) return;
+  console.log('Sinkron status Midtrans:', o.code, j.transaction_status);
+  await applyGw(o, j);
 }
 function redeem(p, rawCode, ip) {
   const c = String(rawCode || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -461,6 +487,7 @@ async function api(req, res, u) {
       sse(res); const c = { res, kind: 'order', orderId: o.id }; clients.add(c); req.on('close', () => clients.delete(c));
       res.write(`event: order\ndata: ${JSON.stringify(pubOrder(o))}\n\n`); return;
     }
+    await gwSync(o);
     return send(res, 200, pubOrder(o));
   }
 
