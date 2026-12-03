@@ -4612,7 +4612,7 @@
       embed: 'https://maps.google.com/maps?q=-7.6703198%2C112.6810375&z=16&hl=id&output=embed'
     };
     /* ---------- state ---------- */
-    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'all', payNama = '', tab = 'tiket', cur = null, pinSel = null;
+    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'qris', payNama = '', tab = 'tiket', cur = null, pinSel = null;
     let undoBuf = null, undoTimer = null, modalOpen = null;
     const pkQty = {}, wQty = {};
     const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
@@ -5171,15 +5171,12 @@
     }
     /* ---------- BAYAR ---------- */
     const CH = [
-      ['all', 'Semua metode', 'QRIS, e-wallet, transfer bank, kartu, minimarket', 'wallet'],
       ['qris', 'QRIS', 'Scan dari aplikasi bank atau e-wallet apa pun', 'qr'],
       ['ewallet', 'E-Wallet', 'GoPay, ShopeePay, DANA, OVO, LinkAja', 'flash'],
-      ['bank', 'Transfer Bank / VA', 'BCA, BNI, BRI, Mandiri, CIMB Niaga', 'bank'],
-      ['card', 'Kartu Kredit / Debit', 'Visa, Mastercard, JCB dengan 3D Secure', 'card'],
-      ['cstore', 'Minimarket & Tunai', 'Bayar di kasir Alfamart, Indomaret, Pegadaian', 'store']
+      ['bank', 'Transfer Bank / VA', 'BCA, BNI, BRI, Mandiri, CIMB Niaga', 'bank']
     ];
-    const CH_LEGACY = { tunai: 'Tunai Loket' };
-    const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', oci: 'OVO', link_aja: 'LinkAja', bank_transfer: 'Transfer Bank', credit_card: 'Kartu Kredit/Debit', cstore: 'Minimarket', alfamart: 'Alfamart', indomaret: 'Indomaret', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA' };
+    const CH_LEGACY = { tunai: 'Tunai Loket', all: 'Semua metode', card: 'Kartu Kredit/Debit', cstore: 'Minimarket' };
+    const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', oci: 'OVO', link_aja: 'LinkAja', bank_transfer: 'Transfer Bank', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA' };
     const chOf = k => CH.find(c => c[0] === k) || CH[0];
     const chLabel = k => CH_LEGACY[k] || chOf(k)[1];
     const payLabel = o => (o && o.pay && GWTYPE[String(o.pay.type || '').toLowerCase()]) || chLabel(o && o.method);

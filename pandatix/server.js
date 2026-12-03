@@ -20,12 +20,9 @@ const GW_ON = !!MT_SERVER_KEY;
 const GW_TTL = 2 * 3600;
 const GW_USER = { id: 'midtrans', name: 'Midtrans' };
 const GW_CH = {
-  all: null,
   qris: ['qris'],
   ewallet: ['gopay', 'shopeepay', 'dana', 'oci', 'link_aja'],
   bank: ['bank_transfer'],
-  card: ['credit_card'],
-  cstore: ['cstore'],
 };
 const GW_PAID = ['settlement', 'capture'];
 const GW_DEAD = ['cancel', 'failure', 'expire', 'refund', 'partial_refund', 'refund_verified', 'authorization_required'];
@@ -244,7 +241,7 @@ async function gwCharge(o, origin) {
   o.pay = o.pay || { channel: o.method };
   if (o.pay.token) return o.pay;
   if (!GW_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
-  const ch = Object.prototype.hasOwnProperty.call(GW_CH, o.pay.channel) ? o.pay.channel : 'all';
+  const ch = Object.prototype.hasOwnProperty.call(GW_CH, o.pay.channel) ? o.pay.channel : 'qris';
   const body = {
     transaction_details: {
       order_id: o.code, gross_amount: Math.round(o.total),
