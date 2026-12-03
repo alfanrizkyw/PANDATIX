@@ -5631,7 +5631,7 @@
       qrCanvas(c, o.code, qx, y, qrSz);
       y += qrSz + 24; c.textAlign = 'center'; c.fillStyle = '#181C19'; c.font = `700 17px ${F}`; c.fillText(L('Kode Pesanan: ') + o.code, W / 2, y);
       y += 24; c.fillStyle = '#7B837E'; c.font = `500 14.5px ${F}`; c.fillText(L('Simpan nota digital ini sebagai bukti transaksi resmi.'), W / 2, y);
-      return new Prisev.toBlob(r, 'image/jpeg', .93));
+      return new Promise(r => cv.toBlob(r, 'image/jpeg', .93));
     }
     async function dlNota(btn) {
       btn.disabled = true; const h = btn.innerHTML;
