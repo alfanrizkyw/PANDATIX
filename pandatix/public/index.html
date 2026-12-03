@@ -2316,6 +2316,7 @@
       padding: 12px;
       border-radius: 20px;
       text-align: left;
+      cursor: pointer;
       box-shadow: 0 10px 26px -16px rgba(18, 72, 46, .24);
       transition: transform .18s, border-color .18s, box-shadow .18s;
       animation: fadeUp .4s both;
@@ -2329,22 +2330,26 @@
       box-shadow: 0 14px 28px -18px rgba(18, 72, 46, .4)
     }
 
+    .wc:focus-visible {
+      outline: 2px solid var(--p);
+      outline-offset: 2px
+    }
+
     .wc .im {
-      width: 92px;
-      height: 92px;
+      width: 103px;
+      height: 103px;
       border-radius: 14px;
       flex-shrink: 0;
       background-color: var(--p-cont);
       background-size: cover;
       background-position: center;
-      position: relative;
-      cursor: pointer
+      position: relative
     }
 
     .wc .wbody {
       flex: 1;
       min-width: 0;
-      min-height: 92px;
+      min-height: 103px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -2356,15 +2361,7 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
-      min-width: 0;
-      cursor: pointer;
-      border-radius: 8px
-    }
-
-    .wc .wgo:focus-visible,
-    .wc .im:focus-visible {
-      outline: 2px solid var(--p);
-      outline-offset: 2px
+      min-width: 0
     }
 
     .wc .wcat {
@@ -4687,11 +4684,9 @@
       const w = wById(id); return w ? wn(w) : L('Wahana');
     }
     function morphAdd(type, id) {
-      const was = cartQtyOf(type, id);
       addCart(type, id, 1);
       if (type === 'wahana') wQty[id] = cartQtyOf('wahana', id);
       morphSet(type, id, cartQtyOf(type, id));
-      if (!was) toast(esc(morphName(type, id)) + ' · ' + L('Masuk keranjang'));
     }
     function morphPlus(type, id) {
       addCart(type, id, 1);
@@ -4876,10 +4871,13 @@
         app.innerHTML = `<div class="page ${h.startsWith('/w/') ? '' : 'narrow'}"><div class="card box" style="display:grid;gap:14px"><div class="skel" style="height:26px;width:55%"></div><div class="skel" style="height:180px"></div><div class="skel" style="height:16px;width:82%"></div><div class="skel" style="height:46px;border-radius:999px"></div></div></div>`;
       }
     }
+    const scrollByRoute = new Map();
+    let lastRoute = null;
     async function route() {
       const hRaw = location.hash.slice(1) || '/';
       const h = hRaw.split('?')[0];
       const q = hRaw.includes('?') ? new URLSearchParams(hRaw.split('?')[1]) : null;
+      if (lastRoute && lastRoute !== h) scrollByRoute.set(lastRoute, window.scrollY);
       document.body.classList.toggle('is-home', h === '/');
       document.body.classList.toggle('not-home', h !== '/');
       if (!CAT) {
@@ -4891,15 +4889,18 @@
         if (window.__favTimer) { clearInterval(window.__favTimer); window.__favTimer = null; }
         if (window.__pkTimers) { window.__pkTimers.forEach(clearInterval); window.__pkTimers = []; }
       }
-      window.scrollTo({ top: 0, behavior: 'instant' });
       updateCartBadge();
-      let m;
-      if (h === '/') return pgHome();
-      if (m = h.match(/^\/w\/([\w-]+)$/)) return pgDetail(m[1]);
-      if (h === '/bayar') return pgBayar();
-      if (h === '/tunggu') return pgTunggu(q);
-      if (h === '/tiket') return pgTiket(q);
-      go('/');
+      let m, out;
+      if (h === '/') out = pgHome();
+      else if (m = h.match(/^\/w\/([\w-]+)$/)) out = pgDetail(m[1]);
+      else if (h === '/bayar') out = pgBayar();
+      else if (h === '/tunggu') out = pgTunggu(q);
+      else if (h === '/tiket') out = pgTiket(q);
+      else return go('/');
+      lastRoute = h;
+      const savedY = scrollByRoute.get(h) || 0;
+      window.scrollTo({ top: savedY, behavior: 'instant' });
+      return out;
     }
     addEventListener('hashchange', route);
     window.addEventListener('scroll', () => {
@@ -4945,14 +4946,12 @@
       <div class="pk-actions">${morphHTML('paket', p.id)}<button type="button" class="m-go" onclick="morphGoPay('paket','${p.id}')" aria-label="${L('Pilih paket ini dan lanjut ke pembayaran')}">${ico('check', 17, 2.8)}</button></div>
     </div></article>`;
     }
-    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="im" style="${img(w.id)}" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"></div><div class="wbody"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><span class="wcat">${esc(ct(w.kategori))}</span><h3>${esc(wn(w))}</h3></div><div class="ft"><b class="wprice">${rp(w.harga)}</b><div class="wacts">${morphHTML('wahana', w.id, true)}</div></div></div></article>`;
+    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="if(!event.target.closest('.wacts'))go('/w/${w.id}')" onkeydown="if(!event.target.closest('.wacts')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"></div><div class="wbody"><div class="wgo"><span class="wcat">${esc(ct(w.kategori))}</span><h3>${esc(wn(w))}</h3></div><div class="ft"><b class="wprice">${rp(w.harga)}</b><div class="wacts">${morphHTML('wahana', w.id, true)}</div></div></div></article>`;
     const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
     function heroCurveSVG() {
       return `<svg viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 90 L0 90 Z" fill="#F3F6F3"/></svg>`;
     }
     function pgHome() {
-      wAll = false;
-      wLimit = 4;
       window.__curFavIndex = 0;
       app.innerHTML = `
   <section class="hero"><div class="hero-art" aria-hidden="true"><img id="heroImg" src="/img/hero.jpg?v=2" alt="Lembah Pandawa" fetchpriority="high" decoding="async" onload="this.classList.add('is-ready')" /></div>
@@ -5164,7 +5163,6 @@
     function addWahana(id) {
       const w = wById(id); if (!w) return;
       addCart('wahana', id, wQty[id] || 1);
-      toast(esc(wn(w)) + ' · ' + L('Masuk keranjang'));
     }
     let wLimit = 4;
     let wAll = false;
@@ -5175,13 +5173,9 @@
       $('#wg').innerHTML = visible.map(cardHTML).join('');
       const moreWrap = $('#wMoreWrap');
       if (moreWrap) {
-        if (l.length > 4) {
-          moreWrap.innerHTML = wAll
-            ? `<button type="button" class="btn btn-out w-more-btn" onclick="toggleMoreWahana()">${ico('minus', 15, 2.4)} ${L('Muat lebih sedikit')}</button>`
-            : `<button type="button" class="btn btn-out w-more-btn" onclick="toggleMoreWahana()">${ico('plus', 15, 2.4)} ${L('Muat lebih banyak')}</button>`;
-        } else {
-          moreWrap.innerHTML = '';
-        }
+        moreWrap.innerHTML = !wAll && l.length > 4
+          ? `<button type="button" class="btn btn-out w-more-btn" onclick="toggleMoreWahana()">${ico('plus', 15, 2.4)} ${L('Muat lebih banyak')}</button>`
+          : '';
       }
     }
     function toggleMoreWahana() {
@@ -5253,7 +5247,6 @@
     function addPaketInPay(id) {
       const p = CAT.paket.find(x => x.id === id); if (!p) return;
       addCart('paket', id, pkQty[id] || 1);
-      toast(esc(pn(p)) + ' · ' + L('Masuk keranjang'));
       if ($('#ols')) drawPay();
     }
     function addWahanaInPay(id) {
