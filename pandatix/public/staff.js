@@ -10,22 +10,22 @@ const Shell={
     if(!(this.me.role==='admin'||roles.includes(this.me.role)))return this.denied();
     this.render();
   },
-  login(msg){
-    const pre=this.cfg.asUser||'';
-    document.body.innerHTML=`<div class="login"><form class="card" id="lf"><div><div class="logo">PANDATIX</div><p style="margin-top:6px">Masuk sebagai ${this.cfg.roleLabel}</p></div>
-    <div class="field"><label for="u">Username</label><input class="inp" id="u" autocomplete="username" autocapitalize="none" value="${esc(pre)}" required></div>
-    <div class="field"><label for="p">Kata sandi</label><input class="inp" id="p" type="password" autocomplete="current-password" required></div>
-    <span class="errtxt" id="le" ${msg?'':'hidden'}>${esc(msg||'')}</span><button class="btn block" id="lb">Masuk</button></form></div>`;
-    $('#lf').onsubmit=async e=>{e.preventDefault();const b=$('#lb');b.disabled=true;
-      try{const u=await api('/api/login',{method:'POST',body:{username:$('#u').value,password:$('#p').value}});if(this.cfg.onLogin)this.cfg.onLogin(u);else location.reload()}
-      catch(x){$('#le').textContent=x.message;$('#le').hidden=false;b.disabled=false;$('.login .card').style.animation='shake .4s'}};
-    (pre?$('#p'):$('#u')).focus();
+  login(){
+    const p=new URLSearchParams();
+    p.set('role',this.cfg.asRole||'admin');
+    if(this.cfg.asUser)p.set('u',this.cfg.asUser);
+    const next=location.pathname+location.search;
+    if(next&&next!=='/login'&&next!=='/staff')p.set('next',next);
+    location.replace('/login?'+p.toString());
   },
-  denied(){document.body.innerHTML=`<div class="login"><div class="card"><div class="logo">PANDATIX</div><h3>Akses ditolak</h3><p>Akun <b>${esc(this.me.username)}</b> tidak punya akses ke halaman ${this.cfg.roleLabel}.</p><button class="btn block" onclick="Shell.logout()">Keluar</button></div></div>`},
+  denied(){
+    const r=encodeURIComponent(this.cfg.asRole||'admin');
+    document.body.innerHTML=`<div class="login"><div class="card"><div class="logo">PANDATIX</div><h3>Akses ditolak</h3><p>Akun <b>${esc(this.me.username)}</b> tidak punya akses ke halaman ${this.cfg.roleLabel}.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn block" onclick="Shell.logout()">Keluar &amp; Ganti Akun</button><a class="btn btn-out block" href="/login?role=${r}">Ke Halaman Login</a></div></div></div>`;
+  },
   async logout(){
     const q=this.cfg.asUser?'?u='+encodeURIComponent(this.cfg.asUser):'?r='+encodeURIComponent(this.cfg.asRole||'admin');
     try{await api('/api/logout'+q,{method:'POST',body:{}})}catch(e){}
-    if(this.cfg.onLogout)this.cfg.onLogout();else location.reload();
+    if(this.cfg.onLogout)this.cfg.onLogout();else location.href='/login?role='+encodeURIComponent(this.cfg.asRole||'admin');
   },
   render(){
     const {roleLabel,sub,idPrefix}=this.cfg,u=this.me,ini=u.name.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();

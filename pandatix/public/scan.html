@@ -330,7 +330,7 @@
         else location.reload();
       },
       onLogout() {
-        location.href = '/scan';
+        location.href = '/login?role=petugas';
       },
       onReady(main, user) {
         if (user.role === 'petugas' && !PAGE_USER) {

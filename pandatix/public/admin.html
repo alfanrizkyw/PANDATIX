@@ -59,7 +59,7 @@
 <script>
 let D=null,tab='petugas',POP=null,popRange='7d',popBusy=false;
 Shell.boot({roles:[],roleLabel:'Admin',idPrefix:'ADMIN',onReady(main){
-  main.innerHTML=`<div class="ttl"><div><h1>Panel Admin</h1><p>Kelola akun petugas wahana, penugasan wahana, dan staf kasir/keuangan. Pantau wahana yang paling sering dikunjungi.</p></div></div>
+  main.innerHTML=`<div class="ttl"><div><h1>Panel Admin</h1><p>Kelola akun petugas wahana, penugasan wahana, staf kasir/keuangan. Pantau wahana yang paling sering dikunjungi.</p></div></div>
   <div class="kpis" id="kp"></div><div class="tabs3" id="tb"></div><div id="body"></div>
   <div class="mq" id="mReassign"><div class="in" style="text-align:left"><h3 style="margin-bottom:6px">Ganti Wahana Petugas</h3><p id="mrName" style="color:var(--ink-2);font-size:13px;margin-bottom:14px"></p><div class="field" style="margin-bottom:16px"><label>Pilih Wahana</label><select class="inp sel" id="mrWahana"></select></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-w" onclick="$('#mReassign').classList.remove('show')">Batal</button><button class="btn" id="mrSave">Simpan</button></div></div></div>`;
   load();const d=debounce(load,200);Shell.stream({scan:d,order:d,_reconnect:d});
@@ -68,7 +68,7 @@ async function load(){try{D=await api('/api/admin/overview');if(tab==='popularit
 function draw(){
   const act=D.petugas.filter(p=>p.active).length;
   const covered=new Set(D.petugas.filter(p=>p.active).map(p=>p.wahanaId)).size;
-  const K=[['Tiket masuk hari ini',D.stats.scansToday,'scan valid'],['Scan ditolak',D.stats.rejectedToday,'hari ini'],['Wahana terjaga',covered+' / '+D.wahana.length,act+' petugas aktif'],['Pesanan menunggu',D.stats.pending,'belum dikonfirmasi']];
+  const K=[['Tiket masuk hari ini',D.stats.scansToday,'scan valid'],['Scan ditolak',D.stats.rejectedToday,'hari ini'],['Wahana terjaga',covered+' / '+D.wahana.length,act+' petugas aktif'],['Pesanan menunggu',D.stats.pending,'belum dibayar']];
   $('#kp').innerHTML=K.map(k=>`<div class="card kpi"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="f"><span>${k[2]}</span><span></span></div></div>`).join('');
   $('#tb').innerHTML=[['petugas','Petugas Wahana'],['popularitas','Popularitas Wahana'],['staf','Akun Kasir & Keuangan'],['log','Aktivitas Scan']].map(t=>`<button class="tb2 ${tab===t[0]?'on':''}" onclick="tab='${t[0]}';draw()">${t[1]}</button>`).join('');
   $('#body').innerHTML=tab==='petugas'?vPetugas():tab==='popularitas'?vPop():tab==='staf'?vStaf():vLog();
@@ -126,7 +126,7 @@ function vPetugas(){
   <div class="field"><label>Kata sandi</label><input class="inp" id="pp" type="text" required minlength="6" placeholder="min. 6 karakter"></div>
   <div class="field"><label>Wahana jaga</label><select class="inp sel" id="pw" required><option value="">Pilih wahana…</option>${D.wahana.map(w=>`<option value="${w.id}">${esc(w.nama)} (${w.kategori})</option>`).join('')}</select></div>
   <button class="btn">${ico('plus',18,2.4)} Tambah</button></form>
-  <p class="hint">Setiap petugas login dengan username & sandi masing-masing di <b>/scan</b>. Satu wahana dapat dijaga oleh banyak petugas.</p>
+  <p class="hint">Setiap petugas login dengan username &amp; sandi masing-masing di <b>/login</b> atau <b>/scan</b> — tanpa pilih role, tujuan diarahkan otomatis. Satu wahana dapat dijaga oleh banyak petugas.</p>
   <div class="wl">${D.wahana.map((w,i)=>{const ps=D.petugas.filter(p=>p.wahanaId===w.id).sort((a,b)=>b.active-a.active);
     return `<div class="card wr" style="animation-delay:${i*30}ms"><div class="wn"><b>${esc(w.nama)}</b><small>${w.kategori} · ${ps.length} petugas</small></div><div>${ps.length?ps.map(pRow).join('<div style="height:12px"></div>'):`<div class="nop"><span class="chip red">Belum ada petugas</span><button class="btn-w" onclick="$('#pw').value='${w.id}';scrollTo({top:0,behavior:'smooth'});$('#pn').focus()">${ico('plus',14,2.4)} Tambah petugas</button></div>`}</div></div>`}).join('')}</div>`;
 }
@@ -168,7 +168,7 @@ function vStaf(){
   return `<form class="card frm u" onsubmit="addU(event)"><div class="field"><label>Nama</label><input class="inp" id="un" required placeholder="Nama lengkap"></div><div class="field"><label>Username</label><input class="inp" id="uu" required placeholder="kasir02" autocapitalize="none"></div>
   <div class="field"><label>Kata sandi</label><input class="inp" id="up" type="text" required minlength="6" placeholder="min. 6 karakter"></div><div class="field"><label>Peran</label><select class="inp sel" id="ur"><option value="kasir">Kasir</option><option value="keuangan">Staff Keuangan</option></select></div><button class="btn">${ico('plus',18,2.4)} Tambah</button></form>
   <div class="ul">${D.users.length?D.users.map(u=>`<div class="card ur"><span class="av">${esc(u.name.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())}</span><div class="i"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></div><span class="chip ${u.role==='kasir'?'':'brown'}">${u.role==='kasir'?'Kasir':'Keuangan'}</span><span class="chip ${u.active?'':'red'}">${u.active?'Aktif':'Nonaktif'}</span>
-  <div class="acts"><button class="btn-w" onclick="pwU('${u.id}')">Ganti sandi</button><button class="btn-w" onclick="togU('${u.id}')">${u.active?'Nonaktifkan':'Aktifkan'}</button><button class="btn-w red" onclick="delU('${u.id}')">${ico('trash',14,2)}</button></div></div>`).join(''):'<div class="empty">Belum ada akun.</div>'}</div><p class="hint" style="margin-top:14px">Kasir masuk di <b>/kasir</b>, staff keuangan di <b>/keuangan</b>.</p>`;
+  <div class="acts"><button class="btn-w" onclick="pwU('${u.id}')">Ganti sandi</button><button class="btn-w" onclick="togU('${u.id}')">${u.active?'Nonaktifkan':'Aktifkan'}</button><button class="btn-w red" onclick="delU('${u.id}')">${ico('trash',14,2)}</button></div></div>`).join(''):'<div class="empty">Belum ada akun.</div>'}</div><p class="hint" style="margin-top:14px">Kasir &amp; staff keuangan masuk melalui <b>/login</b> — cukup username &amp; kata sandi, role terdeteksi otomatis.</p>`;
 }
 async function addU(e){e.preventDefault();try{await api('/api/admin/users',{method:'POST',body:{name:$('#un').value,username:$('#uu').value,password:$('#up').value,role:$('#ur').value}});toast('Akun dibuat');load()}catch(x){toast(x.message,true)}}
 async function pwU(id){const p=prompt('Kata sandi baru (min. 6 karakter):');if(!p)return;try{await api('/api/admin/users/'+id+'/password',{method:'POST',body:{password:p}});toast('Kata sandi diganti')}catch(x){toast(x.message,true)}}
