@@ -5210,10 +5210,10 @@
     const CH = [
       ['qris', 'QRIS', 'Scan dari aplikasi bank atau e-wallet mana pun', 'qr'],
       ['ewallet', 'E-Wallet', 'GoPay · ShopeePay · DANA · OVO', 'flash'],
-      ['bank', 'Transfer Bank', 'BCA · BNI · BRI · Mandiri · CIMB Niaga Virtual Account', 'bank']
+      ['bank', 'Transfer Bank', 'Virtual Account: BCA · BNI · BRI · Mandiri · CIMB · Danamon · SeaBank', 'bank']
     ];
     const CH_LEGACY = { tunai: 'Tunai Loket', all: 'Semua metode', card: 'Kartu Kredit/Debit', cstore: 'Minimarket' };
-    const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', ovo: 'OVO', oci: 'OVO', linkaja: 'LinkAja', bank_transfer: 'Transfer Bank', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA', echannel: 'Mandiri Bill' };
+    const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', ovo: 'OVO', oci: 'OVO', linkaja: 'LinkAja', bank_transfer: 'Transfer Bank', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA', danamon: 'Danamon', seabank: 'SeaBank', bsi: 'BSI', echannel: 'Mandiri Bill' };
     const chOf = k => CH.find(c => c[0] === k) || CH[0];
     const chLabel = k => CH_LEGACY[k] || chOf(k)[1];
     const payLabel = o => (o && o.pay && GWTYPE[String(o.pay.type || '').toLowerCase()]) || chLabel(o && o.method);

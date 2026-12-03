@@ -23,7 +23,7 @@ const GW_USER = { id: 'midtrans', name: 'Pembayaran Online' };
 const GW_CH = {
   qris: ['other_qris', 'qris'],
   ewallet: ['gopay', 'shopeepay', 'dana', 'ovo', 'linkaja'],
-  bank: ['bank_transfer', 'bca_va', 'bni_va', 'bri_va', 'cimb_va', 'permata_va', 'other_va', 'echannel'],
+  bank: ['bank_transfer', 'bca_va', 'bni_va', 'bri_va', 'cimb_va', 'permata_va', 'danamon_va', 'bsi_va', 'seabank_va', 'other_va', 'echannel'],
 };
 const GW_BASIC = () => 'Basic ' + Buffer.from(MT_SERVER_KEY + ':').toString('base64');
 const GW_PAID = ['settlement', 'capture'];
