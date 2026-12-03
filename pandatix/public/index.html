@@ -1244,12 +1244,17 @@
       border: 0;
       box-shadow: none;
       overflow: visible;
+      transition: transform .22s ease;
     }
 
     @media(min-width: 960px) {
       .fav .pk {
         flex: 0 0 272px;
       }
+    }
+
+    .fav .pk:hover {
+      transform: translateY(-4px);
     }
 
     .fav .pk-inner {
@@ -1272,21 +1277,24 @@
       -webkit-backface-visibility: hidden;
       border-radius: 22px;
       overflow: hidden;
+      cursor: pointer;
     }
 
     .fav .pk-front {
-      cursor: pointer;
+      transform: rotateY(0deg);
+      z-index: 2;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
       background: #142A1E;
       box-shadow: 0 18px 36px -18px rgba(0, 0, 0, .55);
-      transition: transform .22s ease, box-shadow .22s ease;
+      transition: opacity .15s ease;
     }
 
-    .fav .pk:not(.flipped):hover .pk-front {
-      transform: translateY(-4px);
-      box-shadow: 0 24px 44px -18px rgba(0, 0, 0, .62);
+    .fav .pk.flipped .pk-front {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s ease .15s;
     }
 
     .fav .pk-front::after {
@@ -1295,91 +1303,42 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(10, 24, 16, .08) 0%, rgba(10, 24, 16, .22) 45%, rgba(8, 20, 14, .9) 100%);
+      background: linear-gradient(180deg, rgba(10, 24, 16, .04) 0%, rgba(10, 24, 16, .18) 45%, rgba(8, 20, 14, .88) 100%);
     }
 
     .fav .pk-front .pk-slider-wrap {
       position: absolute;
       inset: 0;
       margin: 0;
-      border-radius: 0;
+      width: 100%;
       height: 100%;
+      border-radius: 0;
       box-shadow: none;
       z-index: 0;
     }
 
     .fav .pk-front .pk-slider {
+      width: 100%;
       height: 100%;
-    }
-
-    .fav .pk-front-top {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      right: 14px;
-      z-index: 2;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      pointer-events: none;
-    }
-
-    .fav .pk-front-disc {
-      display: inline-flex;
-      align-items: center;
-      height: 24px;
-      padding: 0 9px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, .92);
-      color: var(--p);
-      font-size: 11px;
-      font-weight: 800;
-      margin-left: auto;
     }
 
     .fav .pk-front-in {
       position: relative;
       z-index: 2;
-      padding: 18px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       color: #fff;
     }
 
-    .fav .pk-front-row {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
     .fav .pk-front-in h3 {
-      font-size: 20px;
+      font-size: 21px;
       font-weight: 800;
       line-height: 1.2;
       color: #fff;
       margin: 0;
       text-shadow: 0 2px 8px rgba(0, 0, 0, .35);
-    }
-
-    .fav .pk-flip-btn {
-      flex-shrink: 0;
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      background: #fff;
-      color: var(--ink);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
-      transition: transform .18s ease;
-    }
-
-    .fav .pk-front:hover .pk-flip-btn {
-      transform: translateX(2px);
     }
 
     .fav .pk-front-price {
@@ -1396,6 +1355,9 @@
 
     .fav .pk-back {
       transform: rotateY(180deg);
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
       display: flex;
       flex-direction: column;
       border: 1.5px solid var(--pk-line, var(--line));
@@ -1404,26 +1366,14 @@
         inset 0 1.5px 0 rgba(255, 255, 255, .96),
         inset 0 -1px 0 var(--pk-line-2, var(--line)),
         0 18px 36px -18px rgba(20, 40, 30, .5);
+      transition: opacity .15s ease;
     }
 
-    .fav .pk-flip-back {
-      flex-shrink: 0;
-      width: 30px;
-      height: 30px;
-      border-radius: 999px;
-      border: 1px solid rgba(0, 0, 0, .1);
-      background: rgba(255, 255, 255, .88);
-      color: var(--ink);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background .15s, transform .15s;
-    }
-
-    .fav .pk-flip-back:hover {
-      background: #fff;
-      transform: scale(1.06);
+    .fav .pk.flipped .pk-back {
+      opacity: 1;
+      z-index: 2;
+      pointer-events: auto;
+      transition: opacity .15s ease .15s;
     }
 
     /* Paket Bundling tier cards: Murah (soft mint), Reguler (soft sky blue), Premium (emas lembut) */
@@ -1540,9 +1490,8 @@
       border: 1px solid var(--pk-chip-line);
     }
 
-    /* harga emas agar tidak monoton hijau; tombol tetap hijau brand di semua tier */
     .fav .pk[data-pk] .pprice .big b {
-      color: #B45309;
+      color: var(--p);
     }
 
     .fav .pk[data-pk] .pprice .big span {
@@ -1978,15 +1927,6 @@
 
     .pk-slide:hover .pk-slide-img {
       transform: scale(1.035);
-    }
-
-    @media(max-width: 480px) {
-      .pk-slider {
-        height: 136px;
-      }
-      .pk-slider-wrap {
-        margin: 0 12px;
-      }
     }
 
     .pbody {
@@ -5088,38 +5028,30 @@
       return ids.slice(0, 3).map(id => img(id));
     }
     function paketHTML(p) {
-      const d = disc(p);
       const s = paketShots(p);
-      const isPopular = p.id === 'paket-reguler';
-      const popBadge = isPopular ? `<span class="pk-pop-badge">${L('Paling Populer')}</span>` : '';
-      return `<article class="pk ${isPopular ? 'popular' : ''}" data-pk="${p.id}">
+      return `<article class="pk" data-pk="${p.id}" role="button" tabindex="0" aria-label="${esc(pn(p))}" onclick="if(!event.target.closest('.pk-actions,.m-add,.m-min,.m-plus,.m-go,button,a'))this.classList.toggle('flipped')" onkeydown="if(!event.target.closest('.pk-actions,.m-add,.m-min,.m-plus,.m-go,button,a')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.classList.toggle('flipped')}">
     <div class="pk-inner">
-      <div class="pk-front" role="button" tabindex="0" aria-label="${L('Lihat detail ' + pn(p))}" onclick="this.closest('.pk').classList.add('flipped')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.closest('.pk').classList.add('flipped')}">
+      <div class="pk-front">
         <div class="pk-slider-wrap">
           <div class="pk-slider" id="pkSlider_${p.id}">
             ${s.map((shotStyle) => `<div class="pk-slide"><div class="pk-slide-img" style="${shotStyle}"></div></div>`).join('')}
           </div>
         </div>
-        <div class="pk-front-top">${popBadge}${d ? `<span class="pk-front-disc">-${d}%</span>` : ''}</div>
         <div class="pk-front-in">
-          <div class="pk-front-row">
-            <h3>${esc(pn(p))}</h3>
-            <span class="pk-flip-btn" aria-hidden="true">${ico('right', 16, 2.6)}</span>
-          </div>
-          <div class="pk-front-price"><span>${L('Mulai dari')}</span> <b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div>
+          <h3>${esc(pn(p))}</h3>
+          <div class="pk-front-price"><b>${rp(p.harga)}</b> <span>${L('/ orang')}</span></div>
         </div>
       </div>
       <div class="pk-back">
         <span class="pk-orn" aria-hidden="true"></span>
         <div class="pk-header">
-          <div class="ptitle"><h3>${esc(pn(p))}</h3><button type="button" class="pk-flip-back" aria-label="${L('Kembali ke depan')}" onclick="this.closest('.pk').classList.remove('flipped')">${ico('left', 15, 2.6)}</button></div>
+          <div class="ptitle"><h3>${esc(pn(p))}</h3></div>
         </div>
         <div class="pbody">
           ${pd(p) ? `<p class="d">${esc(pd(p))}</p>` : ''}
           <ul class="feats">${pkFeats(p).map(f => `<li><span class="st">${ico('check', 11, 2.8)}</span>${esc(f)}</li>`).join('')}</ul>
-          <button type="button" class="pk-more" onclick="pkModal('${p.id}')">${L('Baca selengkapnya')} ${ico('right', 13, 2.4)}</button>
           <div class="pk-spacer"></div>
-          <div class="pprice"><div class="cor-row"><span class="cor">${rp(p.normal)}</span><span class="disc-pill">-${d}%</span></div><div class="big"><b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div></div>
+          <div class="pprice"><div class="big"><b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div></div>
           <div class="pk-actions">${morphHTML('paket', p.id)}<button type="button" class="m-go" onclick="morphGoPay('paket','${p.id}')" aria-label="${L('Pilih paket ini dan lanjut ke pembayaran')}">${ico('check', 17, 2.8)}</button></div>
         </div>
       </div>
@@ -5674,28 +5606,6 @@
     }
     function fillParkModal() { const r = myRides(); $('#parkBody').innerHTML = `<div class="peta" style="padding:0">${parkInner({ mine: r.mine, used: r.used, sel: pinSel })}</div>`; const s = $('#parkBody .plist .sel'); if (s) s.scrollIntoView({ block: 'nearest' }) }
     function openPark(sel) { if (!CAT) return; const r = myRides(); pinSel = sel || r.mine[0] || PARK.pins[0].id; fillParkModal(); showModal('parkModal') }
-    function pkModal(id) {
-      if (!CAT) return;
-      const p = CAT.paket.find(x => x.id === id);
-      if (!p) return;
-      const d = disc(p);
-      const old = $('#pkModal'); if (old) old.remove();
-      const rides = (p.wahanaIds || []).map(rid => {
-        const w = wById(rid);
-        if (!w) return '';
-        return `<li><div><b>${esc(wn(w))}</b><small>${esc(ct(w.kategori))} · ${rp(w.harga)}</small></div><span class="inc">${ico('check', 12, 2.8)}</span></li>`;
-      }).join('');
-      $('#modals').insertAdjacentHTML('beforeend', `<div class="modal" id="pkModal"><div class="in">
-    <div class="mh"><div><h3>${esc(pn(p))}</h3><p>${L('Penjelasan lengkap paket bundling ini')}</p></div><button class="xbtn" onclick="closeModal('pkModal')" aria-label="${L('Tutup')}">${ico('x', 18, 2.4)}</button></div>
-    <p class="pkmi-d">${esc(pd(p))}</p>
-    <p class="pkmi-h">${L('Wahana yang termasuk')}</p>
-    <ul class="pkmi-rides">${rides}</ul>
-    <div class="pkmi-price"><span>${L('Harga satuan wahana')}: <s>${rp(p.normal)}</s></span><span class="pkmi-save">${L('Hemat')} ${rp(p.normal - p.harga)} (−${d}%)</span></div>
-    <div class="pkmi-big">${rp(p.harga)}<small>${L('/ orang · sudah termasuk tiket masuk semua wahana di atas')}</small></div>
-    <button class="btn block" onclick="closeModal('pkModal');morphGoPay('paket','${p.id}')">${L('Pilih Paket Ini')} ${ico('right', 15, 2.6)}</button>
-  </div></div>`);
-      showModal('pkModal');
-    }
     function pickPin(id) { pinSel = id; if ($('#parkModal').classList.contains('show')) fillParkModal(); if (tab === 'peta' && $('#tbody')) drawTab(false) }
     function drawTab(anim) {
       const o = cur, b = $('#tbody'); if (!b) return;
