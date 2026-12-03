@@ -18,12 +18,12 @@ const MT_MODE = String(process.env.MIDTRANS_MODE || 'sandbox').trim().toLowerCas
 const MT_HOST = MT_MODE === 'production' ? 'app.midtrans.com' : 'app.sandbox.midtrans.com';
 const GW_ON = !!MT_SERVER_KEY;
 const GW_TTL = 2 * 3600;
-const GW_USER = { id: 'midtrans', name: 'Midtrans' };
-/* nilai harus persis seperti daftar enabled_payments Snap: other_qris, gopay/shopeepay/dana/ovo, lalu nama VA per bank */
+const GW_USER = { id: 'midtrans', name: 'Pembayaran Online' };
+/* nama kanal Snap; tiap keluarga dikirim dengan semua varian namanya supaya tidak ada yang hilang */
 const GW_CH = {
-  qris: ['other_qris'],
-  ewallet: ['gopay', 'shopeepay', 'dana', 'ovo'],
-  bank: ['bca_va', 'bni_va', 'bri_va', 'cimb_va', 'permata_va', 'other_va', 'echannel'],
+  qris: ['other_qris', 'qris'],
+  ewallet: ['gopay', 'shopeepay', 'dana', 'ovo', 'linkaja'],
+  bank: ['bank_transfer', 'bca_va', 'bni_va', 'bri_va', 'cimb_va', 'permata_va', 'other_va', 'echannel'],
 };
 const GW_BASIC = () => 'Basic ' + Buffer.from(MT_SERVER_KEY + ':').toString('base64');
 const GW_PAID = ['settlement', 'capture'];
@@ -238,17 +238,18 @@ async function confirmOrder(o, user) {
   return o;
 }
 /* ---------- gateway: charge + notifikasi ---------- */
-const isoWib = ms => new Date(+ms + 7 * 3600e3).toISOString().slice(0, 19) + '+07:00';
+const snapTime = ms => new Date(+ms + 7 * 3600e3).toISOString().slice(0, 19).replace('T', ' ') + ' +0700';
 async function gwCharge(o, origin) {
   o.pay = o.pay || { channel: o.method };
   if (o.pay.token) return o.pay;
   if (!GW_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
   const ch = Object.prototype.hasOwnProperty.call(GW_CH, o.pay.channel) ? o.pay.channel : 'qris';
+  const endAt = Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000);
+  const mins = Math.max(5, Math.round((endAt - Date.now()) / 6e4));
   const body = {
-    transaction_details: {
-      order_id: o.code, gross_amount: Math.round(o.total),
-      expiry_timestamp: isoWib(Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000))
-    },
+    transaction_details: { order_id: o.code, gross_amount: Math.round(o.total) },
+    expiry: { start_time: snapTime(Date.now()), unit: 'minute', duration: mins },
+    page_expiry: { duration: mins, unit: 'minute' },
     item_details: o.items.map(i => ({ id: i.refId, name: String(i.name).slice(0, 50), price: i.price, quantity: i.qty }))
       .concat([{ id: 'biaya-admin', name: 'Biaya admin', price: o.fee, quantity: 1 }]),
     customer_details: { first_name: (o.nama || 'Pelanggan').slice(0, 50) },

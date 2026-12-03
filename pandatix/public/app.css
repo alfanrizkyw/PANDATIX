@@ -97,6 +97,7 @@ svg{display:block;flex-shrink:0}
 .toast.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;cursor:pointer}
 .toast.show:hover{transform:translate(-50%,-2px) scale(1.02)}
 .toast.bad{background:var(--e-dark)}
+.toast.info{background:var(--s-dark)}
 .toast-ic{flex:0 0 18px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2)}
 .toast.bad .toast-ic{background:rgba(255,255,255,.28)}
 .toast-ic svg{width:11px;height:11px}

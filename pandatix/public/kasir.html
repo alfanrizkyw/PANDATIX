@@ -67,7 +67,7 @@ async function lookup(code){
 }
 function manual(e){e.preventDefault();const v=$('#mc').value.trim();if(v){lookup(v);$('#mc').value=''}}
 const nTiket=o=>o.items.reduce((s,i)=>s+i.qty,0);
-const mName={all:'Midtrans · Semua metode',qris:'Midtrans · QRIS',ewallet:'Midtrans · E-Wallet',bank:'Midtrans · Transfer Bank',card:'Midtrans · Kartu Kredit/Debit',cstore:'Midtrans · Minimarket',tunai:'Tunai Loket'};
+const mName={all:'Semua metode',qris:'QRIS',ewallet:'E-Wallet',bank:'Transfer Bank / Virtual Account',card:'Kartu Kredit/Debit',cstore:'Minimarket',tunai:'Tunai Loket'};
 const subOf=i=>i.type==='paket'?'Paket wisata':'Wahana';
 function drawL(){
   const el=$('#L');
@@ -76,17 +76,17 @@ function drawL(){
   if(!o){el.innerHTML=`<div class="pn-h"><i></i>Transaksi terbaru <span class="chip">LIVE</span></div><div class="pn-b"><div class="empty">Belum ada transaksi. Cari kode pesanan pelanggan untuk melihat statusnya.</div></div>`;return}
   el.innerHTML=`<div class="pn-h"><i></i>Transaksi terbaru <span class="chip">LIVE</span></div><div class="pn-b">${body(o,false)}</div>`;
 }
-const GWTYPE={qris:'QRIS',gopay:'GoPay',shopeepay:'ShopeePay',dana:'DANA',oci:'OVO',link_aja:'LinkAja',bank_transfer:'Transfer Bank (VA)',credit_card:'Kartu Kredit/Debit',cstore:'Minimarket'};
+const GWTYPE={qris:'QRIS',gopay:'GoPay',shopeepay:'ShopeePay',dana:'DANA',ovo:'OVO',oci:'OVO',linkaja:'LinkAja',link_aja:'LinkAja',echannel:'Transfer Bank / Mandiri Bill',bank_transfer:'Transfer Bank (VA)',bank:'Transfer Bank (VA)',credit_card:'Kartu Kredit/Debit',cstore:'Minimarket'};
 const GWST={settlement:'Lunas',capture:'Lunas (kartu)',pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',failure:'Gagal',refund:'Dana dikembalikan',partial_refund:'Sebagian dikembalikan',deny:'Ditolak',authorization_required:'Perlu otorisasi'};
 const payTxt=o=>(o.pay&&GWTYPE[String(o.pay.type||'').toLowerCase()])||mName[o.method]||o.method||'-';
 function body(o,pend){
   const n=nTiket(o),d=o.confirmedAt||o.createdAt,gw=o.pay&&o.pay.status;
   return `<div class="tp"><div class="stbox ${pend?'pend':''}"><small>${pend?'Status pesanan':'Status tiket loket'}</small><b>${pend?'Menunggu<br>pembayaran':n+' tiket<br>diterbitkan'}</b></div>
-  <div class="dt"><div><span>Pemesan</span>${esc(o.nama)}</div><div><span>Jam transaksi</span>${fTimeS(d).replace(/\./g,'.')} WIB</div><div><span>Tanggal</span>${HF[W(d).getUTCDay()]}, ${fDate(d)}</div><div><span>Metode bayar</span>${esc(payTxt(o))}</div><div><span>Status Midtrans</span>${gw?esc(GWST[gw]||gw.toUpperCase()):'Belum bayar'}</div>${o.pay&&o.pay.flag==='amount'?`<div><span>Catatan</span><b style="color:var(--e)">Nominal berbeda — cek dashboard Midtrans</b></div>`:''}${o.pay&&o.pay.va?`<div><span>Kode VA / bayar</span><b>${esc(o.pay.va)}</b></div>`:''}<div><span>Kode booking</span><b class="code">${o.code}</b></div></div></div>
+  <div class="dt"><div><span>Pemesan</span>${esc(o.nama)}</div><div><span>Jam transaksi</span>${fTimeS(d).replace(/\./g,'.')} WIB</div><div><span>Tanggal</span>${HF[W(d).getUTCDay()]}, ${fDate(d)}</div><div><span>Metode bayar</span>${esc(payTxt(o))}</div><div><span>Status pembayaran</span>${gw?esc(GWST[gw]||gw.toUpperCase()):'Belum bayar'}</div>${o.pay&&o.pay.flag==='amount'?`<div><span>Catatan</span><b style="color:var(--e)">Nominal berbeda — cek dashboard pembayaran</b></div>`:''}${o.pay&&o.pay.va?`<div><span>Kode VA / bayar</span><b>${esc(o.pay.va)}</b></div>`:''}<div><span>Kode booking</span><b class="code">${o.code}</b></div></div></div>
   <div class="rh"><h4>Rincian Tiket Masuk <span class="chip" style="margin-left:6px;font-size:10px;background:var(--p-cont)">${o.items.length>1||n>1?'TIKET MULTI':'TIKET SATUAN'}</span></h4><span class="chip line" style="height:26px;${pend?'border-color:var(--s);color:var(--s)':''}">${pend?'● BELUM DIBAYAR':'● TERBAYAR'}</span></div>
   ${o.items.map((i,k)=>`<div class="ix" style="animation-delay:${k*60}ms"><span class="ck">${ico('check',20,2.4)}</span><div class="i"><b>${esc(i.name)}</b><small>${subOf(i)} • ${i.qty} tiket × ${rp(i.price)}</small></div><div class="pr"><b>${rp(i.price*i.qty)}</b><small>${i.qty} Tiket</small></div></div>`).join('')}
   ${o.items.map(i=>`<div class="sm"><span>${esc(i.name)} × ${i.qty}</span><b>${rp(i.price*i.qty)}</b></div>`).join('')}<div class="sm"><span>Biaya admin</span><b>${rp(o.fee)}</b></div>
-  <div class="tot"><div><h4>Total Akhir</h4><small>${pend?'Tiket terbit otomatis setelah pelanggan bayar di Midtrans':'Sudah dibayar online (Lunas)'}</small></div><b>${rp(o.total)}</b></div>
+  <div class="tot"><div><h4>Total Akhir</h4><small>${pend?'Tiket terbit otomatis setelah pelanggan bayar':'Sudah dibayar online (Lunas)'}</small></div><b>${rp(o.total)}</b></div>
   ${pend?`<div class="gwnote" style="margin-top:18px">${ico('info',16,2.2)}<span>Pesanan ini belum terbayar. Bila pelanggan sudah bayar tapi status masih begini, minta ia menekan “Lanjut bayar” atau cek kembali sebentar — tiket terbit otomatis, tidak perlu konfirmasi manual.</span></div>`:''}`;
 }
 function drawR(){

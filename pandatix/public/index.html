@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="/img/hero.jpg?v=2" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=glass7">
+  <link rel="stylesheet" href="/app.css?v=glass8">
   <style>
     html {
       scroll-behavior: auto
@@ -3027,6 +3027,26 @@
       }
     }
 
+    .sh {
+      display: flex;
+      align-items: center;
+      gap: 9px
+    }
+
+    .stp {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--p-cont);
+      border: 1px solid var(--p-200);
+      color: var(--p-dark);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto
+    }
+
     .ml {
       display: grid;
       gap: 11px
@@ -3034,7 +3054,7 @@
 
     .mo {
       display: grid;
-      grid-template-columns: 48px minmax(0, 1fr);
+      grid-template-columns: 48px minmax(0, 1fr) 22px;
       align-items: center;
       gap: 14px;
       min-height: 76px;
@@ -3088,9 +3108,7 @@
       font-size: 12.5px;
       color: var(--ink-2);
       line-height: 1.35;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis
+      overflow-wrap: anywhere
     }
 
     .mo .rd {
@@ -3468,6 +3486,25 @@
       color: var(--p);
       flex-shrink: 0;
       margin-top: 1px
+    }
+
+    .chg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      background: none;
+      border: 0;
+      color: var(--ink-3);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px;
+      cursor: pointer
+    }
+
+    .chg:hover {
+      color: var(--p-dark)
     }
 
     /* tiket */
@@ -4598,7 +4635,7 @@
     </div>
   </div>
   <script src="/vendor/qrcode.js"></script>
-  <script src="/common.js?v=glass3"></script>
+  <script src="/common.js?v=glass4"></script>
   <script src="/peta.js"></script>
   <script>
     /* ---------- tempat ---------- */
@@ -5171,9 +5208,9 @@
     }
     /* ---------- BAYAR ---------- */
     const CH = [
-      ['qris', 'QRIS', 'Scan dari aplikasi bank atau e-wallet apa pun', 'qr'],
-      ['ewallet', 'E-Wallet', 'GoPay, ShopeePay, DANA, OVO', 'flash'],
-      ['bank', 'Transfer Bank / VA', 'BCA, BNI, BRI, Mandiri, CIMB Niaga', 'bank']
+      ['qris', 'QRIS', 'Scan dari aplikasi bank atau e-wallet mana pun', 'qr'],
+      ['ewallet', 'E-Wallet', 'GoPay · ShopeePay · DANA · OVO', 'flash'],
+      ['bank', 'Transfer Bank', 'BCA · BNI · BRI · Mandiri · CIMB Niaga Virtual Account', 'bank']
     ];
     const CH_LEGACY = { tunai: 'Tunai Loket', all: 'Semua metode', card: 'Kartu Kredit/Debit', cstore: 'Minimarket' };
     const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', ovo: 'OVO', oci: 'OVO', linkaja: 'LinkAja', bank_transfer: 'Transfer Bank', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA', echannel: 'Mandiri Bill' };
@@ -5188,9 +5225,9 @@
       app.innerHTML = `<div class="page"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <h1 class="h1">${L('Pembayaran')}</h1>
   <div class="pgr"><div style="display:grid;gap:16px">
-    <section class="card box"><h3>${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button><div id="pickBox" hidden></div></section>
-    <section class="card box"><div class="bh"><h3>${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Carmenita')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div></section>
-    <section class="card box"><h3>${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section></div>
+    <section class="card box"><h3 class="sh"><span class="stp">1</span>${L('Pilihan tiket')}</h3><div id="ols"></div><button class="btn btn-out block" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button><div id="pickBox" hidden></div></section>
+    <section class="card box"><div class="bh"><h3 class="sh"><span class="stp">2</span>${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Carmenita')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div></section>
+    <section class="card box"><h3 class="sh"><span class="stp">3</span>${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section></div>
   <div class="rt" style="display:grid;gap:16px"><section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div class="nm"><span>${L('Draf pemesanan')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
   <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button></div></div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
@@ -5236,9 +5273,9 @@
         return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)} / tiket</span></div><div class="q">${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><div class="a">${rp(r.harga * c.qty)}<br><button class="del" onclick="rmCart(${i})" aria-label="${L('Hapus ' + nm + ' dari pesanan')}">${ico('trash', 13, 2.2)} ${L('Hapus')}</button></div></div>`
       }).join('');
       const off = gwoff();
-      $('#mls').innerHTML = CH.map(c => `<button class="mo ${payChannel === c[0] ? 'on' : ''}" ${off ? 'disabled' : ''} onclick="payChannel='${c[0]}';drawPay()" aria-pressed="${payChannel === c[0]}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(c[2])}</span></span></button>`).join('')
+      $('#mls').innerHTML = CH.map(c => `<button class="mo ${payChannel === c[0] ? 'on' : ''}" ${off ? 'disabled' : ''} onclick="payChannel='${c[0]}';drawPay()" aria-pressed="${payChannel === c[0]}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(c[2])}</span></span><span class="rd" aria-hidden="true"></span></button>`).join('')
         + (off ? `<div class="gwnote bad">${ico('info', 16, 2.2)}<span>${L('Pembayaran online belum diaktifkan. Hubungi admin PANDATIX.')}</span></div>`
-          : `<div class="gwnote">${ico('shield', 16, 2.2)}<span>${L('Dibayar aman lewat Midtrans. Tiket terbit otomatis begitu pembayaran terkonfirmasi — tidak perlu antre di loket.')}</span></div>`);
+          : `<div class="gwnote">${ico('shield', 16, 2.2)}<span>${L('Pembayaran diproses aman dan otomatis. Begitu uang masuk, tiket langsung terbit — tidak perlu antre di loket.')}</span></div>`);
       drawTotals();
     }
     function drawTotals() {
@@ -5246,7 +5283,10 @@
       const t = calc(), M = chOf(payChannel);
       $('#nrs').innerHTML = (empty ? '' : cart.map(c => { const r = ref(c.type, c.id); return `<div class="nr"><span>${esc(itemName(r))} × ${c.qty}</span><b>${rp(r.harga * c.qty)}</b></div>` }).join(''))
         + `<div class="nr"><span>${L('Biaya admin')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(M[1])}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
-      const b = $('#pay'); if (b) b.disabled = empty || gwoff();
+      const b = $('#pay'); if (b) {
+        b.disabled = empty || gwoff();
+        b.innerHTML = (empty ? L('Bayar sekarang') : L('Bayar') + ' ' + rp(t.total)) + ' ' + ico('right', 18, 2.6);
+      }
     }
     function cartQty(d, el, i) {
       const c = cart[i]; if (!c) return;
@@ -5315,9 +5355,9 @@
       if (!ready || !window.snap) { if (pay.link) location.href = pay.link; else toast(L('Halaman pembayaran gagal dimuat.'), true); return }
       window.snap.pay(pay.token, {
         onSuccess: () => { toast(L('Pembayaran berhasil, tiket segera terbit.')) },
-        onPending: () => { toast(L('Pembayaran tertunda, selesaikan di aplikasimu.'), true) },
+        onPending: () => { toast(L('Pembayaran tertunda, selesaikan di aplikasimu.'), 'info') },
         onError: () => { toast(L('Pembayaran gagal, coba metode lain ya.'), true) },
-        onClose: () => { if (!cur || cur.status !== 'confirmed') toast(L('Pembayaran belum selesai.'), true) }
+        onClose: () => { if (!cur || cur.status !== 'confirmed') toast(L('Pembayaran belum selesai. Uangmu aman, tinggal bayar lagi.'), 'info') }
       });
     }
     async function payAgain() {
@@ -5354,7 +5394,7 @@
     function drawWait(o) {
       const el = $('#wt'); if (!el) return;
       if (o.status === 'expired') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Pembayaran tidak selesai dalam batas waktu. Buat pesanan baru untuk melanjutkan.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
-      if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Coba lagi, atau pilih metode bayar yang lain.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
+      if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Coba lagi dengan metode lain.')}</p><button class="btn block" onclick="go('/bayar')">${L('Pilih metode lain')} ${ico('right', 17, 2.6)}</button><button class="chg" onclick="badOrder()">${L('Mulai dari awal')}</button>`; return }
       if (o.pay && (o.pay.status === 'settlement' || o.pay.status === 'capture')) {
         el.innerHTML = `<div class="hg-c ok">${ico('checkc', 28, 2)}</div><h2>${L('Pembayaran diterima')}</h2><p class="s">${L('Tiket sedang diterbitkan otomatis, tahan sebentar ya.')}</p><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:26px;height:26px"></span>`;
         return;
@@ -5362,10 +5402,11 @@
       const va = o.pay && o.pay.va;
       el.innerHTML = `<div class="hg-c">${ico('wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
   <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
-  <button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L(o.pay && o.pay.token ? 'Lanjut bayar' : 'Bayar sekarang')}</button>
-  <span class="scanp"><i></i>${va ? esc(L('Kode bayar') + ': ' + va) : L('Menunggu pembayaran lewat Midtrans')}</span>
+  <button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L(o.pay && o.pay.token ? 'Lanjut bayar' : 'Bayar sekarang')} ${rp(o.total)}</button>
+  <span class="scanp"><i></i>${va ? esc(L('Kode bayar') + ': ' + va) : L('Menunggu pembayaranmu masuk')}</span>
   <div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>
-  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Begitu pembayaran terkonfirmasi, tiket langsung terbit dan halaman ini membuka tiketmu otomatis. Batas waktu bayar 2 jam.')}</span></div>`;
+  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Begitu pembayaran masuk, tiket langsung terbit dan halaman ini membuka tiketmu otomatis. Batas waktu bayar 2 jam.')}</span></div>
+  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>`;
     }
     function boom() {
       const c = document.createElement('div'); c.className = 'conf'; const cols = ['#1B6B44', '#4F9C74', '#8FC8A9', '#8B5E3C', '#D2B196'];

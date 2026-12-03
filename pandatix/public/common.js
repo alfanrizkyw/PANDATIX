@@ -89,8 +89,9 @@ function toastEl(){
 function toast(msg,bad){
   const t=toastEl();
   t.querySelector('.toast-tx').textContent=msg;
-  t.querySelector('.toast-ic').innerHTML=ico(bad?'x':'check',11,3.2);
-  t.classList.toggle('bad',!!bad);
+  t.querySelector('.toast-ic').innerHTML=ico(bad==='info'?'info':(bad?'x':'check'),11,3.2);
+  t.classList.toggle('bad',bad===true);
+  t.classList.toggle('info',bad==='info');
   t.classList.remove('paused');
   if(!t.classList.contains('show'))requestAnimationFrame(()=>t.classList.add('show'));
   t.classList.remove('run');void t.offsetWidth;t.classList.add('run');
