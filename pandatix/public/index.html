@@ -1714,9 +1714,9 @@
     }
 
     .wacts .morph {
-      --mh: 40px;
-      --mwx: 112px;
-      --maddw: 40px;
+      --mh: 36px;
+      --mwx: 104px;
+      --maddw: 36px;
     }
 
     .wacts .m-add {
@@ -2345,15 +2345,15 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 14px;
-      padding: 0
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0 0
     }
 
     .wc .wgo {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 7px;
       min-width: 0;
       cursor: pointer;
       border-radius: 8px
@@ -4664,7 +4664,7 @@
     const morphHTML = (type, id, cartOnly = false) => {
       const q = cartQtyOf(type, id);
       const beli = type === 'paket';
-      const addContent = cartOnly ? ico('cart', 18, 2.2) : `${beli ? ico('cart', 16, 2.4) : ico('plus', 16, 2.8)} ${beli ? L('Beli') : L('Tambah')}`;
+      const addContent = cartOnly ? ico('cart', 16, 2.2) : `${beli ? ico('cart', 16, 2.4) : ico('plus', 16, 2.8)} ${beli ? L('Beli') : L('Tambah')}`;
       return `<div class="morph${q ? ' on' : ''}" id="morph_${type}_${id}">
         <button type="button" class="m-add" aria-label="${beli ? L('Beli paket ini') : L('Tambah ke keranjang')}" onclick="morphAdd('${type}','${id}')">${addContent}</button>
         <div class="m-stp">
