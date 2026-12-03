@@ -212,8 +212,13 @@
     }
 
     @keyframes searchBackdropFade {
-      from { opacity: 0; }
-      to { opacity: 1; }
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
     }
 
     @keyframes searchSlideFromTop {
@@ -221,6 +226,7 @@
         opacity: 0;
         transform: translateY(-70px);
       }
+
       to {
         opacity: 1;
         transform: translateY(0);
@@ -1835,6 +1841,7 @@
       .pk-slider {
         height: 136px;
       }
+
       .pk-slider-wrap {
         margin: 0 12px;
       }
@@ -4822,7 +4829,7 @@
       </button>
     </div>
   </div></header>`;
-      $('#ftr').innerHTML = `<div class="ftr-art" aria-hidden="true"><img src="/img/footer-landmark.png" alt="" class="ftr-art-img" loading="lazy" decoding="async"></div>
+      $('#ftr').innerHTML = `<div class="ftr-art" aria-hidden="true"><img src="/img/Copy%20of%20Mengelola%20Prodi.png" alt="" class="ftr-art-img" loading="lazy" decoding="async"></div>
     <div class="fp"><div class="wrap">
     <span class="lg">PANDATIX</span>
     <p class="ds">Platform tiket resmi &amp; petualangan seru Wisata Lembah Pandawa.</p>
@@ -5624,7 +5631,7 @@
       qrCanvas(c, o.code, qx, y, qrSz);
       y += qrSz + 24; c.textAlign = 'center'; c.fillStyle = '#181C19'; c.font = `700 17px ${F}`; c.fillText(L('Kode Pesanan: ') + o.code, W / 2, y);
       y += 24; c.fillStyle = '#7B837E'; c.font = `500 14.5px ${F}`; c.fillText(L('Simpan nota digital ini sebagai bukti transaksi resmi.'), W / 2, y);
-      return new Promise(r => cv.toBlob(r, 'image/jpeg', .93));
+      return new Prisev.toBlob(r, 'image/jpeg', .93));
     }
     async function dlNota(btn) {
       btn.disabled = true; const h = btn.innerHTML;
