@@ -1714,20 +1714,39 @@
     }
 
     .wacts .morph {
-      --mh: 34px;
-      --mwx: 108px;
-      --maddw: 92px;
+      --mh: 40px;
+      --mwx: 112px;
+      --maddw: 40px;
+    }
+
+    .wacts .m-add {
+      padding: 0;
+      gap: 0;
+    }
+
+    .wacts .m-stp {
+      left: 0;
+      padding: 4px;
+      background: #E9F3EC;
+      box-shadow: inset 0 0 0 1px rgba(27, 107, 68, .08);
+      transform: scale(.55);
+      transform-origin: right center;
+    }
+
+    .wacts .morph.on .m-stp {
+      transform: scale(1);
+    }
+
+    .wacts .m-min,
+    .wacts .m-plus {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
     }
 
     .wacts .m-q {
       font-size: 15px;
-      color: #fff;
+      color: var(--ink);
       font-weight: 800;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, .18);
-    }
-
-    .wacts .m-go {
-      --mgo: 34px;
+      text-shadow: none;
     }
 
     .pk.popular {
@@ -2310,8 +2329,8 @@
     }
 
     .wc .im {
-      width: 102px;
-      height: 102px;
+      width: 114px;
+      height: 114px;
       border-radius: 16px;
       flex-shrink: 0;
       background-color: var(--p-cont);
@@ -2326,15 +2345,15 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 2px 0
+      justify-content: center;
+      gap: 14px;
+      padding: 0
     }
 
     .wc .wgo {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
       min-width: 0;
       cursor: pointer;
       border-radius: 8px
@@ -2366,15 +2385,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: auto
+      gap: 8px
     }
 
-    .wc b,
     .wc .wprice {
-      font-size: 17px;
+      font-size: 17.5px;
       font-weight: 800;
+      line-height: 1;
       letter-spacing: -.01em;
       color: var(--p);
       white-space: nowrap
@@ -4644,11 +4661,12 @@
     const disc = p => Math.max(0, Math.round((1 - p.harga / p.normal) * 100));
     /* ---------- tombol tambah (pil "Tambah" -> stepper) ---------- */
     const cartQtyOf = (type, id) => { const x = cart.find(c => c.type === type && c.id === id); return x ? x.qty : 0 };
-    const morphHTML = (type, id) => {
+    const morphHTML = (type, id, cartOnly = false) => {
       const q = cartQtyOf(type, id);
       const beli = type === 'paket';
+      const addContent = cartOnly ? ico('cart', 18, 2.2) : `${beli ? ico('cart', 16, 2.4) : ico('plus', 16, 2.8)} ${beli ? L('Beli') : L('Tambah')}`;
       return `<div class="morph${q ? ' on' : ''}" id="morph_${type}_${id}">
-        <button type="button" class="m-add" aria-label="${beli ? L('Beli paket ini') : L('Tambah ke keranjang')}" onclick="morphAdd('${type}','${id}')">${beli ? ico('cart', 16, 2.4) : ico('plus', 16, 2.8)} ${beli ? L('Beli') : L('Tambah')}</button>
+        <button type="button" class="m-add" aria-label="${beli ? L('Beli paket ini') : L('Tambah ke keranjang')}" onclick="morphAdd('${type}','${id}')">${addContent}</button>
         <div class="m-stp">
           <button type="button" class="m-min" aria-label="${L('Kurangi jumlah')}" onclick="morphMin('${type}','${id}')">${ico('minus', 13, 2.8)}</button>
           <b class="m-q">${q}</b>
@@ -4925,7 +4943,7 @@
       <div class="pk-actions">${morphHTML('paket', p.id)}<button type="button" class="m-go" onclick="morphGoPay('paket','${p.id}')" aria-label="${L('Pilih paket ini dan lanjut ke pembayaran')}">${ico('check', 17, 2.8)}</button></div>
     </div></article>`;
     }
-    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="im" style="${img(w.id)}" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"></div><div class="wbody"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><span class="wcat">${esc(ct(w.kategori))}</span><h3>${esc(wn(w))}</h3></div><div class="ft"><b class="wprice">${rp(w.harga)}</b><div class="wacts">${morphHTML('wahana', w.id)}<button type="button" class="m-go" onclick="morphGoPay('wahana','${w.id}')" aria-label="${L('Tambah dan lanjut ke keranjang')}">${ico('check', 15, 2.8)}</button></div></div></div></article>`;
+    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms"><div class="im" style="${img(w.id)}" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"></div><div class="wbody"><div class="wgo" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('/w/${w.id}')}"><span class="wcat">${esc(ct(w.kategori))}</span><h3>${esc(wn(w))}</h3></div><div class="ft"><b class="wprice">${rp(w.harga)}</b><div class="wacts">${morphHTML('wahana', w.id, true)}</div></div></div></article>`;
     const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
     function heroCurveSVG() {
       return `<svg viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 90 L0 90 Z" fill="#F3F6F3"/></svg>`;
