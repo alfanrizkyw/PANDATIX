@@ -5102,53 +5102,39 @@
       return ids.slice(0, 3).map(id => img(id));
     }
     function paketHTML(p) {
-      const d = disc(p);
       const s = paketShots(p);
-      const isPopular = p.id === 'paket-reguler';
-      const popBadge = isPopular ? `<span class="pk-pop-badge">${L('Paling Populer')}</span>` : '';
-      return `<article class="pk ${isPopular ? 'popular' : ''}" data-pk="${p.id}">
-      return `< article class="pk" data - pk="${p.id}" role = "button" tabindex = "0" aria - label="${esc(pn(p))}" onclick = "if(!event.target.closest('.pk-actions,.m-add,.m-min,.m-plus,.m-go,button,a'))this.classList.toggle('flipped')" onkeydown = "if(!event.target.closest('.pk-actions,.m-add,.m-min,.m-plus,.m-go,button,a')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.classList.toggle('flipped')}" >
-        <div class="pk-inner">
-          <div class="pk-front" role="button" tabindex="0" aria-label="${L('Lihat detail ' + pn(p))}" onclick="this.closest('.pk').classList.add('flipped')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.closest('.pk').classList.add('flipped')}">
-            <div class="pk-front">
-              <div class="pk-slider-wrap">
-                <div class="pk-slider" id="pkSlider_${p.id}">
-                  ${s.map((shotStyle) => `<div class="pk-slide"><div class="pk-slide-img" style="${shotStyle}"></div></div>`).join('')}
-                </div>
-              </div>
-              <div class="pk-front-top">${popBadge}${d ? `<span class="pk-front-disc">-${d}%</span>` : ''}</div>
-              <div class="pk-front-in">
-                <div class="pk-front-row">
-                  <h3>${esc(pn(p))}</h3>
-                  <span class="pk-flip-btn" aria-hidden="true">${ico('right', 16, 2.6)}</span>
-                </div>
-                <div class="pk-front-price"><span>${L('Mulai dari')}</span> <b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div>
-                <h3>${esc(pn(p))}</h3>
-                <div class="pk-front-price"><b>${rp(p.harga)}</b> <span>${L('/ orang')}</span></div>
-              </div>
-            </div>
-            <div class="pk-back">
-              <span class="pk-orn" aria-hidden="true"></span>
-              <div class="pk-header">
-                <div class="ptitle"><h3>${esc(pn(p))}</h3><button type="button" class="pk-flip-back" aria-label="${L('Kembali ke depan')}" onclick="this.closest('.pk').classList.remove('flipped')">${ico('left', 15, 2.6)}</button></div>
-                <div class="ptitle"><h3>${esc(pn(p))}</h3></div>
-              </div>
-              <div class="pbody">
-                ${pd(p) ? `<p class="d">${esc(pd(p))}</p>` : ''}
-                <ul class="feats">${pkFeats(p).map(f => `<li><span class="st">${ico('check', 11, 2.8)}</span>${esc(f)}</li>`).join('')}</ul>
-                <button type="button" class="pk-more" onclick="pkModal('${p.id}')">${L('Baca selengkapnya')} ${ico('right', 13, 2.4)}</button>
-                <div class="pk-spacer"></div>
-                <div class="pprice"><div class="cor-row"><span class="cor">${rp(p.normal)}</span><span class="disc-pill">-${d}%</span></div><div class="big"><b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div></div>
-                <div class="pprice"><div class="big"><b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div></div>
-                <div class="pk-actions">${morphHTML('paket', p.id)}<button type="button" class="m-go" onclick="morphGoPay('paket','${p.id}')" aria-label="${L('Pilih paket ini dan lanjut ke pembayaran')}">${ico('check', 17, 2.8)}</button></div>
-              </div>
-            </div>
-          </div></article>`;
+      return `<article class="pk" data-pk="${p.id}" role="button" tabindex="0" aria-label="${esc(pn(p))}" onclick="if(!event.target.closest('.pk-actions,.m-add,.m-min,.m-plus,.m-go,button,a'))this.classList.toggle('flipped')" onkeydown="if(!event.target.closest('.pk-actions,.m-add,.m-min,.m-plus,.m-go,button,a')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.classList.toggle('flipped')}">
+    <div class="pk-inner">
+      <div class="pk-front">
+        <div class="pk-slider-wrap">
+          <div class="pk-slider" id="pkSlider_${p.id}">
+            ${s.map((shotStyle) => `<div class="pk-slide"><div class="pk-slide-img" style="${shotStyle}"></div></div>`).join('')}
+          </div>
+        </div>
+        <div class="pk-front-in">
+          <h3>${esc(pn(p))}</h3>
+          <div class="pk-front-price"><b>${rp(p.harga)}</b> <span>${L('/ orang')}</span></div>
+        </div>
+      </div>
+      <div class="pk-back">
+        <span class="pk-orn" aria-hidden="true"></span>
+        <div class="pk-header">
+          <div class="ptitle"><h3>${esc(pn(p))}</h3></div>
+        </div>
+        <div class="pbody">
+          ${pd(p) ? `<p class="d">${esc(pd(p))}</p>` : ''}
+          <ul class="feats">${pkFeats(p).map(f => `<li><span class="st">${ico('check', 11, 2.8)}</span>${esc(f)}</li>`).join('')}</ul>
+          <div class="pk-spacer"></div>
+          <div class="pprice"><div class="big"><b>${rp(p.harga)}</b><span>${L('/ orang')}</span></div></div>
+          <div class="pk-actions">${morphHTML('paket', p.id)}<button type="button" class="m-go" onclick="morphGoPay('paket','${p.id}')" aria-label="${L('Pilih paket ini dan lanjut ke pembayaran')}">${ico('check', 17, 2.8)}</button></div>
+        </div>
+      </div>
+    </div></article>`;
     }
-    const cardHTML = (w, i) => `< article class="card wc" style = "animation-delay:${i * 35}ms" role = "link" tabindex = "0" aria - label="${L('Lihat detail ' + wn(w))}" onclick = "if(!event.target.closest('.wacts'))go('/w/${w.id}')" onkeydown = "if(!event.target.closest('.wacts')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();go('/w/${w.id}')}" ><div class="im" style="${img(w.id)}"></div><div class="wbody"><div class="wgo"><span class="wcat">${esc(ct(w.kategori))}</span><h3>${esc(wn(w))}</h3></div><div class="ft"><b class="wprice">${rp(w.harga)}</b><div class="wacts">${morphHTML('wahana', w.id, true)}</div></div></div></article > `;
-    const favHTML = w => `< article class="fc" tabindex = "0" role = "link" aria - label="${esc(wn(w))}" onclick = "go('/w/${w.id}')" onkeydown = "if(event.key==='Enter')go('/w/${w.id}')" ><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article > `;
+    const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="if(!event.target.closest('.wacts'))go('/w/${w.id}')" onkeydown="if(!event.target.closest('.wacts')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"></div><div class="wbody"><div class="wgo"><span class="wcat">${esc(ct(w.kategori))}</span><h3>${esc(wn(w))}</h3></div><div class="ft"><b class="wprice">${rp(w.harga)}</b><div class="wacts">${morphHTML('wahana', w.id, true)}</div></div></div></article>`;
+    const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
     function heroCurveSVG() {
-      return `< svg viewBox = "0 0 1440 90" preserveAspectRatio = "none" aria - hidden="true" > <path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 90 L0 90 Z" fill="#F3F6F3" /></svg > `;
+      return `<svg viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 90 L0 90 Z" fill="#F3F6F3"/></svg>`;
     }
     function pgHome() {
       window.__curFavIndex = 0;
