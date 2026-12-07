@@ -2827,31 +2827,47 @@
           font-weight: 600
         }
 
-        .ol {
+        #ols {
           display: flex;
+          flex-direction: column;
+          gap: 10px;
+          margin-bottom: 14px
+        }
+
+        .ol {
+          display: grid;
+          grid-template-columns: 48px 1fr auto;
+          grid-template-rows: auto auto;
+          column-gap: 12px;
+          row-gap: 10px;
           align-items: center;
-          gap: 13px;
-          padding: 7px 0 15px
+          padding: 12px 14px;
+          border: 1.5px solid var(--line);
+          border-radius: 16px;
+          background: #FAFDFB
         }
 
         .ol .th {
-          width: 52px;
-          height: 52px;
-          border-radius: 13px;
+          grid-column: 1;
+          grid-row: 1;
+          width: 48px;
+          height: 48px;
+          border-radius: 12px;
           background-color: var(--p-cont);
-          flex-shrink: 0;
           background-size: cover;
           background-position: center
         }
 
         .ol .i {
-          flex: 1;
+          grid-column: 2;
+          grid-row: 1;
           min-width: 0
         }
 
         .ol b {
           display: block;
-          font-size: 14.5px
+          font-size: 14.5px;
+          line-height: 1.25
         }
 
         .ol span {
@@ -2860,17 +2876,24 @@
         }
 
         .ol .a {
+          grid-column: 3;
+          grid-row: 1;
           text-align: right;
           font-weight: 800;
           font-size: 15px;
+          color: var(--ink);
           white-space: nowrap
         }
 
         .ol .q {
+          grid-column: 1 / -1;
+          grid-row: 2;
           display: flex;
           align-items: center;
+          justify-content: flex-end;
           gap: 8px;
-          flex-shrink: 0
+          padding-top: 8px;
+          border-top: 1px solid var(--line)
         }
 
         .del.del-ic {
@@ -2881,37 +2904,6 @@
           justify-content: center;
           border-radius: 999px;
           flex-shrink: 0
-        }
-
-        .bayar-sub {
-          font-size: 13.5px;
-          color: var(--ink-2);
-          margin: 2px 0 18px
-        }
-
-        /* di layar sempit: nama & harga tetap utuh, stepper + total turun ke baris sendiri */
-        @media(max-width: 440px) {
-          .ol {
-            flex-wrap: wrap;
-            row-gap: 10px
-          }
-
-          .ol .i {
-            flex: 1 1 130px
-          }
-
-          .ol .i span {
-            white-space: nowrap
-          }
-
-          .ol .q {
-            order: 3
-          }
-
-          .ol .a {
-            order: 4;
-            margin-left: auto
-          }
         }
 
         .fhint {
@@ -5361,13 +5353,12 @@
       cart = cart.filter(c => ref(c.type, c.id)); saveCart();
       if (!cart.length && !undoBuf) { toast(L('Keranjang masih kosong. Pilih wahana dulu.'), true); return go('/') }
       app.innerHTML = `<div class="page narrow"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
-  <h1 class="h1">${L('Pembayaran')}</h1>
-  <p class="bayar-sub">${L('Selesaikan pemesanan tiket wahana Anda')}</p>
+  <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
     <section class="card box"><h3 class="sh">${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button><div id="pickBox" hidden></div></section>
     <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
-    <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3><span class="chip">${L('Siap Bayar')}</span></div><div class="nm"><span>${L('Draf pemesanan')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
+    <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div class="nm"><span>${L('Draf pemesanan')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
     <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button>
   </div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
@@ -5434,9 +5425,9 @@
       const inp = $('#cq_' + i + ' input'); if (inp) inp.value = c.qty;
       if (d) bump('cq_' + i);
       saveCart();
-      const row = $$('#ols .ol')[i], r = ref(c.type, c.id), nm = itemName(r);
+      const row = $$('#ols .ol')[i], r = ref(c.type, c.id);
       if (row) {
-        row.querySelector('.a').innerHTML = rp(r.harga * c.qty) + `<br > <button class="del" onclick="rmCart(${i})" aria-label="${L('Hapus ' + nm + ' dari pesanan')}">${ico('trash', 13, 2.2)} ${L('Hapus')}</button>`;
+        row.querySelector('.a').textContent = rp(r.harga * c.qty);
       }
       drawTotals();
     }
