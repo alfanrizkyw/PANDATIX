@@ -75,8 +75,9 @@ function drawGw(){
   const el=$('#gw');if(!el)return;
   if(!GP){el.innerHTML='<small>Memuat status pembayaran…</small>';return}
   const canSwitch=!GP.provider||GP.provider==='test';
-  el.innerHTML=`<span class="tag ${GP.gateway?'':'off'}">${GP.gateway?(GP.provider==='test'?'MODE UJI':'LIVE'):'NONAKTIF'}</span>
-  <div class="t"><b>Gerbang pembayaran: ${esc(PRN[GP.provider]||GP.provider)}</b><small>${GP.cash?'Tunai di loket aktif · ':''}${GP.gateway?GP.channels.length+' kanal siap dipakai':'Nyalakan gerbang uji supaya semua kanal bisa dites tanpa uang nyata'}</small></div>
+  const uji=GP.provider==='test'||GP.simulate;
+  el.innerHTML=`<span class="tag ${GP.gateway?'':'off'}">${GP.gateway?(uji?'MODE UJI':'LIVE'):'NONAKTIF'}</span>
+  <div class="t"><b>Gerbang pembayaran: ${esc(PRN[GP.provider]||GP.provider)}${GP.mode==='test'&&GP.provider!=='test'?' · mode sandbox':''}</b><small>${GP.cash?'Tunai di loket aktif · ':''}${GP.gateway?GP.channels.length+' kanal siap dipakai':'Nyalakan gerbang uji supaya semua kanal bisa dites tanpa uang nyata'}</small></div>
   ${canSwitch?`<button class="btn ${GP.simulate?'btn-out':''}" id="gwT" onclick="togGw(this)">${GP.simulate?'Matikan Mode Uji':'Aktifkan Mode Uji'}</button>`:''}`;
 }
 async function togGw(b){

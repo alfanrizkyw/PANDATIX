@@ -86,11 +86,18 @@ function canSimulate() {
   if (PAY_PROVIDER === 'midtrans') return MT_MODE !== 'production';
   return false;
 }
-function payInfo() {
+function payInfo(staff) {
   const pr = providerNow();
   const mode = pr === 'tripay' ? TP_MODE : pr === 'xendit' ? XE_MODE : pr === 'midtrans' ? MT_MODE : 'test';
   const channels = pr === 'tripay' ? Object.keys(TP_CH) : pr === 'xendit' ? Object.keys(XE_CH) : pr === 'test' ? Object.keys(TEST_CH) : Object.keys(GW_CH);
-  return { gateway: pr !== '', provider: pr, mode, clientKey: pr === 'midtrans' ? MT_CLIENT_KEY : '', channels, cash: true, simulate: canSimulate() };
+  /* pembeli tidak pernah boleh tahu ada mode uji: hanya layar staf yang menampilkan penandanya */
+  return { gateway: pr !== '', provider: pr, mode, clientKey: pr === 'midtrans' ? MT_CLIENT_KEY : '', channels, cash: true, simulate: !!staff && canSimulate() };
+}
+/* permintaan dari layar staf (punya sesi peran apa pun, termasuk akun demo) */
+function staffViewer(req, q) {
+  if (sessionUser(req, String(q.searchParams.get('u') || ''), String(q.searchParams.get('r') || 'admin'))) return true;
+  const ck = cookies(req);
+  return Object.keys(ck).some(k => (k === 'ptx' || k.startsWith('ptx_r_') || k.startsWith('ptx_u_')) && !!sessionByCookie(req, k));
 }
 const GW_USERS = {
   midtrans: { id: 'midtrans', name: 'Pembayaran Online' }, tripay: { id: 'tripay', name: 'Pembayaran Online' },
@@ -1009,7 +1016,7 @@ async function api(req, res, u) {
   await sessTouch(req);
   /* layar staff harus melihat tulisan instance lain: segarkan state sebelum menjawab, ditahan 1,5 detik */
   if (m === 'GET' && /^\/api\/(kasir|admin|keuangan|scan)\//.test(p) && Date.now() - stateReadAt > 1500) await readState(true);
-  if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: payInfo() });
+  if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: payInfo(staffViewer(req, u)) });
   if (m === 'GET' && p === '/api/popularity') { const r = u.searchParams.get('range'); return send(res, 200, popularity(['hari', '7d', 'semua'].includes(r) ? r : '7d')); }
 
   /* notifikasi gateway (body urlencoded, tanpa session) */
@@ -1210,8 +1217,8 @@ async function api(req, res, u) {
     TEST_ON = !!(await readBody(req)).on;
     db.gwTest = TEST_ON;
     save(); await flushSave();
-    emit(c => c.kind === 'staff', 'paymode', payInfo());
-    return send(res, 200, payInfo());
+    emit(c => c.kind === 'staff', 'paymode', payInfo(true));
+    return send(res, 200, payInfo(true));
   }
   if (p === '/api/admin/gw-simulate' && m === 'POST') {
     need(req, '__admin__');
