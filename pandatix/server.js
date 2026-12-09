@@ -16,9 +16,7 @@ const MT_SERVER_KEY = String(process.env.MIDTRANS_SERVER_KEY || '').trim();
 const MT_CLIENT_KEY = String(process.env.MIDTRANS_CLIENT_KEY || '').trim();
 const MT_MODE = String(process.env.MIDTRANS_MODE || 'sandbox').trim().toLowerCase() === 'production' ? 'production' : 'sandbox';
 const MT_HOST = MT_MODE === 'production' ? 'app.midtrans.com' : 'app.sandbox.midtrans.com';
-const GW_ON = !!MT_SERVER_KEY;
 const GW_TTL = 2 * 3600;
-const GW_USER = { id: 'midtrans', name: 'Pembayaran Online' };
 /* nama kanal Snap; tiap keluarga dikirim dengan semua varian namanya supaya tidak ada yang hilang */
 const GW_CH = {
   qris: ['other_qris', 'qris'],
@@ -28,6 +26,37 @@ const GW_CH = {
 const GW_BASIC = () => 'Basic ' + Buffer.from(MT_SERVER_KEY + ':').toString('base64');
 const GW_PAID = ['settlement', 'capture'];
 const GW_DEAD = ['cancel', 'failure', 'expire', 'refund', 'partial_refund', 'refund_verified', 'authorization_required'];
+
+/* ---------- gateway pembayaran: Tripay (sandbox = demo tanpa saldo nyata) ---------- */
+const TP_KEY = String(process.env.TRIPAY_API_KEY || '').trim();
+const TP_PRIV = String(process.env.TRIPAY_PRIVATE_KEY || '').trim();
+const TP_MID = String(process.env.TRIPAY_MERCHANT_CODE || '').trim();
+const TP_MODE = String(process.env.TRIPAY_MODE || 'sandbox').trim().toLowerCase() === 'production' ? 'production' : 'sandbox';
+const TP_BASE = 'https://tripay.co.id/api' + (TP_MODE === 'sandbox' ? '-sandbox' : '');
+const TP_ON = !!(TP_KEY && TP_PRIV && TP_MID);
+/* kode kanal Tripay; key = id yang dikirim browser, value = method code Tripay */
+const TP_CH = {
+  qris: 'QRIS', dana: 'DANA', ovo: 'OVO', shopeepay: 'SHOPEEPAY', gopay: 'GOPAY',
+  bcava: 'BCAVA', briva: 'BRIVA', bniva: 'BNIVA', mandiriva: 'MANDIRIVA', permatava: 'PERMATAVA',
+  cimbva: 'CIMBVA', bsiva: 'BSIVA', danamonva: 'DANAMONVA', ocbcva: 'OCBCVA', bnum: 'BNUM',
+};
+const TP_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewallet', GOPAY: 'ewallet' };
+const tpFam = code => TP_FAM[code] || (String(code || '').endsWith('VA') || code === 'BNUM' ? 'bank' : 'qris');
+const CASH_CH = 'tunai';
+/* provider aktif: PAY_PROVIDER memaksa satu gerbang, selain itu pakai gerbang yang kuncinya ada */
+const PAY_PROVIDER = (function () {
+  const w = String(process.env.PAY_PROVIDER || 'auto').trim().toLowerCase();
+  if (w === 'none' || w === 'off') return '';
+  if (w === 'tripay') return TP_ON ? 'tripay' : '';
+  if (w === 'midtrans') return MT_SERVER_KEY ? 'midtrans' : '';
+  return TP_ON ? 'tripay' : MT_SERVER_KEY ? 'midtrans' : '';
+})();
+const GW_ON = PAY_PROVIDER !== '';
+const GW_USERS = { midtrans: { id: 'midtrans', name: 'Pembayaran Online' }, tripay: { id: 'tripay', name: 'Pembayaran Online' } };
+const GW_IDS = ['midtrans', 'tripay'];
+const chAccept = c => PAY_PROVIDER === 'tripay' ? !!TP_CH[c] : Object.prototype.hasOwnProperty.call(GW_CH, c);
+/* method disimpan sebagai keluarga (qris/ewallet/bank/tunai) supaya laporan tetap seragam lintas gerbang */
+const famOf = c => c === CASH_CH ? CASH_CH : PAY_PROVIDER === 'tripay' ? tpFam(TP_CH[c]) : c;
 
 /* ---------- katalog ---------- */
 const WAHANA = [
@@ -179,7 +208,7 @@ function pubOrder(o, withTickets = true) {
     id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
     status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
   };
-  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null };
+  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null) };
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
   if (withTickets && o.pay) { r.pay = r.pay || {}; r.pay.token = o.pay.token || null; r.pay.link = o.pay.link || null }
   return r;
@@ -188,7 +217,7 @@ function createOrder(body, host) {
   const nama = String(body.nama || '').trim().slice(0, 60);
   if (nama.length < 2) throw err(400, 'Nama lengkap wajib diisi.');
   const channel = String(body.channel || '').trim().toLowerCase();
-  if (!Object.prototype.hasOwnProperty.call(GW_CH, channel)) throw err(400, 'Pilih metode pembayaran.');
+  if (channel !== CASH_CH && !chAccept(channel)) throw err(400, 'Pilih metode pembayaran.');
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20) throw err(400, 'Keranjang kosong.');
   const items = [];
   for (const it of body.items) {
@@ -204,8 +233,8 @@ function createOrder(body, host) {
   let c; do { const n = String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); c = `PTX-${n.slice(0, 4)}-${n.slice(4)}` } while (db.orders.some(o => o.code === c));
   const o = {
     id: rnd(9), key: rnd(18), code: c, nama, host: String(host || '').slice(0, 120),
-    method: channel, items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
-    status: 'pending', createdAt: Date.now(), pay: { channel }
+    method: famOf(channel), items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
+    status: 'pending', createdAt: Date.now(), pay: { channel, provider: channel === CASH_CH ? null : PAY_PROVIDER }
   };
   db.orders.push(o); save();
   return o;
@@ -241,6 +270,8 @@ async function confirmOrder(o, user) {
 const snapTime = ms => new Date(+ms + 7 * 3600e3).toISOString().slice(0, 19).replace('T', ' ') + ' +0700';
 async function gwCharge(o, origin) {
   o.pay = o.pay || { channel: o.method };
+  if (o.pay.channel === CASH_CH) return o.pay;
+  if (PAY_PROVIDER === 'tripay') return tpCharge(o, origin);
   if (o.pay.token) return o.pay;
   if (!GW_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
   const ch = Object.prototype.hasOwnProperty.call(GW_CH, o.pay.channel) ? o.pay.channel : 'qris';
@@ -274,7 +305,7 @@ async function gwCharge(o, origin) {
     console.error('Midtrans charge gagal:', r.status, String(JSON.stringify(j)).slice(0, 300));
     throw err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.');
   }
-  o.pay.token = j.token; o.pay.link = j.redirect_url || null; o.pay.txId = j.transaction_id || null; o.pay.at = Date.now();
+  o.pay.token = j.token; o.pay.link = j.redirect_url || null; o.pay.txId = j.transaction_id || null; o.pay.at = Date.now(); o.pay.provider = 'midtrans';
   save();
   return o.pay;
 }
@@ -284,7 +315,7 @@ function gwSign(b) {
   return [crypto.createHash('sha512').update(base).digest('hex'), crypto.createHash('sha1').update(base).digest('hex')];
 }
 async function gwNotify(req, res) {
-  if (!GW_ON) throw err(503, 'Pembayaran online belum diaktifkan.');
+  if (!MT_SERVER_KEY) throw err(503, 'Pembayaran online belum diaktifkan.');
   const b = await readForm(req);
   const sig = String(b.signature_key || '');
   const exp = gwSign(b);
@@ -306,7 +337,7 @@ async function applyGw(o, b) {
   if (amt !== Math.round(o.total)) o.pay.flag = 'amount';
   else if (GW_PAID.includes(st) && b.fraud_status !== 'deny') {
     if (o.status === 'expired') o.status = 'pending';
-    if (o.status === 'pending') { try { await confirmOrder(o, GW_USER) } catch (e) { if (e.status !== 409) throw e } }
+    if (o.status === 'pending') { try { await confirmOrder(o, GW_USERS.midtrans) } catch (e) { if (e.status !== 409) throw e } }
   } else if (st === 'expire') { if (o.status === 'pending') o.status = 'expired' }
   else if (GW_DEAD.includes(st)) { if (o.status === 'pending') o.status = 'failed' }
   save();
@@ -316,8 +347,12 @@ async function applyGw(o, b) {
 /*penjaga: kalau notifikasi webhook terlambat/hilang, status ditanya langsung ke Midtrans saat halaman tunggu polling*/
 async function gwSync(o) {
   if (!GW_ON || !o || o.status !== 'pending' || !o.code) return;
-  if (Date.now() - ((o.pay && o.pay.syncAt) || 0) < 20000) return;
-  o.pay = o.pay || { channel: o.method }; o.pay.syncAt = Date.now();
+  if (!o.pay) o.pay = { channel: o.method };
+  if (o.pay.channel === CASH_CH) return;
+  if (PAY_PROVIDER === 'tripay' && !o.pay.txId) return;
+  if (Date.now() - (o.pay.syncAt || 0) < 20000) return;
+  o.pay.syncAt = Date.now();
+  if (PAY_PROVIDER === 'tripay') return tpSync(o);
   let j;
   try {
     const r = await fetch(`https://${MT_HOST}/v2/${encodeURIComponent(o.code)}/status`, { headers: { Accept: 'application/json', Authorization: GW_BASIC() } });
@@ -327,6 +362,93 @@ async function gwSync(o) {
   if (!j || !j.transaction_status) return;
   console.log('Sinkron status Midtrans:', o.code, j.transaction_status);
   await applyGw(o, j);
+}
+/* ---------- Tripay: charge + callback + sinkron ---------- */
+const TP_SIGN = (ref, amount) => crypto.createHmac('sha256', TP_PRIV).update(TP_MID + ref + amount).digest('hex');
+const readRaw = req => new Promise((ok, no) => { let s = ''; req.on('data', d => { s += d; if (s.length > 1e5) { req.destroy(); no(err(413, 'Terlalu besar')) } }); req.on('end', () => ok(s)) });
+const tpMail = origin => {
+  const m = String(process.env.TRIPAY_CONTACT_EMAIL || '').trim();
+  if (m && /.+@.+\..+/.test(m)) return m;
+  let h = ''; try { h = new URL(origin).hostname } catch (e) { }
+  return 'billing@' + (h.includes('.') ? h : 'pandatix.id');
+};
+async function tpCharge(o, origin) {
+  if (o.pay.link) return o.pay;
+  if (!TP_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
+  const code = TP_CH[o.pay.channel] || 'QRIS';
+  const amount = Math.round(o.total);
+  const endAt = Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000);
+  const body = {
+    method: code, merchant_ref: o.code, amount,
+    customer_name: (o.nama || 'Pelanggan').slice(0, 50), customer_email: tpMail(origin),
+    order_items: o.items.map(i => ({ sku: i.refId, name: String(i.name).slice(0, 50), price: i.price, quantity: i.qty }))
+      .concat([{ sku: 'biaya-admin', name: 'Biaya admin', price: o.fee, quantity: 1 }]),
+    callback_url: origin + '/api/payments/tripay/callback',
+    return_url: origin + '/#/tiket?id=' + o.id + '&key=' + o.key,
+    expired_time: Math.floor(endAt / 1000), signature: TP_SIGN(o.code, amount)
+  };
+  const r = await fetch(TP_BASE + '/transaction/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + TP_KEY },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  const d = j && j.data;
+  if (!r.ok || !d || !(d.checkout_url || d.pay_code)) {
+    console.error('Tripay charge gagal:', r.status, String(JSON.stringify(j)).slice(0, 300));
+    throw err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.');
+  }
+  Object.assign(o.pay, {
+    provider: 'tripay', txId: d.reference || null, link: d.checkout_url || null, va: d.pay_code || null,
+    type: d.payment_method_code || code, status: String(d.status || 'unpaid').toLowerCase(), at: Date.now()
+  });
+  save();
+  return o.pay;
+}
+async function applyTp(o, d) {
+  const st = String(d.status || '').toUpperCase();
+  o.pay = o.pay || { channel: o.method };
+  Object.assign(o.pay, {
+    provider: 'tripay', channel: o.pay.channel || o.method, status: st.toLowerCase() || o.pay.status,
+    type: d.payment_method_code || o.pay.type || null, va: d.pay_code || o.pay.va || null,
+    txId: d.reference || o.pay.txId || null, link: d.checkout_url || o.pay.link || null,
+    paidAt: d.paid_at || o.pay.paidAt || null, fraud: null, at: Date.now()
+  });
+  const got = Math.round(+d.amount || 0);
+  if (got && got !== Math.round(o.total)) o.pay.flag = 'amount';
+  else if (st === 'PAID') {
+    if (o.status === 'expired') o.status = 'pending';
+    if (o.status === 'pending') { try { await confirmOrder(o, GW_USERS.tripay) } catch (e) { if (e.status !== 409) throw e } }
+  } else if (st === 'EXPIRED') { if (o.status === 'pending') o.status = 'expired' }
+  else if (st === 'FAILED') { if (o.status === 'pending') o.status = 'failed' }
+  save();
+  emit(c => c.kind === 'staff', 'order', { id: o.id });
+  emit(c => c.kind === 'order' && c.orderId === o.id, 'order', pubOrder(o));
+}
+async function tpNotify(req, res) {
+  if (!TP_ON) throw err(503, 'Pembayaran online belum diaktifkan.');
+  const raw = await readRaw(req);
+  const sig = String(req.headers['x-callback-signature'] || '');
+  const exp = crypto.createHmac('sha256', TP_PRIV).update(raw || '').digest('hex');
+  if (!same(sig, exp)) { console.warn('Callback Tripay ditolak: signature tidak cocok'); throw err(403, 'Signature tidak valid'); }
+  let b; try { b = raw ? JSON.parse(raw) : {} } catch (e) { throw err(400, 'Body tidak valid') }
+  const d = b.data || b;
+  const o = findOrderByCode(d.merchant_ref || '') || db.orders.find(x => x.pay && x.pay.txId && x.pay.txId === d.reference);
+  if (!o) return send(res, 200, { success: false, reason: 'order_not_found' });
+  await applyTp(o, d);
+  return send(res, 200, { success: true });
+}
+async function tpSync(o) {
+  let j;
+  try {
+    const r = await fetch(TP_BASE + '/transaction/detail?reference=' + encodeURIComponent(o.pay.txId), { headers: { Accept: 'application/json', Authorization: 'Bearer ' + TP_KEY } });
+    if (!r.ok) return;
+    j = await r.json();
+  } catch (e) { return }
+  const d = j && j.data;
+  if (!d || !d.status) return;
+  console.log('Sinkron status Tripay:', o.code, d.status);
+  await applyTp(o, d);
 }
 function redeem(p, rawCode, ip) {
   const c = String(rawCode || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -452,11 +574,12 @@ const pubPetugas = p => {
 async function api(req, res, u) {
   const m = req.method, p = u.pathname;
   const ip = req.socket.remoteAddress;
-  if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: { gateway: GW_ON, mode: MT_MODE, clientKey: GW_ON ? MT_CLIENT_KEY : '', channels: Object.keys(GW_CH) } });
+  if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: { gateway: GW_ON, provider: PAY_PROVIDER, mode: PAY_PROVIDER === 'tripay' ? TP_MODE : MT_MODE, clientKey: PAY_PROVIDER === 'midtrans' ? MT_CLIENT_KEY : '', channels: PAY_PROVIDER === 'tripay' ? Object.keys(TP_CH) : Object.keys(GW_CH), cash: true } });
   if (m === 'GET' && p === '/api/popularity') { const r = u.searchParams.get('range'); return send(res, 200, popularity(['hari', '7d', 'semua'].includes(r) ? r : '7d')); }
 
   /* notifikasi gateway (body urlencoded, tanpa session) */
   if (m === 'POST' && p === '/api/payments/midtrans/webhook') { limit('gw' + ip, 300, 60e3); return gwNotify(req, res) }
+  if (m === 'POST' && p === '/api/payments/tripay/callback') { limit('gw' + ip, 300, 60e3); return tpNotify(req, res) }
 
   /* pelanggan */
   if (m === 'POST' && p === '/api/orders') {
@@ -476,6 +599,7 @@ async function api(req, res, u) {
     if (!o || !same(o.key, u.searchParams.get('key') || '')) throw err(404, 'Pesanan tidak ditemukan.');
     if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dibayar.');
     if (o.status !== 'pending') throw err(410, 'Pesanan sudah tidak aktif. Buat pesanan baru ya.');
+    if (o.pay && o.pay.channel === CASH_CH) throw err(409, 'Pesanan tunai dibayar langsung di loket.');
     await gwCharge(o, originOf(req));
     return send(res, 200, { ...pubOrder(o), key: o.key });
   }
@@ -586,12 +710,15 @@ async function api(req, res, u) {
     if (!o) throw err(404, 'Kode pesanan tidak ditemukan.'); return send(res, 200, pubOrder(o, false));
   }
   if (p === '/api/kasir/confirm' && m === 'POST') {
-    const usr = need(req, 'admin'); const o = findOrderByCode((await readBody(req)).code);
-    if (!o) throw err(404, 'Kode pesanan tidak ditemukan.'); await confirmOrder(o, usr); return send(res, 200, pubOrder(o));
+    const usr = need(req, 'kasir'); const o = findOrderByCode((await readBody(req)).code);
+    if (!o) throw err(404, 'Kode pesanan tidak ditemukan.');
+    /* kasir hanya boleh menandai lunas pesanan tunai; pembayaran online terbit otomatis dari gerbang */
+    if (o.method !== CASH_CH && usr.role !== 'admin') throw err(403, 'Pembayaran online terbit otomatis, tidak perlu ditandai manual.');
+    await confirmOrder(o, usr); return send(res, 200, pubOrder(o));
   }
   if (p === '/api/kasir/history' && m === 'GET') {
     const usr = need(req, 'kasir'); expireOrders();
-    const l = db.orders.filter(o => o.status === 'confirmed' && (usr.role === 'admin' || o.confirmedBy === usr.id || o.confirmedBy === 'midtrans')).sort((a, b) => b.confirmedAt - a.confirmedAt).slice(0, 40);
+    const l = db.orders.filter(o => o.status === 'confirmed' && (usr.role === 'admin' || o.confirmedBy === usr.id || GW_IDS.includes(o.confirmedBy))).sort((a, b) => b.confirmedAt - a.confirmedAt).slice(0, 40);
     return send(res, 200, { orders: l.map(o => pubOrder(o, false)), pending: db.orders.filter(o => o.status === 'pending').length });
   }
 
@@ -722,7 +849,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x'); let p = decodeURIComponent(u.pathname);
     if (p.startsWith('/api/')) {
-      if (req.method !== 'GET' && !String(req.headers['content-type'] || '').includes('json') && req.method !== 'DELETE' && p !== '/api/payments/midtrans/webhook') throw err(415, 'Content-Type harus JSON');
+      if (req.method !== 'GET' && !String(req.headers['content-type'] || '').includes('json') && req.method !== 'DELETE' && p !== '/api/payments/midtrans/webhook' && p !== '/api/payments/tripay/callback') throw err(415, 'Content-Type harus JSON');
       return await api(req, res, u);
     }
     let file = PAGES[p.replace(/\/$/, '') || '/'];

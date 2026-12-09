@@ -3260,6 +3260,37 @@
           background: #fff
         }
 
+        .subs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 7px;
+          margin: -7px 2px 0 0
+        }
+
+        .subb {
+          font: inherit;
+          font-size: 12.5px;
+          font-weight: 800;
+          color: var(--ink-2, #4B5563);
+          background: #fff;
+          border: 1.5px solid var(--line-2);
+          border-radius: 999px;
+          padding: 7px 13px;
+          cursor: pointer;
+          transition: border-color .16s, color .16s, background .16s
+        }
+
+        .subb:hover {
+          border-color: var(--p-300);
+          color: var(--p)
+        }
+
+        .subb.on {
+          border-color: var(--p);
+          background: var(--p);
+          color: #fff
+        }
+
         .mo .ins {
           font-style: normal;
           font-size: 10px;
@@ -5342,14 +5373,29 @@
     const CH = [
       ['qris', 'QRIS', 'Scan dari aplikasi bank atau e-wallet mana pun', 'qr'],
       ['ewallet', 'E-Wallet', 'GoPay · ShopeePay · DANA · OVO', 'flash'],
-      ['bank', 'Transfer Bank', 'Virtual Account: BCA · BNI · BRI · Mandiri · CIMB · Danamon · SeaBank', 'bank']
+      ['bank', 'Transfer Bank', 'Virtual Account: BCA · BNI · BRI · Mandiri · CIMB · Danamon · SeaBank', 'bank'],
+      ['tunai', 'Tunai di Loket', 'Pesan sekarang, bayar cash di kasir sebelum masuk', 'cash']
     ];
-    const CH_LEGACY = { tunai: 'Tunai Loket', all: 'Semua metode', card: 'Kartu Kredit/Debit', cstore: 'Minimarket' };
-    const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', ovo: 'OVO', oci: 'OVO', linkaja: 'LinkAja', bank_transfer: 'Transfer Bank', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA', danamon: 'Danamon', seabank: 'SeaBank', bsi: 'BSI', echannel: 'Mandiri Bill' };
-    const chOf = k => CH.find(c => c[0] === k) || CH[0];
-    const chLabel = k => CH_LEGACY[k] || chOf(k)[1];
+    /* kanal konkret Tripay per keluarga; keluarga tetap dipakai untuk pelaporan */
+    const TP_SUB = {
+      ewallet: [['gopay', 'GoPay'], ['shopeepay', 'ShopeePay'], ['dana', 'DANA'], ['ovo', 'OVO']],
+      bank: [['bcava', 'BCA'], ['briva', 'BRI'], ['bniva', 'BNI'], ['mandiriva', 'Mandiri'], ['cimbva', 'CIMB Niaga'], ['permatava', 'Permata'], ['bsiva', 'BSI'], ['danamonva', 'Danamon'], ['ocbcva', 'OCBC']]
+    };
+    const TP_LBL = { qris: 'QRIS', dana: 'DANA', ovo: 'OVO', shopeepay: 'ShopeePay', gopay: 'GoPay', tunai: 'Tunai Loket', bcava: 'Virtual Account BCA', briva: 'Virtual Account BRI', bniva: 'Virtual Account BNI', mandiriva: 'Virtual Account Mandiri', permatava: 'Virtual Account Permata', cimbva: 'Virtual Account CIMB Niaga', bsiva: 'Virtual Account BSI', danamonva: 'Virtual Account Danamon', ocbcva: 'Virtual Account OCBC' };
+    const FAMP = { qris: 'qris', tunai: 'tunai', dana: 'ewallet', ovo: 'ewallet', shopeepay: 'ewallet', gopay: 'ewallet', bcava: 'bank', briva: 'bank', bniva: 'bank', mandiriva: 'bank', permatava: 'bank', cimbva: 'bank', bsiva: 'bank', danamonva: 'bank', ocbcva: 'bank' };
+    const CH_LEGACY = { all: 'Semua metode', card: 'Kartu Kredit/Debit', cstore: 'Minimarket' };
+    const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', ovo: 'OVO', oci: 'OVO', linkaja: 'LinkAja', bank_transfer: 'Transfer Bank', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA', danamon: 'Danamon', seabank: 'SeaBank', bsi: 'BSI', echannel: 'Mandiri Bill', bcava: 'Virtual Account BCA', briva: 'Virtual Account BRI', bniva: 'Virtual Account BNI', mandiriva: 'Virtual Account Mandiri', permatava: 'Virtual Account Permata', cimbva: 'Virtual Account CIMB Niaga', bsiva: 'Virtual Account BSI', danamonva: 'Virtual Account Danamon', ocbcva: 'Virtual Account OCBC' };
+    const payInfo = () => (CAT && CAT.pay) || {};
+    const isTP = () => payInfo().provider === 'tripay';
+    const isCash = k => (FAMP[k] || k) === 'tunai';
+    const famOfCh = k => FAMP[k] || k;
+    const tpSubs = fam => isTP() ? (TP_SUB[fam] || []).filter(s => !(payInfo().channels || []).length || payInfo().channels.includes(s[0])) : [];
+    const chOf = k => CH.find(c => c[0] === famOfCh(k)) || CH[0];
+    const chLabel = k => TP_LBL[k] || CH_LEGACY[k] || chOf(k)[1];
     const payLabel = o => (o && o.pay && GWTYPE[String(o.pay.type || '').toLowerCase()]) || chLabel(o && o.method);
-    const gwoff = () => !(CAT && CAT.pay && CAT.pay.gateway);
+    const gwoff = () => !payInfo().gateway;
+    const selCh = k => { const s = tpSubs(k); payChannel = s.length ? s[0][0] : k; drawPay() };
+    const selSub = k => { payChannel = k; drawPay() };
     const calc = () => { const sub = cart.reduce((s, c) => s + ref(c.type, c.id).harga * c.qty, 0); return { sub, fee: cart.length ? CAT.fee : 0, total: sub + (cart.length ? CAT.fee : 0) } };
     function pgBayar() {
       cart = cart.filter(c => ref(c.type, c.id)); saveCart();
@@ -5404,19 +5450,25 @@
         const r = ref(c.type, c.id), nm = itemName(r);
         return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)} / tiket</span></div><div class="q"><button type="button" class="del del-ic" onclick="rmCart(${i})" aria-label="${L('Hapus ' + nm + ' dari pesanan')}">${ico('trash', 15, 2.2)}</button>${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><div class="a">${rp(r.harga * c.qty)}</div></div>`
       }).join('');
-      const off = gwoff();
-      $('#mls').innerHTML = CH.map(c => `<button class="mo ${payChannel === c[0] ? 'on' : ''}" ${off ? 'disabled' : ''} onclick="payChannel='${c[0]}';drawPay()" aria-pressed="${payChannel === c[0]}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(c[2])}</span></span><span class="rd" aria-hidden="true"></span></button>`).join('')
-        + (off ? `<div class="gwnote bad">${ico('info', 16, 2.2)} <span>${L('Pembayaran online belum diaktifkan. Hubungi admin PANDATIX.')}</span></div>` : '');
+      const off = gwoff(), fam = famOfCh(payChannel);
+      const chips = f => { const s = tpSubs(f); return s.length ? `<div class="subs" role="group" aria-label="${L('Pilih kanal')}">${s.map(x => `<button type="button" class="subb${payChannel === x[0] ? ' on' : ''}" onclick="selSub('${x[0]}')" aria-pressed="${payChannel === x[0]}">${esc(x[1])}</button>`).join('')}</div>` : '' };
+      $('#mls').innerHTML = CH.map(c => {
+        const on = fam === c[0], lock = off && c[0] !== 'tunai', s = tpSubs(c[0]);
+        const sb = s.length ? (c[0] === 'bank' ? 'Pilih bank virtual account' : 'Pilih aplikasinya') : c[2];
+        return `<button class="mo ${on ? 'on' : ''}" ${lock ? 'disabled' : ''} onclick="selCh('${c[0]}')" aria-pressed="${on}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(sb)}</span></span><span class="rd" aria-hidden="true"></span></button>` + (on ? chips(c[0]) : '');
+      }).join('')
+        + (off ? `<div class="gwnote">${ico('info', 16, 2.2)} <span>${L('Pembayaran online belum diaktifkan. Kamu tetap bisa pesan dan bayar tunai di loket.')}</span></div>`
+          : `<div class="gwnote">${ico('shield', 16, 2.2)} <span>${L('Pembayaran diproses aman dan otomatis. Begitu uang masuk, tiket langsung terbit — tidak perlu antre di loket.')}</span></div>`);
       drawTotals();
     }
     function drawTotals() {
       const empty = !cart.length;
-      const t = calc(), M = chOf(payChannel);
+      const t = calc(), M = chOf(payChannel), cash = isCash(payChannel);
       $('#nrs').innerHTML = (empty ? '' : cart.map(c => { const r = ref(c.type, c.id); return `<div class="nr" ><span>${esc(itemName(r))} × ${c.qty}</span><b>${rp(r.harga * c.qty)}</b></div> ` }).join(''))
-        + `<div class="nr" ><span>${L('Biaya admin')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(M[1])}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
+        + `<div class="nr" ><span>${L('Biaya admin')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(chLabel(payChannel))}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
       const b = $('#pay'); if (b) {
-        b.disabled = empty || gwoff();
-        b.innerHTML = (empty ? L('Bayar sekarang') : L('Bayar') + ' ' + rp(t.total)) + ' ' + ico('right', 18, 2.6);
+        b.disabled = empty || (!cash && gwoff());
+        b.innerHTML = (empty ? L('Bayar sekarang') : cash ? L('Pesan & bayar di loket') : L('Bayar') + ' ' + rp(t.total)) + ' ' + ico('right', 18, 2.6);
       }
     }
     function cartQty(d, el, i) {
@@ -5453,7 +5505,8 @@
     }
     async function bayar() {
       if (!cart.length) return;
-      if (gwoff()) { toast(L('Pembayaran online belum diaktifkan.'), true); return }
+      const cash = isCash(payChannel);
+      if (gwoff() && !cash) { toast(L('Pembayaran online belum diaktifkan.'), true); return }
       const nm = $('#nm'); if (nm.value.trim().length < 2) { nm.classList.add('err'); $('#nmE').hidden = false; nm.focus(); nm.style.animation = 'shake .4s'; setTimeout(() => nm.style.animation = '', 450); return }
       const b = $('#pay'); b.disabled = true; b.innerHTML = `<span class="spin" ></span> ${ L('Memproses…') } `;
       try {
@@ -5481,6 +5534,8 @@
     }
     async function openSnap(o) {
       const pay = (o && o.pay) || {};
+      if (pay.channel === 'tunai') { toast(L('Pesanan dibuat. Tunjukkan kodenya di loket untuk bayar tunai.'), 'info'); return }
+      if (isTP()) { if (pay.link) location.href = pay.link; else toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
       if (!pay.token) { toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
       const ready = await loadSnap();
       if (!ready || !window.snap) { if (pay.link) location.href = pay.link; else toast(L('Halaman pembayaran gagal dimuat.'), true); return }
@@ -5526,14 +5581,23 @@
       const el = $('#wt'); if (!el) return;
       if (o.status === 'expired') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Pembayaran tidak selesai dalam batas waktu. Buat pesanan baru untuk melanjutkan.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
       if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Coba lagi dengan metode lain.')}</p><button class="btn block" onclick="go('/bayar')">${L('Pilih metode lain')} ${ico('right', 17, 2.6)}</button><button class="chg" onclick="badOrder()">${L('Mulai dari awal')}</button>`; return }
-      if (o.pay && (o.pay.status === 'settlement' || o.pay.status === 'capture')) {
+      if (o.pay && ['settlement', 'capture', 'paid'].includes(String(o.pay.status))) {
         el.innerHTML = `<div class="hg-c ok">${ico('checkc', 28, 2)}</div><h2>${L('Pembayaran diterima')}</h2><p class="s">${L('Tiket sedang diterbitkan otomatis, tahan sebentar ya.')}</p><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:26px;height:26px"></span>`;
+        return;
+      }
+      if (o.pay && o.pay.channel === 'tunai') {
+        el.innerHTML = `<div class="hg-c">${ico('cash', 28, 2)}</div><h2>${L('Bayar tunai di loket')}</h2>
+  <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
+  <span class="scanp"><i></i>${L('Menunggu pembayaran di loket')}</span>
+  <div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>
+  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Serahkan kode ini ke kasir dan bayar tunai. Begitu staf menandai lunas, tiket langsung terbit di halaman ini. Batas waktu 2 jam.')}</span></div>
+  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>`;
         return;
       }
       const va = o.pay && o.pay.va;
       el.innerHTML = `<div class="hg-c">${ico('wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
   <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
-  <button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L(o.pay && o.pay.token ? 'Lanjut bayar' : 'Bayar sekarang')} ${rp(o.total)}</button>
+  <button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L(o.pay && (o.pay.token || o.pay.link) ? 'Lanjut bayar' : 'Bayar sekarang')} ${rp(o.total)}</button>
   <span class="scanp"><i></i>${va ? esc(L('Kode bayar') + ': ' + va) : L('Menunggu pembayaranmu masuk')}</span>
   <div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>
   <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Begitu pembayaran masuk, tiket langsung terbit dan halaman ini membuka tiketmu otomatis. Batas waktu bayar 2 jam.')}</span></div>
