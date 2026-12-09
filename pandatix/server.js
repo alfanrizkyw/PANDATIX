@@ -504,6 +504,8 @@ function markPayFail(o, e) {
   emit(c => c.kind === 'staff', 'order', { id: o.id });
 }
 const snapTime = ms => new Date(+ms + 7 * 3600e3).toISOString().slice(0, 19).replace('T', ' ') + ' +0700';
+/* gerbang yang sedang padat bukan kegagalan: pembeli perlu tahu cukup menunggu sebentar */
+const payFailMsg = st => st === 429 ? 'Lalu lintas pembayaran sedang padat. Tunggu sebentar lalu coba lagi ya.' : 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.';
 async function gwCharge(o, origin) {
   o.pay = o.pay || { channel: o.method };
   if (o.pay.channel === CASH_CH) return o.pay;
@@ -543,7 +545,7 @@ async function gwCharge(o, origin) {
     const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 300);
     console.error('Midtrans charge gagal:', detail);
     o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
-    const e = err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.'); e.gw = detail; throw e;
+    const e = err(502, payFailMsg(r.status)); e.gw = detail; throw e;
   }
   o.pay.token = j.token; o.pay.link = j.redirect_url || null; o.pay.txId = j.transaction_id || null; o.pay.at = Date.now(); o.pay.provider = 'midtrans';
   save();
@@ -673,7 +675,7 @@ async function tpCharge(o, origin) {
     const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 300);
     console.error('Tripay charge gagal:', detail);
     o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
-    const e = err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.'); e.gw = detail; throw e;
+    const e = err(502, payFailMsg(r.status)); e.gw = detail; throw e;
   }
   Object.assign(o.pay, {
     provider: 'tripay', txId: d.reference || null, link: d.checkout_url || null, va: d.pay_code || null,
@@ -822,7 +824,7 @@ async function xeCharge(o, origin) {
     }
     console.error('Xendit charge gagal:', detail);
     o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
-    const e = err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.'); e.gw = detail; throw e;
+    const e = err(502, payFailMsg(r.status)); e.gw = detail; throw e;
   }
   const vals = xeVals(j);
   const qr = xePick(j, 'PRESENT_TO_CUSTOMER', 'QR_STRING') || vals.find(v => /^000201/.test(v) && v.length > 120) || xeDig(j);
@@ -859,7 +861,7 @@ async function xeCharge(o, origin) {
     const detail = 'instruksi bayar kosong ' + String(JSON.stringify(o.pay.raw || {})).slice(0, 260);
     gwLast = { at: Date.now(), channel: code, detail };
     o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
-    const e = err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.'); e.gw = detail; throw e;
+    const e = err(502, payFailMsg(r.status)); e.gw = detail; throw e;
   }
   save();
   return o.pay;
