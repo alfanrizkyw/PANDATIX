@@ -227,7 +227,7 @@ function pubOrder(o, withTickets = true) {
     id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
     status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
   };
-  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, qr: o.pay.qr || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null) };
+  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, qr: o.pay.qr || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null), err: o.pay.err || null };
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
   if (withTickets && o.pay) { r.pay = r.pay || {}; r.pay.token = o.pay.token || null; r.pay.link = o.pay.link || null }
   return r;
@@ -481,6 +481,20 @@ const xePick = (j, type, desc) => {
 };
 /* jumlah yang benar-benar tertangkap hanya ada di payload webhook, hasil polling dianggap sesuai tagihan */
 const xeAmount = d => Math.round((Array.isArray(d.captures) ? d.captures.reduce((s, x) => s + (+x.capture_amount || 0), 0) : 0) || +d.amount || 0);
+const xeDrops = new Set();
+const xeBadField = j => {
+  const e = (j && (j.validation_error || j.error)) || null;
+  const arr = e && (Array.isArray(e) ? e : e.errors);
+  const f = String((arr && arr[0] && (arr[0].field || arr[0].code)) || '');
+  return /^[a-z_][\w.]*$/i.test(f) ? f : '';
+};
+const xeDrop = (body, f) => {
+  const p = f.split('.'); let cur = body;
+  for (let i = 0; i < p.length - 1 && cur; i++) cur = cur[p[i]];
+  const last = p[p.length - 1];
+  if (!cur || !(last in cur)) return false;
+  delete cur[last]; return true;
+};
 async function xeCharge(o, origin) {
   if (o.pay.provider === 'xendit' && o.pay.txId) return o.pay;
   if (!XE_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
@@ -503,11 +517,21 @@ async function xeCharge(o, origin) {
     },
     metadata: { order_code: o.code }
   };
-  const r = await fetch(XE_BASE + '/v3/payment_requests', { method: 'POST', headers: xeHdr(), body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
+  const r1 = await fetch(XE_BASE + '/v3/payment_requests', { method: 'POST', headers: xeHdr(), body: JSON.stringify(body) });
+  let r = r1, j = await r1.json().catch(() => ({}));
+  /* beberapa kanal menolak field tertentu di channel_properties: buang field yang disebut, lalu coba lagi */
+  for (let i = 0; i < 3 && !r.ok && !j.payment_request_id && r.status === 400; i++) {
+    const f = xeBadField(j);
+    if (!f || !xeDrop(body, f)) break;
+    xeDrops.add(f);
+    r = await fetch(XE_BASE + '/v3/payment_requests', { method: 'POST', headers: xeHdr(), body: JSON.stringify(body) });
+    j = await r.json().catch(() => ({}));
+  }
   if (!r.ok || !j.payment_request_id) {
-    console.error('Xendit charge gagal:', r.status, String(JSON.stringify(j)).slice(0, 300));
-    throw err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.');
+    const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 400);
+    console.error('Xendit charge gagal:', detail);
+    o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
+    const e = err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.'); e.gw = detail; throw e;
   }
   Object.assign(o.pay, {
     provider: 'xendit', txId: j.payment_request_id, link: xePick(j, 'REDIRECT_CUSTOMER', 'WEB_URL'),
@@ -871,6 +895,21 @@ async function api(req, res, u) {
     if (o.status !== 'pending') throw err(409, 'Pesanan ini sudah ' + o.status + '.');
     await xeSimulate(o);
     return send(res, 200, pubOrder(o));
+  }
+  /* diagnosa gerbang: panggilan percobaan, kunci tidak pernah ikut terbawa */
+  if (p === '/api/admin/gw-probe' && m === 'GET') {
+    need(req, '__admin__');
+    const ch = String(u.searchParams.get('channel') || 'qris').toLowerCase().replace(/[^a-z0-9_]/g, '');
+    const kind = !XE_KEY ? 'kosong' : /^xnd_public/i.test(XE_KEY) ? 'public key (seharusnya secret key)'
+      : /^xnd_development_/.test(XE_KEY) ? 'secret test mode' : /^xnd_live_/.test(XE_KEY) ? 'secret live mode'
+        : /^\s|\s|["']/.test(XE_KEY) ? 'ada spasi atau tanda kutip di tepi' : 'format tidak dikenal';
+    const out = { provider: PAY_PROVIDER, keyLen: XE_KEY.length, keyKind: kind, channel: ch, dropped: [...xeDrops] };
+    const o = { id: 'probe', key: 'probe', code: 'PROBE' + Date.now().toString(36).toUpperCase(), nama: 'Probe Admin', total: 60000, createdAt: Date.now(), method: famOf(ch), pay: { channel: ch } };
+    try {
+      await xeCharge(o, originOf(req));
+      Object.assign(out, { ok: true, status: o.pay.status, type: o.pay.type, qr: !!o.pay.qr, va: !!o.pay.va, link: !!o.pay.link, len: { qr: (o.pay.qr || '').length, va: (o.pay.va || '').length } });
+    } catch (e) { Object.assign(out, { ok: false, error: e.message, gateway: e.gw || null }) }
+    return send(res, 200, out);
   }
   if (p === '/api/kasir/history' && m === 'GET') {
     const usr = need(req, 'kasir'); expireOrders();
