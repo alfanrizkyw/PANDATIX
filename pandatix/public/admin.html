@@ -18,6 +18,10 @@
 .lk{display:flex;gap:8px;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;min-width:0}
 .lk code{flex:1;min-width:0;font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
+.gwbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 18px;margin-bottom:22px}
+.gwbar .t{flex:1;min-width:220px}.gwbar .t b{display:block;font-size:14px}.gwbar .t small{font-size:12px;color:var(--ink-3)}
+.gwbar .tag{height:26px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--p-cont);color:var(--p)}
+.gwbar .tag.off{background:#F1F4F1;color:var(--ink-3)}
 .btn-w.red{color:var(--e);border-color:#F3C4C0}.btn-w.red:hover{background:var(--e-cont)}
 .btn-w{height:36px;padding:0 12px;font-size:12.5px}
 .nop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--ink-3);font-size:13px}
@@ -60,10 +64,26 @@
 let D=null,tab='petugas',POP=null,popRange='7d',popBusy=false;
 Shell.boot({roles:[],roleLabel:'Admin',idPrefix:'ADMIN',onReady(main){
   main.innerHTML=`<div class="ttl"><div><h1>Panel Admin</h1><p>Kelola akun petugas wahana, penugasan wahana, staf kasir/keuangan. Pantau wahana yang paling sering dikunjungi.</p></div></div>
-  <div class="kpis" id="kp"></div><div class="tabs3" id="tb"></div><div id="body"></div>
+  <div class="kpis" id="kp"></div><div class="card gwbar" id="gw"></div><div class="tabs3" id="tb"></div><div id="body"></div>
   <div class="mq" id="mReassign"><div class="in" style="text-align:left"><h3 style="margin-bottom:6px">Ganti Wahana Petugas</h3><p id="mrName" style="color:var(--ink-2);font-size:13px;margin-bottom:14px"></p><div class="field" style="margin-bottom:16px"><label>Pilih Wahana</label><select class="inp sel" id="mrWahana"></select></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-w" onclick="$('#mReassign').classList.remove('show')">Batal</button><button class="btn" id="mrSave">Simpan</button></div></div></div>`;
-  load();const d=debounce(load,200);Shell.stream({scan:d,order:d,_reconnect:d});
+  load();api('/api/catalog').then(c=>{GP=c.pay;drawGw()}).catch(()=>{})
+  const d=debounce(load,200);Shell.stream({scan:d,order:d,paymode:o=>{GP=o;drawGw()},_reconnect:d});
 }});
+let GP=null;
+const PRN={test:'Gerbang Uji PANDATIX',xendit:'Xendit',tripay:'Tripay',midtrans:'Midtrans','':'Belum Ada Gerbang'};
+function drawGw(){
+  const el=$('#gw');if(!el)return;
+  if(!GP){el.innerHTML='<small>Memuat status pembayaran…</small>';return}
+  const canSwitch=!GP.provider||GP.provider==='test';
+  el.innerHTML=`<span class="tag ${GP.gateway?'':'off'}">${GP.gateway?(GP.provider==='test'?'MODE UJI':'LIVE'):'NONAKTIF'}</span>
+  <div class="t"><b>Gerbang pembayaran: ${esc(PRN[GP.provider]||GP.provider)}</b><small>${GP.cash?'Tunai di loket aktif · ':''}${GP.gateway?GP.channels.length+' kanal siap dipakai':'Nyalakan gerbang uji supaya semua kanal bisa dites tanpa uang nyata'}</small></div>
+  ${canSwitch?`<button class="btn ${GP.simulate?'btn-out':''}" id="gwT" onclick="togGw(this)">${GP.simulate?'Matikan Mode Uji':'Aktifkan Mode Uji'}</button>`:''}`;
+}
+async function togGw(b){
+  if(b)b.disabled=true;
+  try{GP=await api('/api/admin/gw-test',{method:'POST',body:{on:!(GP&&GP.simulate)}});drawGw();toast(GP.simulate?'Mode uji aktif: semua kanal pembayaran bisa dites tanpa uang.':'Mode uji dimatikan. Pembayaran online tidak ada yang bisa diproses sampai gerbang dipasang.')}
+  catch(e){toast(e.message,true);if(b)b.disabled=false}
+}
 async function load(){try{D=await api('/api/admin/overview');if(tab==='popularitas')POP=null;draw()}catch(e){toast(e.message,true)}}
 function draw(){
   const act=D.petugas.filter(p=>p.active).length;

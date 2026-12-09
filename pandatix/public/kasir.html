@@ -55,9 +55,12 @@ Shell.boot({roles:['kasir'],roleLabel:'Kasir',idPrefix:'KASIR',onReady(main,u){
   <div class="card scan-card"><button class="btn" onclick="openCam()">${ico('cam',18,2)} Scan QR Tiket</button><form class="f" onsubmit="manual(event)"><input class="inp" id="mc" placeholder="atau ketik kode, cth. PTX-1234-5678" autocapitalize="characters" autocomplete="off"><button class="btn btn-out" style="flex-shrink:0">Cari</button></form><span class="chip brown" id="pc" style="height:30px;padding:0 14px"></span></div>
   <div class="kg"><section class="card pn" id="L"></section><section class="card pn" id="Rr"></section></div>
   <div class="cam" id="cam"><video id="vid" muted playsinline></video><div class="tp2"><span>Arahkan ke QR tiket pelanggan</span><button class="x" onclick="closeCam()" aria-label="Tutup">${ico('x',20,2.4)}</button></div><div class="fr"></div><p id="camMsg">Menyiapkan kamera…</p></div>`;
+  api('/api/catalog').then(c=>{KP=c.pay;drawL()}).catch(()=>{});
   loadHist().then(()=>{const q=new URLSearchParams(location.search).get('order');if(q){history.replaceState(null,'','/kasir');lookup(q)}});
   const d=debounce(loadHist,150);Shell.stream({order:d,_reconnect:d});
 }});
+let KP=null;
+const canSim=o=>!!(KP&&KP.simulate&&o&&o.status==='pending'&&o.method!=='tunai'&&['test','xendit'].includes(KP.provider)&&Shell.me&&Shell.me.role==='admin');
 async function loadHist(){try{const r=await api('/api/kasir/history');hist=r.orders;$('#pc').textContent=r.pending+' pesanan menunggu';if(!sel&&!pending)latest=hist[0]||null;drawL();drawR()}catch(e){}}
 async function lookup(code){
   try{const o=await api('/api/kasir/lookup?code='+encodeURIComponent(code));
@@ -89,7 +92,7 @@ function body(o,pend){
   <div class="tot"><div><h4>Total Akhir</h4><small>${pend?'Tiket terbit otomatis setelah pelanggan bayar':'Sudah dibayar online (Lunas)'}</small></div><b>${rp(o.total)}</b></div>
   ${pend?`<div class="gwnote" style="margin-top:18px">${ico('info',16,2.2)}<span>${o.method==='tunai'?'Pelanggan membayar cash di loket ini. Setelah uang diterima, tandai lunas supaya tiket langsung terbit.':'Pesanan ini belum terbayar. Bila pelanggan sudah bayar tapi status masih begini, minta ia menekan “Lanjut bayar” atau cek kembali sebentar — tiket terbit otomatis, tidak perlu konfirmasi manual.'}</span></div>`:''}
   ${pend&&o.method==='tunai'?`<button class="btn" style="width:100%;margin-top:12px" onclick="markPaid('${o.code}',this)">${ico('cash',18,2.2)} Tandai Lunas · ${rp(o.total)}</button>`:''}
-  ${pend&&o.pay&&o.pay.provider==='xendit'&&Shell.me&&Shell.me.role==='admin'?`<button class="btn btn-out" style="width:100%;margin-top:10px" onclick="simPay('${o.code}',this)">${ico('flash',18,2.2)} Simulasi Pembayaran · ${rp(o.total)}</button>`:''}`;
+  ${pend&&canSim(o)?`<button class="btn btn-out" style="width:100%;margin-top:10px" onclick="simPay('${o.code}',this)">${ico('flash',18,2.2)} Simulasi Pembayaran · ${rp(o.total)}</button>`:''}`;
 }
 async function simPay(code,b){
   if(b){b.disabled=true;b.innerHTML='Menyiapkan…'}

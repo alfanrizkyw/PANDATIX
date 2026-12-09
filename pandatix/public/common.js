@@ -61,9 +61,14 @@ const fTimeS=t=>fTime(t)+'.'+String(W(t).getUTCSeconds()).padStart(2,'0');
 async function api(url,opt={}){
   const o={method:opt.method||'GET',headers:{...(opt.headers||{})},cache:'no-store'};
   if(opt.body!==undefined){o.body=JSON.stringify(opt.body);o.headers['Content-Type']='application/json'}
-  let r;try{r=await fetch(url,o)}catch(e){throw new Error('Tidak dapat terhubung ke server.')}
+  const tries=o.method==='GET'?(opt.tries||2):1;
+  let r,last;
+  for(let i=0;i<tries;i++){
+    try{r=await fetch(url,o);break}catch(e){last=e;if(i+1<tries)await new Promise(t=>setTimeout(t,400*(i+1)))}
+  }
+  if(!r){const e=new Error('Tidak dapat terhubung ke server.');e.net=true;throw e}
   const j=await r.json().catch(()=>({}));
-  if(!r.ok){const e=new Error(j.error||'Terjadi kesalahan');e.status=r.status;throw e}
+  if(!r.ok){const e=new Error(j.error||'Terjadi kesalahan');e.status=r.status;e.body=j;throw e}
   return j;
 }
 const TOAST_MS=2400;
@@ -107,12 +112,27 @@ function qrCanvas(ctx,text,x,y,size){
   const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=size/n;ctx.fillStyle='#181C19';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))ctx.fillRect(Math.round(x+c*m),Math.round(y+r*m),Math.ceil(m),Math.ceil(m));
 }
-/* SSE dengan auto reconnect */
-function listen(url,handlers,onState){
-  let es,dead=false;
-  const open=()=>{if(dead)return;es=new EventSource(url);es.onopen=()=>onState&&onState(true);es.onerror=()=>{onState&&onState(false)};
-    for(const k in handlers)es.addEventListener(k,e=>{try{handlers[k](JSON.parse(e.data))}catch(x){}});};
-  open();return{close(){dead=true;es&&es.close()}};
+/* SSE tahan mati: sambung ulang bertahap + cadangan tarik data berkala */
+function listen(url,handlers,onState,opt={}){
+  let es,dead=false,wait=null,poll=null,live=false,fails=0;
+  const say=v=>{if(v!==live){live=v;onState&&onState(v)}};
+  const stop=()=>{clearTimeout(wait);wait=null;if(es){try{es.close()}catch(e){}es=null}};
+  const beat=()=>{fails=0;if(poll){clearInterval(poll);poll=null}opt.data&&opt.data();say(true)};
+  const open=()=>{
+    if(dead)return;stop();
+    try{es=new EventSource(url)}catch(e){return fail()}
+    es.onopen=beat;
+    es.onerror=()=>fail();
+    for(const k in handlers)es.addEventListener(k,e=>{beat();try{handlers[k](JSON.parse(e.data))}catch(x){}});
+  };
+  const fail=()=>{
+    stop();say(false);fails++;
+    const back=Math.min(15000,1000*2**Math.min(fails,4));
+    wait=setTimeout(open,back);
+    if(opt.poll&&!poll)poll=setInterval(()=>{if(!dead)try{opt.poll()}catch(e){}},opt.every||4000);
+  };
+  open();
+  return{close(){dead=true;stop();clearInterval(poll);poll=null},get live(){return live}};
 }
 /* kamera scanner (BarcodeDetector -> fallback jsQR) */
 class Scanner{

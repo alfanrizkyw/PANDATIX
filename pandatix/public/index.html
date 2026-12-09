@@ -4771,10 +4771,15 @@
     };
     /* ---------- state ---------- */
     let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'qris', payNama = '', tab = 'tiket', cur = null, pinSel = null;
+    let ORDERS = [], WSET = [], PSET = [], TK = [], WT = null;
     let undoBuf = null, undoTimer = null, modalOpen = null;
     const pkQty = {}, wQty = {};
     const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
     cart = ls.get('ptx_cart') || []; order = ls.get('ptx_order');
+    ORDERS = ls.get('ptx_orders') || (order ? [order] : []);
+    /* dompet pesanan: tiket dari pesanan lama tidak boleh hilang saat membeli lagi */
+    const ordAdd = o => { if (!o || !o.id) return; ORDERS = [{ id: o.id, key: o.key, code: o.code }].concat(ORDERS.filter(x => x && x.id !== o.id)).slice(0, 25); ls.set('ptx_orders', ORDERS) };
+    const ordDel = id => { ORDERS = ORDERS.filter(x => x.id !== id); ls.set('ptx_orders', ORDERS); WSET = WSET.filter(x => x.id !== id); PSET = PSET.filter(x => x.id !== id); if (order && order.id === id) { order = null; ls.del('ptx_order') } };
     const saveCart = () => { ls.set('ptx_cart', cart); updateCartBadge(); };
     const wById = id => CAT.wahana.find(w => w.id === id), pById = id => CAT.paket.find(p => p.id === id);
     const ref = (type, id) => type === 'paket' ? pById(id) : wById(id);
@@ -5383,15 +5388,23 @@
     };
     const TP_LBL = { qris: 'QRIS', dana: 'DANA', ovo: 'OVO', shopeepay: 'ShopeePay', gopay: 'GoPay', linkaja: 'LinkAja', tunai: 'Tunai Loket', bcava: 'Virtual Account BCA', briva: 'Virtual Account BRI', bniva: 'Virtual Account BNI', mandiriva: 'Virtual Account Mandiri', permatava: 'Virtual Account Permata', cimbva: 'Virtual Account CIMB Niaga', bsiva: 'Virtual Account BSI', danamonva: 'Virtual Account Danamon', ocbcva: 'Virtual Account OCBC' };
     const FAMP = { qris: 'qris', tunai: 'tunai', dana: 'ewallet', ovo: 'ewallet', shopeepay: 'ewallet', gopay: 'ewallet', linkaja: 'ewallet', bcava: 'bank', briva: 'bank', bniva: 'bank', mandiriva: 'bank', permatava: 'bank', cimbva: 'bank', bsiva: 'bank', danamonva: 'bank', ocbcva: 'bank' };
+    /* samakan daftar kanal dengan gerbang aktif: gerbang uji PANDATIX memakai kanal yang sama seperti gerbang lain */
+    const TEST_SUB = {
+      ewallet: [['gopay', 'GoPay'], ['shopeepay', 'ShopeePay'], ['dana', 'DANA'], ['ovo', 'OVO'], ['linkaja', 'LinkAja']],
+      bank: [['bcava', 'BCA'], ['briva', 'BRI'], ['bniva', 'BNI'], ['mandiriva', 'Mandiri'], ['cimbva', 'CIMB Niaga'], ['permatava', 'Permata'], ['bsiva', 'BSI']]
+    };
+    const listCh = () => { const p = payInfo(); return p.provider === 'test' ? TEST_SUB : p.provider === 'tripay' || p.provider === 'xendit' ? TP_SUB : null };
     const CH_LEGACY = { all: 'Semua metode', card: 'Kartu Kredit/Debit', cstore: 'Minimarket' };
     const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', ovo: 'OVO', oci: 'OVO', linkaja: 'LinkAja', bank_transfer: 'Transfer Bank', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA', danamon: 'Danamon', seabank: 'SeaBank', bsi: 'BSI', echannel: 'Mandiri Bill', bcava: 'Virtual Account BCA', briva: 'Virtual Account BRI', bniva: 'Virtual Account BNI', mandiriva: 'Virtual Account Mandiri', permatava: 'Virtual Account Permata', cimbva: 'Virtual Account CIMB Niaga', bsiva: 'Virtual Account BSI', danamonva: 'Virtual Account Danamon', ocbcva: 'Virtual Account OCBC', bca_virtual_account: 'Virtual Account BCA', bni_virtual_account: 'Virtual Account BNI', bri_virtual_account: 'Virtual Account BRI', mandiri_virtual_account: 'Virtual Account Mandiri', permata_virtual_account: 'Virtual Account Permata', cimb_virtual_account: 'Virtual Account CIMB Niaga', bsi_virtual_account: 'Virtual Account BSI', muamalat_virtual_account: 'Virtual Account Muamalat', cards: 'Kartu Kredit/Debit' };
     const payInfo = () => (CAT && CAT.pay) || {};
     const isTP = () => payInfo().provider === 'tripay';
     const isXE = () => payInfo().provider === 'xendit';
-    const isSub = () => isTP() || isXE();
+    const isTST = () => payInfo().provider === 'test';
+    const isSub = () => isTP() || isXE() || isTST();
+    const simOn = () => !!payInfo().simulate;
     const isCash = k => (FAMP[k] || k) === 'tunai';
     const famOfCh = k => FAMP[k] || k;
-    const tpSubs = fam => isSub() ? (TP_SUB[fam] || []).filter(s => !(payInfo().channels || []).length || payInfo().channels.includes(s[0])) : [];
+    const tpSubs = fam => isSub() ? ((listCh() || TP_SUB)[fam] || []).filter(s => !(payInfo().channels || []).length || payInfo().channels.includes(s[0])) : [];
     const chOf = k => CH.find(c => c[0] === famOfCh(k)) || CH[0];
     const chLabel = k => TP_LBL[k] || CH_LEGACY[k] || chOf(k)[1];
     const payLabel = o => (o && o.pay && GWTYPE[String(o.pay.type || '').toLowerCase()]) || chLabel(o && o.method);
@@ -5460,7 +5473,8 @@
         return `<button class="mo ${on ? 'on' : ''}" ${lock ? 'disabled' : ''} onclick="selCh('${c[0]}')" aria-pressed="${on}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(sb)}</span></span><span class="rd" aria-hidden="true"></span></button>` + (on ? chips(c[0]) : '');
       }).join('')
         + (off ? `<div class="gwnote">${ico('info', 16, 2.2)} <span>${L('Pembayaran online belum diaktifkan. Kamu tetap bisa pesan dan bayar tunai di loket.')}</span></div>`
-          : `<div class="gwnote">${ico('shield', 16, 2.2)} <span>${L('Pembayaran diproses aman dan otomatis. Begitu uang masuk, tiket langsung terbit — tidak perlu antre di loket.')}</span></div>`);
+          : isTST() ? `<div class="gwnote">${ico('info', 16, 2.2)} <span>${L('Mode uji pembayaran aktif. Semua kanal bisa dites tanpa uang: kode QR/VA yang tampil adalah contoh dari PANDATIX, lalu tekan "Saya sudah bayar" di halaman berikutnya.')}</span></div>`
+            : `<div class="gwnote">${ico('shield', 16, 2.2)} <span>${L('Pembayaran diproses aman dan otomatis. Begitu uang masuk, tiket langsung terbit — tidak perlu antre di loket.')}</span></div>`);
       drawTotals();
     }
     function drawTotals() {
@@ -5513,7 +5527,7 @@
       const b = $('#pay'); b.disabled = true; b.innerHTML = `<span class="spin" ></span> ${ L('Memproses…') } `;
       try {
         const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), channel: payChannel, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
-        order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); cart = []; saveCart(); payNama = ''; undoBuf = null; cur = o; go('/tunggu');
+        order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); ordAdd(o); cart = []; saveCart(); payNama = ''; undoBuf = null; cur = o; go('/tunggu');
         openSnap(o);
       }
       catch (e) { toast(e.message, true); b.disabled = false; b.innerHTML = L('Bayar sekarang') + ' ' + ico('right', 18, 2.6) }
@@ -5538,6 +5552,7 @@
       const pay = (o && o.pay) || {};
       const prov = pay.provider || payInfo().provider;
       if (pay.channel === 'tunai') { toast(L('Pesanan dibuat. Tunjukkan kodenya di loket untuk bayar tunai.'), 'info'); return }
+      if (prov === 'test') { toast(L('Kode bayar sudah muncul di layar. Di mode uji, tekan "Saya sudah bayar" untuk menyelesaikan.'), 'info'); return }
       if (prov === 'tripay') { if (pay.link) location.href = pay.link; else toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
       if (prov === 'xendit') { if (pay.link) location.href = pay.link; else if (!pay.qr && !pay.va) toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
       if (!pay.token) { toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
@@ -5549,6 +5564,19 @@
         onError: () => { toast(L('Pembayaran gagal, coba metode lain ya.'), true) },
         onClose: () => { if (!cur || cur.status !== 'confirmed') toast(L('Pembayaran belum selesai. Uangmu aman, tinggal bayar lagi.'), 'info') }
       });
+    }
+    /* selesaikan pesanan di mode uji (tanpa uang nyata, tanpa gateway) */
+    async function simBayar(b) {
+      if (!order) return go('/');
+      if (b) { b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Memproses…')}` }
+      try {
+        const o = await api(`/api/orders/${order.id}/simulate?key=${encodeURIComponent(order.key)}`, { method: 'POST', body: {} });
+        cur = o;
+        if (o.status === 'confirmed') { toast(L('Pembayaran uji berhasil, tiket sudah terbit.')); go('/tiket'); boom() } else drawWait(o);
+      } catch (e) {
+        toast(e.message, true);
+        try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`); drawWait(cur) } catch (x) { if (b) { b.disabled = false; b.innerHTML = ico('flash', 18, 2.2) + ' ' + L('Saya sudah bayar (mode uji)') } }
+      }
     }
     async function payAgain() {
       if (!order) return go('/');
@@ -5568,7 +5596,36 @@
       ES._poll = setInterval(async () => { try { const o = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`); if (!cur || JSON.stringify(o) !== JSON.stringify(cur)) { const first = cur && cur.status !== o.status; cur = o; onUpdate(o, first) } } catch (e) { } }, 4000);
       const c = ES.close; ES.close = () => { clearInterval(ES._poll); c.call(ES) };
     }
-    function badOrder() { ls.del('ptx_order'); order = null; cur = null; go('/') }
+    function stopES() { if (ES) { try { ES.close() } catch (e) { } ES = null } if (WT) { clearInterval(WT); WT = null } }
+    /* lupakan satu pesanan bermasalah, tiket dari pesanan lain tetap aman */
+    function badOrder(msg) { const id = order && order.id; stopES(); if (id) ordDel(id); else ls.del('ptx_order'); order = null; cur = null; if (msg !== false) toast(L('Pesanan ini dikeluarkan dari daftar tiketmu.'), true); go(ORDERS.length ? '/tiket' : '/') }
+    /* beli lagi tanpa menunggu: dompet tiket tetap utuh */
+    function buyMore() { stopES(); cur = null; cart = []; saveCart(); undoBuf = null; go('/') }
+    async function loadWallet() {
+      const refs = ORDERS.filter(s => s && s.id && s.key && (!order || s.id !== order.id)).slice(0, 10);
+      let list = [];
+      if (refs.length) {
+        try {
+          const r = await api('/api/wallet?k=' + encodeURIComponent(refs.map(s => s.id + ':' + s.key).join(',')));
+          list = (r && r.orders) || [];
+        } catch (e) { return WSET = [], PSET = [], 0 }
+        const alive = new Set(list.map(o => o.id));
+        for (const s of refs) if (!alive.has(s.id)) ordDel(s.id);
+      }
+      WSET = list.filter(o => o.status === 'confirmed');
+      PSET = list.filter(o => o.status === 'pending');
+      return WSET.length;
+    }
+    /* gabung tiket semua pesanan aktif: nomor urut dihitung ulang, kode duplikat dibuang */
+    function mergeTK() {
+      const src = [cur].concat(WSET), seen = new Set(), tk = [];
+      for (const o of src) {
+        if (!o || o.status !== 'confirmed' || !Array.isArray(o.tickets)) continue;
+        for (const t of o.tickets) { if (!t || !t.code || seen.has(t.code)) continue; seen.add(t.code); tk.push(Object.assign({}, t, { pemesan: o.nama, ordCode: o.code, no: tk.length + 1 })) }
+      }
+      tk.forEach(t => t.total = tk.length);
+      TK = tk; return tk;
+    }
     /* ---------- TUNGGU ---------- */
     async function pgTunggu(qp) {
       if (!order && qp) {
@@ -5599,18 +5656,20 @@
         return;
       }
       const va = o.pay && o.pay.va, qr = o.pay && o.pay.qr;
+      const simBtn = simOn() ? `<button class="btn btn-out block" style="margin-top:10px" id="simB" onclick="simBayar(this)">${ico('flash', 18, 2.2)} ${L('Saya sudah bayar (mode uji)')}</button>` : '';
       const vaSafe = String(va || '').replace(/[^A-Za-z0-9]/g, '');
       const hasLink = !!(o.pay && (o.pay.token || o.pay.link));
       const actBtn = hasLink ? `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Lanjut bayar')} ${rp(o.total)}</button>`
         : (qr || va) ? '' : `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Bayar sekarang')} ${rp(o.total)}</button>`;
+      const testNote = simOn() ? `<div class="tipb" style="margin-bottom:12px">${ico('info', 19, 2.1)}<span>${L('Mode uji pembayaran aktif: kode ini contoh dari PANDATIX sendiri, uang asli tidak bergerak. Tekan "Saya sudah bayar" untuk melihat tiket terbit.')}</span></div>` : '';
       const qrBox = qr ? `<div style="display:flex;justify-content:center;margin:2px 0 12px"><div style="background:#fff;border:1.5px solid var(--line-2);border-radius:16px;padding:12px;line-height:0">${qrSvg(String(qr), 186, 1)}</div></div>
   <div class="tipb" style="margin-bottom:12px">${ico('qr', 19, 2.1)}<span>${L('Scan QR ini pakai QRIS di aplikasi bank, GoPay, DANA, OVO, atau ShopeePay. Nominal sudah sesuai, tinggal bayar.')}</span></div>${payInfo().mode === 'test' && String(qr).length < 120 ? `<div class="tipb" style="margin-bottom:12px">${ico('info', 19, 2.1)}<span>${L('Mode uji: QR ini contoh dari gerbang pembayaran, belum bisa discan. Setelah gerbang live, QR langsung asli.')}</span></div>` : ''}` : '';
       const vaBox = (!qr && va) ? `<div class="kv"><div><small>${L('Kode Pembayaran')}</small><b style="font-size:17px;letter-spacing:.4px">${esc(va)}</b></div><button class="copyb" onclick="copyCode('${vaSafe}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>` : '';
       el.innerHTML = `<div class="hg-c">${ico('wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
   <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
-  ${qrBox}${actBtn}${vaBox}
+  ${qrBox}${actBtn}${simBtn}${vaBox}
   <span class="scanp"><i></i>${esc((qr || va) ? L('Kode aktif sampai 2 jam') : L('Menunggu pembayaranmu masuk'))}</span>
-  ${vaBox ? '' : `<div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>`}
+  ${testNote}${vaBox ? '' : `<div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>`}
   <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Begitu pembayaran masuk, tiket langsung terbit dan halaman ini membuka tiketmu otomatis. Batas waktu bayar 2 jam.')}</span></div>
   <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>`;
     }
@@ -5621,39 +5680,72 @@
     }
     /* ---------- TIKET ---------- */
     async function pgTiket(qp) {
+      if (!cur) app.innerHTML = `<div class="page narrow"><div class="card wait"><div style="height:280px;display:grid;place-items:center"><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:30px;height:30px"></span></div></div></div>`;
       if (!order && qp) {
         const id = qp.get('id'), key = qp.get('key');
-        if (id && key) { order = { id, key }; ls.set('ptx_order', order) }
+        if (id && key) { order = { id, key, code: qp.get('code') || null }; ls.set('ptx_order', order); ordAdd(order) }
       }
+      /* cari dulu di dalam mesin: pesanan lunas yang masih punya tiket selalu tampil */
       if (!order) {
-        app.innerHTML = `<div class="page narrow"><div class="card box" style="text-align:center;padding:48px 20px">
+        stopES();
+        await loadWallet();
+        const ready = WSET.find(o => (o.tickets || []).some(t => (t.rides || []).some(r => !r.used))) || WSET[0];
+        if (!ready) {
+          const pend = PSET[0];
+          if (pend) { order = { id: pend.id, key: (ORDERS.find(s => s.id === pend.id) || {}).key, code: pend.code }; ls.set('ptx_order', order); return go('/tunggu') }
+          return walletEmpty();
+        }
+        order = { id: ready.id, key: (ORDERS.find(s => s.id === ready.id) || {}).key, code: ready.code };
+        ls.set('ptx_order', order); cur = ready;
+      } else {
+        try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`); ordAdd(order) }
+        catch (e) {
+          ordDel(order.id);
+          if (ORDERS.length) return pgTiket(qp);
+          if (e.status === 404 || e.status === 403) return walletEmpty();
+          toast(L('Gagal memuat tiket: ') + e.message, true);
+          return walletEmpty();
+        }
+        await loadWallet();
+        if (cur.status !== 'confirmed') { stopES(); return go('/tunggu') }
+      }
+      tab = 'tiket'; pinSel = null; mergeTK(); drawTiket(true);
+      subscribe(o => { if (o.status === 'confirmed') { cur = o; mergeTK(); drawTiket(false); if (tab === 'peta') drawTab(false) } });
+      /* pesanan lain dipakai di HP/staf berbeda: segarkan dompet berkala saat halamannya terbuka */
+      WT = setInterval(async () => {
+        if (document.hidden) return;
+        const before = TK.map(t => t.code + ':' + t.rides.filter(r => r.used).length).join('|');
+        try { await loadWallet() } catch (e) { return }
+        mergeTK();
+        if (before === TK.map(t => t.code + ':' + t.rides.filter(r => r.used).length).join('|')) return;
+        drawTiket(false); if (tab === 'peta') drawTab(false);
+      }, 15000);
+    }
+    function walletEmpty() {
+      stopES(); cur = null;
+      app.innerHTML = `<div class="page narrow"><div class="card box" style="text-align:center;padding:48px 20px">
           <div style="color:var(--p);display:flex;justify-content:center;margin-bottom:14px">${ico('ticket', 52, 1.8)}</div>
           <h2 style="margin-bottom:8px">Belum Ada Tiket</h2>
           <p style="color:var(--ink-3);margin:0 0 24px;font-size:14px">Kamu belum memiliki pesanan tiket aktif saat ini.</p>
           <button class="btn" onclick="go('/')">Beli Tiket Sekarang ${ico('right', 16, 2.5)}</button>
         </div></div>`;
-        return;
-      }
-      try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`) } catch (e) { return badOrder() }
-      if (cur.status !== 'confirmed') return go('/tunggu');
-      tab = 'tiket'; pinSel = null; drawTiket(true); subscribe(o => { if (o.status === 'confirmed') { drawTiket(false); if (tab === 'peta') drawTab(false) } });
     }
     const vdate = d => fDate(Date.parse(d + 'T12:00:00Z'), true);
     const rideTxt = t => { const u = t.rides.filter(r => r.used).length; return u === 0 ? [L('Siap Pakai'), ''] : u === t.rides.length ? [L('Terpakai'), 'brown'] : [L(`${u}/${t.rides.length} Terpakai`), 'brown'] };
     function tkHTML(t, i) {
-      const [st, cl] = rideTxt(t), all = t.rides.every(r => r.used);
+      const [st, cl] = rideTxt(t), all = t.rides.length > 0 && t.rides.every(r => r.used);
       return `<article class="card tk ${all ? 'used' : ''}" style="animation-delay:${i * 90}ms"><div class="top"><span>${L('TIKET')} #${t.no} · PANDATIX</span><span class="chip ${cl}">${st}</span></div>
   <div><h3>${esc(txName(t.name))}</h3><div class="vd">${L('Berlaku untuk 1 orang')} · ${vdate(t.validDate)}</div></div>
-  <div class="row"><div><small>${L('Pemesan')}</small><b>${esc(cur.nama)}</b></div><div><small>${L('Tiket ke-')}</small><b>${t.no} ${L('dari')} ${t.total}</b></div><div style="text-align:right"><small>${L('Harga')}</small><b class="pr">${rp(t.price)}</b></div></div>
+  <div class="row"><div><small>${L('Pemesan')}</small><b>${esc(t.pemesan || cur.nama)}</b></div><div><small>${L('Tiket ke-')}</small><b>${t.no} ${L('dari')} ${t.total}</b></div><div style="text-align:right"><small>${L('Harga')}</small><b class="pr">${rp(t.price)}</b></div></div>
   ${t.rides.length > 1 ? `<div class="rides">${t.rides.map(r => `<span class="rd ${r.used ? 'u' : ''}">${r.used ? ico('check', 12, 3) : ''}${esc(rowName(r))}</span>`).join('')}</div>` : ''}
   <div class="bt"><button class="qrs" onclick="bigQr('${t.code}')" aria-label="${L('Perbesar QR tiket ' + t.code)}">${qrSvg(t.code, 64, 0)}</button><div class="kd"><small>${L('Kode Verifikasi')}</small><b>${t.code}</b><small>${L('Ketuk QR untuk memperbesar')}</small></div><button class="btn btn-out btn-sm" onclick="dlOne(${i},this)">${ico('dl', 16, 2.2)} ${L('Download')}</button></div></article>`;
     }
     function drawTiket(first) {
-      const o = cur, list = o.tickets, sc = window.scrollY;
+      const o = cur, list = TK.length ? TK : (o.tickets || []), sc = window.scrollY;
       app.innerHTML = `<div class="page narrow"><div class="ok-e">${ico('checkc', 19, 2.3)} ${L('Transaksi berhasil')}</div>
   <h1 class="h1">${L('Tiket kamu sudah terbit')}</h1><p class="sub1" style="margin-bottom:0">${L('Setiap tiket punya QR sendiri. Klik Download JPG untuk mengunduh kartu tiket lengkap.')}</p>
   <button class="btn block dlall" id="dlall" onclick="dlAll()">${ico('dl', 19, 2.2)} ${L('Download semua tiket (JPG)')}</button>
-  <div class="cnt">${ico('ticket', 17, 2.1)} ${L(list.length + ' tiket diterbitkan')} · ${esc(o.nama)}</div>
+  <div class="cnt">${ico('ticket', 17, 2.1)} ${L(list.length + ' tiket ' + (list.length > 1 ? 'aktif' : 'terbit'))} · ${esc(o.nama)}</div>
   <div class="seg3" data-t="${tab}" role="tablist"><span class="knob"></span>
     <button role="tab" data-tab="tiket" class="${tab === 'tiket' ? 'on' : ''}" onclick="setTab('tiket')">${L('Tiket')}</button>
     <button role="tab" data-tab="nota" class="${tab === 'nota' ? 'on' : ''}" onclick="setTab('nota')">${L('Nota')}</button>
@@ -5664,7 +5756,8 @@
     function setTab(t) { tab = t; const s = $('.seg3'); if (!s) return; s.dataset.t = t; $$('button', s).forEach(b => b.classList.toggle('on', b.dataset.tab === t)); drawTab(true) }
     function myRides() {
       const mine = new Set(), used = new Set();
-      if (cur && cur.tickets) for (const t of cur.tickets) for (const r of t.rides) { mine.add(r.id); if (r.used) used.add(r.id) }
+      const src = TK.length ? TK : (cur && cur.tickets) || [];
+      for (const t of src) for (const r of t.rides) { mine.add(r.id); if (r.used) used.add(r.id) }
       return { mine: [...mine], used: [...used] };
     }
     function parkInner(o) {
@@ -5704,8 +5797,9 @@
     function drawTab(anim) {
       const o = cur, b = $('#tbody'); if (!b) return;
       if (tab === 'tiket') {
-        b.innerHTML = `<div class="tkts">${o.tickets.map((t, i) => tkHTML(t, anim ? i : 0)).join('')}</div>
+        b.innerHTML = `<div class="tkts">${(TK.length ? TK : o.tickets || []).map((t, i) => tkHTML(t, anim ? i : 0)).join('')}</div>
     <div class="petunjuk">${ico('pin', 24, 2)}<div><b>${L('Petunjuk Masuk Wahana')}</b><p>${L('Pindai QR langsung dari layar handphone pada pintu putar otomatis (Turnstile) zona wahana yang dituju. Pastikan kecerahan layar maksimal saat scan.')}</p></div></div>
+    <button class="btn block again" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Beli tiket lagi')}</button>
     <button class="btn btn-out block again" onclick="openPark()">${ico('map', 17, 2.2)} ${L('Buka peta kawasan')}</button>`
       }
       else if (tab === 'nota') {
@@ -5716,7 +5810,7 @@
     <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(payLabel(o))}</span></div>
     <div class="nt"><span>${L('Total dibayar')}</span><b>${rp(o.total)}</b></div></div>
     <button class="btn btn-out block again" onclick="dlNota(this)">${ico('dl', 17, 2.2)} ${L('Download nota (JPG)')}</button>
-    <button class="btn btn-out block again" onclick="badOrder()">${ico('bag', 17, 2.2)} ${L('Pesan tiket lagi')}</button>`
+    <button class="btn btn-out block again" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Pesan tiket lagi')}</button>`
       }
       else {
         const r = myRides(); if (!pinSel || !wById(pinSel)) pinSel = r.mine[0] || PARK.pins[0].id;
@@ -5737,7 +5831,7 @@
       c.fillStyle = '#4A524D'; c.font = `500 26px ${F}`; c.fillText(L('Berlaku untuk 1 orang') + ' · ' + vdate(t.validDate), 84, 332);
       c.strokeStyle = '#E1EAE3'; c.beginPath(); c.moveTo(84, 370); c.lineTo(W - 440, 370); c.stroke();
       c.fillStyle = '#7B837E'; c.font = `500 22px ${F}`; c.fillText(L('Pemesan'), 84, 418); c.fillText(L('Harga'), 470, 418);
-      c.fillStyle = '#181C19'; c.font = `700 32px ${F}`; c.fillText(cur.nama.slice(0, 22), 84, 462); c.fillStyle = '#1B6B44'; c.fillText(rp(t.price), 470, 462);
+      c.fillStyle = '#181C19'; c.font = `700 32px ${F}`; c.fillText(String(t.pemesan || cur.nama || '').slice(0, 22), 84, 462); c.fillStyle = '#1B6B44'; c.fillText(rp(t.price), 470, 462);
       c.fillStyle = '#7B837E'; c.font = `500 22px ${F}`; c.fillText(L('Kode Verifikasi'), 84, 520); c.fillStyle = '#181C19'; c.font = `800 40px ${F}`; c.fillText(t.code, 84, 566);
       if (rides) { c.fillStyle = '#4A524D'; c.font = `600 22px ${F}`; c.fillText(L('Berlaku di: ') + t.rides.map(r => rowName(r)).join(' · '), 84, 640) }
       c.setLineDash([10, 10]); c.strokeStyle = '#8FC8A9'; c.lineWidth = 3; c.beginPath(); c.moveTo(W - 400, 170); c.lineTo(W - 400, H - 60); c.stroke(); c.setLineDash([]);
@@ -5746,10 +5840,10 @@
       return new Promise(r => cv.toBlob(r, 'image/jpeg', .93));
     }
     function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
-    async function dlOne(i, btn) { const t = cur.tickets[i]; btn.disabled = true; const h = btn.innerHTML; btn.innerHTML = '<span class="spin" style="border-color:var(--p-200);border-top-color:var(--p)"></span>'; try { save(await ticketBlob(t), `PANDATIX-${t.code}.jpg`) } catch (e) { toast(L('Gagal mengunduh tiket.'), true) } finally { btn.disabled = false; btn.innerHTML = h } }
+    async function dlOne(i, btn) { const t = (TK.length ? TK : cur.tickets)[i]; btn.disabled = true; const h = btn.innerHTML; btn.innerHTML = '<span class="spin" style="border-color:var(--p-200);border-top-color:var(--p)"></span>'; try { save(await ticketBlob(t), `PANDATIX-${t.code}.jpg`) } catch (e) { toast(L('Gagal mengunduh tiket.'), true) } finally { btn.disabled = false; btn.innerHTML = h } }
     async function dlAll() {
-      const b = $('#dlall'); b.disabled = true; const o = $('#dlo'); o.classList.add('show'); const TK = cur.tickets;
-      try { for (let i = 0; i < TK.length; i++) { $('#dlt').textContent = L(`Mengunduh tiket ${i + 1} dari ${TK.length}`); $('#dlp').style.width = ((i + 1) / TK.length * 100) + '%'; save(await ticketBlob(TK[i]), `PANDATIX-${TK[i].code}.jpg`); await new Promise(r => setTimeout(r, 450)) } }
+      const b = $('#dlall'); b.disabled = true; const o = $('#dlo'); o.classList.add('show'); const list = TK.length ? TK : cur.tickets;
+      try { for (let i = 0; i < list.length; i++) { $('#dlt').textContent = L(`Mengunduh tiket ${i + 1} dari ${list.length}`); $('#dlp').style.width = ((i + 1) / list.length * 100) + '%'; save(await ticketBlob(list[i]), `PANDATIX-${list[i].code}.jpg`); await new Promise(r => setTimeout(r, 450)) } }
       catch (e) { toast(L('Sebagian tiket gagal diunduh.'), true) }
       setTimeout(() => { o.classList.remove('show'); $('#dlp').style.width = '0'; b.disabled = false }, 500)
     }
