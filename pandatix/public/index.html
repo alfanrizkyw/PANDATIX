@@ -3339,6 +3339,13 @@
           color: var(--s-dark)
         }
 
+        .hint {
+          margin: 2px 0 0;
+          font-size: 12.5px;
+          line-height: 1.5;
+          color: var(--ink-3)
+        }
+
         .copyb {
           display: inline-flex;
           align-items: center;
@@ -3562,6 +3569,85 @@
         .qrb svg {
           width: 100%;
           height: 100%
+        }
+
+        /* layar tunggu: QR dibuat sebesar mungkin tapi tetap muat di layar 320px sampai desktop */
+        .wait .qrb {
+          width: clamp(216px, 74vw, 360px);
+          max-width: 100%;
+          padding: clamp(14px, 4vw, 24px);
+          border-radius: clamp(18px, 5vw, 26px)
+        }
+
+        @media (min-width: 860px) {
+          .wait .qrb {
+            width: 400px
+          }
+        }
+
+        /* kode virtual account: angka besar, gampang disalin, langkahnya terlihat */
+        .vabox {
+          width: 100%;
+          background: var(--p-cont);
+          border: 1.5px solid var(--p-200);
+          border-radius: 18px;
+          padding: clamp(14px, 4vw, 18px);
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          text-align: left
+        }
+
+        .vabox small {
+          display: block;
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: .06em;
+          text-transform: uppercase;
+          color: var(--p-dark);
+          opacity: .8
+        }
+
+        .vabox b {
+          display: block;
+          font-size: clamp(22px, 7vw, 32px);
+          font-weight: 800;
+          letter-spacing: .02em;
+          line-height: 1.15;
+          color: var(--p-900);
+          word-break: break-all;
+          margin-top: 4px
+        }
+
+        .vabox .vrow {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          flex-wrap: wrap
+        }
+
+        .vabox .vrow .copyb {
+          height: 44px;
+          padding: 0 18px;
+          font-size: 13px;
+          border-color: var(--p-200);
+          color: var(--p-dark)
+        }
+
+        .vabox .vrow .amt {
+          font-size: 13px;
+          font-weight: 700;
+          color: var(--p-dark)
+        }
+
+        .vabox ol {
+          margin: 0;
+          padding-left: 18px;
+          display: grid;
+          gap: 5px;
+          font-size: 12.5px;
+          line-height: 1.5;
+          color: var(--ink-2)
         }
 
         .scanp {
@@ -4770,7 +4856,7 @@
       embed: 'https://maps.google.com/maps?q=-7.6703198%2C112.6810375&z=16&hl=id&output=embed'
     };
     /* ---------- state ---------- */
-    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'qris', payNama = '', payHp = '', tab = 'tiket', cur = null, pinSel = null;
+    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'qris', payNama = '', tab = 'tiket', cur = null, pinSel = null;
     let ORDERS = [], WSET = [], PSET = [], TK = [], WT = null;
     let undoBuf = null, undoTimer = null, modalOpen = null;
     const pkQty = {}, wQty = {};
@@ -5408,8 +5494,9 @@
     const chLabel = k => TP_LBL[k] || CH_LEGACY[k] || chOf(k)[1];
     const payLabel = o => (o && o.pay && GWTYPE[String(o.pay.type || '').toLowerCase()]) || chLabel(o && o.method);
     const gwoff = () => !payInfo().gateway;
-    /* metode yang butuh identitas ponsel: tagihan tidak akan terbit tanpa nomor HP */
-    const HPCH = { ovo: 1, linkaja: 1 };
+    /* keluarga kanal yang benar-benar tersedia di gerbang aktif — baris yang kosong tidak ditampilkan */
+    const famsOn = () => new Set((payInfo().channels || []).map(famOfCh));
+    const chOk = k => k === 'tunai' || (payInfo().channels || []).some(c => c === k || famOfCh(c) === k);
     const selCh = k => { const s = tpSubs(k); payChannel = s.length ? s[0][0] : k; drawPay() };
     const selSub = k => { payChannel = k; drawPay() };
     const calc = () => { const sub = cart.reduce((s, c) => s + ref(c.type, c.id).harga * c.qty, 0); return { sub, fee: cart.length ? CAT.fee : 0, total: sub + (cart.length ? CAT.fee : 0) } };
@@ -5420,13 +5507,12 @@
   <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
     <section class="card box"><h3 class="sh">${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button><div id="pickBox" hidden></div></section>
-    <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="hp">${L('Nomor HP')} <span style="font-size:12px;font-weight:600;color:#64748B">${L('wajib untuk OVO & LinkAja')}</span></label><input class="inp" id="hp" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payHp)}"><span class="errtxt" id="hpE" hidden>${L('Nomor HP wajib diisi untuk metode ini.')}</span></div></section>
+    <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span><p class="hint">${L('Cukup nama — kami tidak meminta nomor telepon.')} ${L('Kode pesanan jadi bukti bayar di loket.')}</p></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
     <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div class="nm"><span>${L('Draf pemesanan')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
     <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button>
   </div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
-      $('#hp').addEventListener('input', e => { payHp = e.target.value; e.target.classList.remove('err'); $('#hpE').hidden = true });
       drawPay();
     }
     let pickOpen = false;
@@ -5467,9 +5553,12 @@
         const r = ref(c.type, c.id), nm = itemName(r);
         return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)} / tiket</span></div><div class="q"><button type="button" class="del del-ic" onclick="rmCart(${i})" aria-label="${L('Hapus ' + nm + ' dari pesanan')}">${ico('trash', 15, 2.2)}</button>${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><div class="a">${rp(r.harga * c.qty)}</div></div>`
       }).join('');
-      const off = gwoff(), fam = famOfCh(payChannel);
+      const off = gwoff(), fams = famsOn();
+      /* kanal yang tidak disediakan gerbang tidak ditampilkan sama sekali; pilihan lama dipindah ke kanal pertama yang ada */
+      if (!off && !chOk(payChannel)) payChannel = (payInfo().channels || [])[0] || 'qris';
+      const fam = famOfCh(payChannel);
       const chips = f => { const s = tpSubs(f); return s.length ? `<div class="subs" role="group" aria-label="${L('Pilih kanal')}">${s.map(x => `<button type="button" class="subb${payChannel === x[0] ? ' on' : ''}" onclick="selSub('${x[0]}')" aria-pressed="${payChannel === x[0]}">${esc(x[1])}</button>`).join('')}</div>` : '' };
-      $('#mls').innerHTML = CH.map(c => {
+      $('#mls').innerHTML = CH.filter(c => c[0] !== 'ewallet' && (c[0] === 'tunai' || off || fams.has(c[0]))).map(c => {
         const on = fam === c[0], lock = off && c[0] !== 'tunai', s = tpSubs(c[0]);
         const sb = s.length ? (c[0] === 'bank' ? 'Pilih bank virtual account' : 'Pilih aplikasinya') : c[2];
         return `<button class="mo ${on ? 'on' : ''}" ${lock ? 'disabled' : ''} onclick="selCh('${c[0]}')" aria-pressed="${on}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(sb)}</span></span><span class="rd" aria-hidden="true"></span></button>` + (on ? chips(c[0]) : '');
@@ -5525,12 +5614,9 @@
       const cash = isCash(payChannel);
       if (gwoff() && !cash) { toast(L('Pembayaran online belum diaktifkan.'), true); return }
       const nm = $('#nm'); if (nm.value.trim().length < 2) { nm.classList.add('err'); $('#nmE').hidden = false; nm.focus(); nm.style.animation = 'shake .4s'; setTimeout(() => nm.style.animation = '', 450); return }
-      const hpe = $('#hp'), hp = String(hpe.value || '').replace(/\D/g, '');
-      if (HPCH[payChannel] && hp.length < 9) { hpe.classList.add('err'); $('#hpE').hidden = false; hpe.focus(); hpe.style.animation = 'shake .4s'; setTimeout(() => hpe.style.animation = '', 450); return }
-      if (hp && (hp.length < 9 || hp.length > 15)) { hpe.classList.add('err'); $('#hpE').hidden = false; $('#hpE').textContent = L('Nomor HP tidak valid, pakai format 08xxxxxxxxxx.'); hpe.focus(); return }
       const b = $('#pay'); b.disabled = true; b.innerHTML = `<span class="spin" ></span> ${ L('Memproses…') } `;
       try {
-        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), hp, channel: payChannel, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
+        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), channel: payChannel, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
         order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); ordAdd(o); cart = []; saveCart(); payNama = ''; undoBuf = null; cur = o; go('/tunggu');
         openSnap(o);
       }
@@ -5558,8 +5644,11 @@
       const prov = pay.provider || payInfo().provider;
       if (pay.channel === 'tunai') { toast(L('Pesanan dibuat. Tunjukkan kodenya di loket untuk bayar tunai.'), 'info'); return }
       if (prov === 'test') { toast(L('Kode bayar sudah muncul di layar, silakan selesaikan pembayarannya.'), 'info'); return }
-      if (prov === 'tripay') { if (pay.link) location.href = pay.link; else toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
-      if (prov === 'xendit') { if (pay.link) location.href = pay.link; else if (!pay.qr && !pay.va) toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
+      if (prov === 'tripay' || prov === 'xendit') {
+        /* QRIS dan virtual account ditampilkan di layar toko sendiri; tautan halaman gateway hanya cadangan terakhir */
+        if (pay.qr || pay.va) { toast(L('Kode bayar sudah muncul di layar, silakan selesaikan pembayarannya.'), 'info'); return }
+        if (pay.link) location.href = pay.link; else toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return
+      }
       if (!pay.token) { toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
       const ready = await loadSnap();
       if (!ready || !window.snap) { if (pay.link) location.href = pay.link; else toast(L('Halaman pembayaran gagal dimuat.'), true); return }
@@ -5642,19 +5731,24 @@
         el.innerHTML = `<div class="hg-c">${ico('cash', 28, 2)}</div><h2>${L('Bayar tunai di loket')}</h2>
   <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
   <span class="scanp"><i></i>${L('Menunggu pembayaran di loket')}</span>
-  <div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>
+  <div class="vabox"><div><small>${L('Kode Pesanan')}</small><b>${esc(o.code)}</b></div>
+  <div class="vrow"><button class="copyb" onclick="copyCode('${esc(o.code)}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Bayar di loket')} ${rp(o.total)}</span></div></div>
   <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Serahkan kode ini ke kasir dan bayar tunai. Begitu staf menandai lunas, tiket langsung terbit di halaman ini. Batas waktu 2 jam.')}</span></div>
   <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>`;
         return;
       }
-      const va = o.pay && o.pay.va, qr = o.pay && o.pay.qr;
+      const va = o.pay && o.pay.va, qrRaw = String((o.pay && o.pay.qr) || '');
+      /* QR hanya ditampilkan kalau isinya payload QRIS sungguhan (000201…) — placeholder membuat pembeli digantung */
+      const qr = /^000201/.test(qrRaw) && qrRaw.length > 120 ? qrRaw : '';
       const vaSafe = String(va || '').replace(/[^A-Za-z0-9]/g, '');
       const hasLink = !!(o.pay && (o.pay.token || o.pay.link));
       const actBtn = hasLink ? `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Lanjut bayar')} ${rp(o.total)}</button>`
         : (qr || va) ? '' : `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Bayar sekarang')} ${rp(o.total)}</button>`;
-      const qrBox = qr ? `<div style="display:flex;justify-content:center;margin:2px 0 12px"><div style="background:#fff;border:1.5px solid var(--line-2);border-radius:16px;padding:12px;line-height:0">${qrSvg(String(qr), 186, 1)}</div></div>
-  <div class="tipb" style="margin-bottom:12px">${ico('qr', 19, 2.1)}<span>${L('Scan QR ini pakai QRIS di aplikasi bank, GoPay, DANA, OVO, atau ShopeePay. Nominal sudah sesuai, tinggal bayar.')}</span></div>` : '';
-      const vaBox = (!qr && va) ? `<div class="kv"><div><small>${L('Kode Pembayaran')}</small><b style="font-size:17px;letter-spacing:.4px">${esc(va)}</b></div><button class="copyb" onclick="copyCode('${vaSafe}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>` : '';
+      const qrBox = qr ? `<div class="qrb">${qrSvg(qr, 320, 1)}</div>
+  <div class="tipb">${ico('qr', 19, 2.1)}<span>${L('Buka aplikasi apa pun yang punya QRIS — GoPay, DANA, OVO, ShopeePay, BCA, Livin\', BRImo, dan lainnya. Nominal sudah terisi otomatis, tinggal konfirmasi.')}</span></div>` : '';
+      const vaBox = (!qr && va) ? `<div class="vabox"><div><small>${L('Kode Virtual Account')}</small><b>${esc(va)}</b></div>
+  <div class="vrow"><button class="copyb" onclick="copyCode('${vaSafe}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Nominal')} ${rp(o.total)}</span></div>
+  <ol><li>${L('Buka aplikasi m-banking atau ATM bank kamu.')}</li><li>${L('Pilih Transfer → Virtual Account (VA).')}</li><li>${L('Masukkan kode di atas, cek nominalnya, lalu selesaikan.')}</li></ol></div>` : '';
       el.innerHTML = `<div class="hg-c">${ico('wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
   <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
   ${qrBox}${actBtn}${vaBox}

@@ -61,8 +61,10 @@ const XE_CH = {
   mandiriva: 'MANDIRI_VIRTUAL_ACCOUNT', permatava: 'PERMATA_VIRTUAL_ACCOUNT', cimbva: 'CIMB_VIRTUAL_ACCOUNT', bsiva: 'BSI_VIRTUAL_ACCOUNT',
 };
 const XE_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewallet', GOPAY: 'ewallet', LINKAJA: 'ewallet' };
-/* OVO dan LinkAja menuntut identitas pembeli: nomor HP diambil di halaman bayar supaya tagihannya bisa terbit */
-const HP_CH = new Set(['ovo', 'linkaja']);
+/* kanal yang benar-benar dibuka untuk pembeli: QRIS (satu kode untuk semua aplikasi e-wallet dan bank),
+   virtual account antar bank, dan tunai di loket. Tautan e-wallet milik gateway sengaja ditutup:
+   halamannya tidak bisa disamakan dengan tampilan toko dan sebagian menuntut nomor HP pembeli */
+const OFFER_FAM = new Set(['qris', 'bank']);
 /* kanal yang ditolak gerbang disembunyikan setelah dua penolakan berturut-turut, tidak sebelum pembeli sempat mencoba */
 const xeBroken = new Set();
 const xeRej = new Map();
@@ -91,6 +93,19 @@ const TEST_CH = {
 const TEST_VA = { bcava: '88808', briva: '280670', bniva: '88108', mandiriva: '89208', permatava: '8560', cimbva: '8006', bsiva: '8508' };
 let TEST_ON = false;
 const providerNow = () => PAY_PROVIDER || (TEST_ON ? 'test' : '');
+/* hanya kunci mode produksi/sandbox-production yang bisa memungut uang nyata; kunci mode test menghasilkan kode contoh */
+function liveMode(pr) {
+  if (pr === 'xendit') return XE_MODE === 'live';
+  if (pr === 'tripay') return TP_MODE === 'production';
+  if (pr === 'midtrans') return MT_MODE === 'production';
+  return false;
+}
+/* gerbang yang benar-benar dibuka untuk pembeli: kunci produksi, gerbang uji, atau tidak ada.
+   kunci mode test tidak pernah dibuka untuk pembeli karena QR/VA yang terbit tidak bisa dibayar dengan uang sungguhan */
+function gateNow() {
+  if (TEST_ON && !liveMode(PAY_PROVIDER)) return 'test';
+  return liveMode(PAY_PROVIDER) ? PAY_PROVIDER : '';
+}
 /* mode uji boleh dipakai selama gerbang yang aktif belum produksi */
 function canSimulate() {
   if (providerNow() === 'test') return true;
@@ -99,12 +114,20 @@ function canSimulate() {
   if (PAY_PROVIDER === 'midtrans') return MT_MODE !== 'production';
   return false;
 }
+/* daftar kanal yang boleh dipakai pembeli untuk satu gerbang: hanya QRIS + virtual account bank */
+function offerList(pr) {
+  if (pr === 'tripay') return Object.keys(TP_CH).filter(c => OFFER_FAM.has(tpFam(TP_CH[c])));
+  if (pr === 'xendit') return Object.keys(XE_CH).filter(c => OFFER_FAM.has(xeFam(XE_CH[c])) && !xeBroken.has(c));
+  if (pr === 'test') return Object.keys(TEST_CH).filter(c => OFFER_FAM.has(TEST_CH[c]));
+  if (pr === 'midtrans') return Object.keys(GW_CH).filter(f => OFFER_FAM.has(f));
+  return [];
+}
 function payInfo(staff) {
-  const pr = providerNow();
-  const mode = pr === 'tripay' ? TP_MODE : pr === 'xendit' ? XE_MODE : pr === 'midtrans' ? MT_MODE : 'test';
-  const channels = pr === 'tripay' ? Object.keys(TP_CH) : pr === 'xendit' ? Object.keys(XE_CH).filter(c => !xeBroken.has(c)) : pr === 'test' ? Object.keys(TEST_CH) : Object.keys(GW_CH);
+  const pr = gateNow();
+  const mode = PAY_PROVIDER === 'xendit' ? XE_MODE : PAY_PROVIDER === 'tripay' ? TP_MODE : PAY_PROVIDER === 'midtrans' ? MT_MODE : 'test';
+  const channels = offerList(pr);
   /* pembeli tidak pernah boleh tahu ada mode uji: hanya layar staf yang menampilkan penandanya */
-  return { gateway: pr !== '', provider: pr, mode, clientKey: pr === 'midtrans' ? MT_CLIENT_KEY : '', channels, cash: true, simulate: !!staff && canSimulate() };
+  return { gateway: channels.length > 0, provider: pr, mode, live: liveMode(PAY_PROVIDER), keyProvider: PAY_PROVIDER, clientKey: pr === 'midtrans' ? MT_CLIENT_KEY : '', channels, cash: true, simulate: !!staff && canSimulate() };
 }
 /* permintaan dari layar staf (punya sesi peran apa pun, termasuk akun demo) */
 function staffViewer(req, q) {
@@ -117,9 +140,9 @@ const GW_USERS = {
   xendit: { id: 'xendit', name: 'Pembayaran Online' }, test: { id: 'test', name: 'Pembayaran Uji' }
 };
 const GW_IDS = ['midtrans', 'tripay', 'xendit'];
-const chAccept = c => !PAY_PROVIDER && TEST_ON ? Object.prototype.hasOwnProperty.call(TEST_CH, c) : PAY_PROVIDER === 'tripay' ? !!TP_CH[c] : PAY_PROVIDER === 'xendit' ? (!!XE_CH[c] && !xeBroken.has(c)) : Object.prototype.hasOwnProperty.call(GW_CH, c);
+const chAccept = c => c === CASH_CH || offerList(gateNow()).includes(c);
 /* method disimpan sebagai keluarga (qris/ewallet/bank/tunai) supaya laporan tetap seragam lintas gerbang */
-const famOf = c => c === CASH_CH ? CASH_CH : !PAY_PROVIDER && TEST_ON ? (TEST_CH[c] || 'qris') : PAY_PROVIDER === 'tripay' ? tpFam(TP_CH[c]) : PAY_PROVIDER === 'xendit' ? xeFam(XE_CH[c]) : c;
+const famOf = c => { const g = gateNow(); return c === CASH_CH ? CASH_CH : g === 'test' ? (TEST_CH[c] || 'qris') : g === 'tripay' ? tpFam(TP_CH[c]) : g === 'xendit' ? xeFam(XE_CH[c]) : c; };
 
 /* ---------- katalog ---------- */
 const WAHANA = [
@@ -468,22 +491,12 @@ function pubOrder(o, withTickets = true, staff = false) {
   if (withTickets && o.pay) { r.pay = r.pay || {}; r.pay.token = o.pay.token || null; r.pay.link = o.pay.link || null }
   return r;
 }
-/* nomor HP Indonesia dalam bentuk digit murni: 0812.. dan +62812.. disamakan jadi 62812.. */
-function normHp(v) {
-  let d = String(v || '').replace(/\D/g, '').slice(0, 16);
-  if (d.startsWith('62')) return d;
-  if (d.startsWith('0')) return '62' + d.slice(1);
-  if (d.startsWith('8')) return '62' + d;
-  return d.length >= 9 ? d : '';
-}
 function createOrder(body, host) {
   const nama = String(body.nama || '').trim().slice(0, 60);
   if (nama.length < 2) throw err(400, 'Nama lengkap wajib diisi.');
-  const hp = normHp(body.hp);
-  if (body.hp && !hp) throw err(400, 'Nomor HP tidak valid, pakai format 08xxxxxxxxxx.');
   const channel = String(body.channel || '').trim().toLowerCase();
-  if (channel !== CASH_CH && !chAccept(channel)) throw err(400, xeBroken.has(channel) ? 'Metode ini sedang tidak tersedia, pilih yang lain ya.' : 'Pilih metode pembayaran.');
-  if (HP_CH.has(channel) && !hp) throw err(400, 'Isi nomor HP dulu untuk metode ini ya.');
+  const known = TP_CH[channel] || XE_CH[channel] || TEST_CH[channel];
+  if (channel !== CASH_CH && !chAccept(channel)) throw err(400, (known || xeBroken.has(channel)) ? 'Metode ini sedang tidak tersedia, pilih yang lain ya.' : 'Pilih metode pembayaran.');
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20) throw err(400, 'Keranjang kosong.');
   const items = [];
   for (const it of body.items) {
@@ -498,9 +511,9 @@ function createOrder(body, host) {
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   let c; do { const n = String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); c = `PTX-${n.slice(0, 4)}-${n.slice(4)}` } while (db.orders.some(o => o.code === c));
   const o = {
-    id: rnd(9), key: rnd(18), code: c, nama, hp, host: String(host || '').slice(0, 120),
+    id: rnd(9), key: rnd(18), code: c, nama, host: String(host || '').slice(0, 120),
     method: famOf(channel), items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
-    status: 'pending', createdAt: Date.now(), pay: { channel, provider: channel === CASH_CH ? null : PAY_PROVIDER }
+    status: 'pending', createdAt: Date.now(), pay: { channel, provider: channel === CASH_CH ? null : gateNow() }
   };
   db.orders.push(o); save();
   return o;
@@ -578,11 +591,12 @@ const payFailMsg = st => st === 429 ? 'Lalu lintas pembayaran sedang padat. Tung
 async function gwCharge(o, origin) {
   o.pay = o.pay || { channel: o.method };
   if (o.pay.channel === CASH_CH) return o.pay;
-  if (providerNow() === 'test') return testCharge(o);
-  if (PAY_PROVIDER === 'tripay') return tpCharge(o, origin);
-  if (PAY_PROVIDER === 'xendit') return xeCharge(o, origin);
+  const g = gateNow();
+  if (g === 'test') return testCharge(o);
+  if (g === 'tripay') return tpCharge(o, origin);
+  if (g === 'xendit') return xeCharge(o, origin);
   if (o.pay.token) return o.pay;
-  if (!GW_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
+  if (!g) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
   const ch = Object.prototype.hasOwnProperty.call(GW_CH, o.pay.channel) ? o.pay.channel : 'qris';
   const endAt = Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000);
   const mins = Math.max(5, Math.round((endAt - Date.now()) / 6e4));
@@ -592,7 +606,7 @@ async function gwCharge(o, origin) {
     page_expiry: { duration: mins, unit: 'minute' },
     item_details: o.items.map(i => ({ id: i.refId, name: String(i.name).slice(0, 50), price: i.price, quantity: i.qty }))
       .concat([{ id: 'biaya-admin', name: 'Biaya admin', price: o.fee, quantity: 1 }]),
-    customer_details: Object.assign({ first_name: (o.nama || 'Pelanggan').slice(0, 50) }, o.hp ? { phone: o.hp } : {}),
+    customer_details: { first_name: (o.nama || 'Pelanggan').slice(0, 50) },
     callbacks: {
       finish: origin + '/#/tiket?id=' + o.id + '&key=' + o.key,
       pending: origin + '/#/tunggu?id=' + o.id + '&key=' + o.key,
@@ -746,8 +760,10 @@ async function tpCharge(o, origin) {
     o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
     const e = err(502, payFailMsg(r.status)); e.gw = detail; throw e;
   }
+  /* Tripay menaruh payload QRIS di pay_code: kalau isinya EMVCo asli, tampilkan sebagai QR, bukan angka panjang */
+  const tpQr = code === 'QRIS' && /^000201/.test(String(d.pay_code || '')) ? String(d.pay_code) : null;
   Object.assign(o.pay, {
-    provider: 'tripay', txId: d.reference || null, link: d.checkout_url || null, va: d.pay_code || null,
+    provider: 'tripay', txId: d.reference || null, link: d.checkout_url || null, qr: tpQr, va: tpQr ? null : (d.pay_code || null),
     type: d.payment_method_code || code, status: String(d.status || 'unpaid').toLowerCase(), at: Date.now()
   });
   save();
@@ -756,9 +772,12 @@ async function tpCharge(o, origin) {
 async function applyTp(o, d) {
   const st = String(d.status || '').toUpperCase();
   o.pay = o.pay || { channel: o.method };
+  const pc = String(d.pay_code || '');
+  const isQr = /^000201/.test(pc);
   Object.assign(o.pay, {
     provider: 'tripay', channel: o.pay.channel || o.method, status: st.toLowerCase() || o.pay.status,
-    type: d.payment_method_code || o.pay.type || null, va: d.pay_code || o.pay.va || null,
+    type: d.payment_method_code || o.pay.type || null, qr: isQr ? pc : (o.pay.qr || null),
+    va: isQr ? (o.pay.va || null) : (pc || o.pay.va || null),
     txId: d.reference || o.pay.txId || null, link: d.checkout_url || o.pay.link || null,
     paidAt: d.paid_at || o.pay.paidAt || null, fraud: null, at: Date.now()
   });
@@ -836,7 +855,7 @@ const xeReq = j => {
   const m = String((j && (j.message || j.detail || '')) || '').match(/'?([\w.]+)'? must have required property '([\w.]+)'/);
   return m ? (m[1] === 'channel_properties' || m[1] === 'customer' ? m[1] + '.' + m[2] : m[2]) : '';
 };
-/* isi field yang diminta Xendit: nama/HP sudah ada di pesanan, tautan pulang ditukar saat diminta bolak-balik */
+/* isi field yang diminta Xendit: nama sudah ada di pesanan, tautan pulang ditukar saat diminta bolak-balik */
 function xeFill(body, cp, o, miss) {
   const i = miss.indexOf('.');
   const at = i > 0 ? miss.slice(0, i) : 'channel_properties';
@@ -849,8 +868,7 @@ function xeFill(body, cp, o, miss) {
   else if (k === 'success_return_url') v = cp.failure_return_url;
   else if (k === 'expires_at') v = cp.expires_at;
   else if (k === 'display_name') v = (o.nama || 'Pelanggan').slice(0, 50);
-  else if (k === 'mobile_number' || k === 'phone') v = o.hp ? '+' + o.hp : null;
-  else if (k === 'customer_id') v = o.hp || o.code;
+  else if (k === 'customer_id') v = o.code;
   else if (k === 'reference_id') v = o.code;
   else if (k === 'given_names') v = (o.nama || 'Pelanggan').slice(0, 50);
   if (!v) return false;
@@ -870,11 +888,8 @@ async function xeCharge(o, origin) {
   if (code === 'QRIS') cp.qr_string_type = 'DYNAMIC';
   /* virtual account mewajibkan nama penbayar, tanpa ini tagihan selalu ditolak */
   if (code.endsWith('_VIRTUAL_ACCOUNT')) cp.display_name = (o.nama || 'Pelanggan').slice(0, 50);
-  /* OVO dan LinkAja mengenali pembeli dari nomor ponsel: tanpa identitas ini tagihan ditolak */
-  if (code === 'OVO' || code === 'LINKAJA') cp.customer_id = o.hp || o.code;
   if (xeFam(code) !== 'ewallet') delete cp.cancel_return_url;
   const cust = { type: 'INDIVIDUAL', reference_id: o.code, individual_detail: { given_names: (o.nama || 'Pelanggan').slice(0, 50) } };
-  if (o.hp) cust.mobile_number = '+' + o.hp;
   const body = {
     reference_id: o.code, type: 'PAY', country: 'ID', currency: 'IDR',
     request_amount: Math.round(o.total), capture_method: 'AUTOMATIC', channel_code: code,
@@ -937,6 +952,13 @@ async function xeCharge(o, origin) {
       if (real) { o.pay.qr = real; o.pay.raw.qrLen = real.length }
       else if (g.ok) o.pay.raw.getKeys = Object.keys(gj).slice(0, 24);
     } catch (e) { o.pay.raw.getQr = { err: String(e.message || e).slice(0, 120) } }
+  }
+  /* QRIS cuma bisa discan kalau isinya payload EMVCo asli (mulai 000201). Placeholder dari kunci mode test
+     tampak seperti QR tapi tidak dikenali aplikasi mana pun, jadi dibuang supaya pembeli tidak digantung */
+  if (xeFam(code) === 'qris' && o.pay.qr && !/^000201/.test(String(o.pay.qr))) {
+    const detail = 'QRIS placeholder (kunci mode ' + XE_MODE + '): ' + String(o.pay.qr).slice(0, 60);
+    gwLast = { at: Date.now(), channel: code, detail };
+    o.pay.qr = null; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
   }
   /* gerbang menerima tagihan tapi tidak memberi apa pun untuk dibayar: hitung gagal supaya pembeli bisa coba lagi */
   if (!o.pay.qr && !o.pay.va && !o.pay.link) {
@@ -1371,7 +1393,7 @@ async function api(req, res, u) {
     if (!o) throw err(404, 'Kode pesanan tidak ditemukan.');
     /* kasir hanya boleh menandai lunas pesanan tunai; pembayaran online terbit otomatis dari gerbang —
        saat mode uji menyala tidak ada uang sungguhan, jadi loket boleh menutup pesanan uji langsung */
-    if (o.method !== CASH_CH && usr.role !== 'admin' && providerNow() !== 'test') throw err(403, 'Pembayaran online terbit otomatis, tidak perlu ditandai manual.');
+    if (o.method !== CASH_CH && usr.role !== 'admin' && gateNow() !== 'test') throw err(403, 'Pembayaran online terbit otomatis, tidak perlu ditandai manual.');
     await confirmOrder(o, usr); return send(res, 200, pubOrder(o, true, true));
   }
   /* bukti bayar tanpa saldo nyata untuk mode uji: Xendit lewat endpoint simulate resmi, sisunya lewat gerbang uji */
@@ -1395,7 +1417,7 @@ async function api(req, res, u) {
     else await simSettle(o);
     return send(res, 200, pubOrder(o, true, true));
   }
-  /* bersihkan pesanan uji: tiket ikut hilang, catatan ringkas tanpa nama/HP tetap tersimpan untuk laporan */
+  /* bersihkan pesanan uji: tiket ikut hilang, catatan ringkas tanpa nama pemesan tetap tersimpan untuk laporan */
   if (p === '/api/admin/wipe' && m === 'POST') {
     need(req, '__admin__');
     const b = await readBody(req);

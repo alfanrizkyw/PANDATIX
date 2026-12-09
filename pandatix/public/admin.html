@@ -22,6 +22,9 @@
 .gwbar .t{flex:1;min-width:220px}.gwbar .t b{display:block;font-size:14px}.gwbar .t small{font-size:12px;color:var(--ink-3)}
 .gwbar .tag{height:26px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--p-cont);color:var(--p)}
 .gwbar .tag.off{background:#F1F4F1;color:var(--ink-3)}
+.gwbar .tag.uji{background:#FDF0E7;color:#7A2E12}
+.gwbar .warnkunci{flex:1 1 100%;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:#7A2E12;background:#FDF0E7;border:1px solid #F3D2BB;border-radius:12px;padding:10px 12px}
+.gwbar .warnkunci svg{flex:none;margin-top:2px}
 .btn-w.red{color:var(--e);border-color:#F3C4C0}.btn-w.red:hover{background:var(--e-cont)}
 .btn-w{height:36px;padding:0 12px;font-size:12.5px}
 .nop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--ink-3);font-size:13px}
@@ -74,10 +77,16 @@ const PRN={test:'Gerbang Uji PANDATIX',xendit:'Xendit',tripay:'Tripay',midtrans:
 function drawGw(){
   const el=$('#gw');if(!el)return;
   if(!GP){el.innerHTML='<small>Memuat status pembayaran…</small>';return}
-  const canSwitch=!GP.provider||GP.provider==='test';
-  const uji=GP.provider==='test'||GP.simulate;
-  el.innerHTML=`<span class="tag ${GP.gateway?'':'off'}">${GP.gateway?(uji?'MODE UJI':'LIVE'):'NONAKTIF'}</span>
-  <div class="t"><b>Gerbang pembayaran: ${esc(PRN[GP.provider]||GP.provider)}${GP.mode==='test'&&GP.provider!=='test'?' · mode sandbox':''}</b><small>${GP.cash?'Tunai di loket aktif · ':''}${GP.gateway?GP.channels.length+' kanal siap dipakai':'Nyalakan gerbang uji supaya semua kanal bisa dites tanpa uang nyata'}</small></div>
+  const canSwitch=!GP.live;
+  const uji=GP.provider==='test';
+  /* kunci mode test tidak pernah dibuka ke pembeli: QR/VA-nya cuma contoh, jadi penandanya dibuat sejelas mungkin */
+  const kunciTest=GP.keyProvider&&!GP.live;
+  const pesanKunci=GP.gateway
+    ?`Kunci ${esc(PRN[GP.keyProvider]||GP.keyProvider)} yang terpasang masih mode test, jadi kode bayar yang terbit hanya contoh — tidak ada uang sungguhan yang masuk. Selama Mode Uji aktif, pesanan pembeli dilunasi lewat tombol Simulasi Pembayaran di kasir.`
+    :`Kunci ${esc(PRN[GP.keyProvider]||GP.keyProvider)} yang terpasang masih mode test. Kode bayarnya tidak bisa dibayar dengan uang sungguhan, jadi pembayaran online sengaja ditutup untuk pembeli — mereka sekarang hanya bisa bayar tunai di loket. Isi kunci produksi di Vercel (Environment Variables) lalu deploy ulang, atau nyalakan Mode Uji untuk demo.`;
+  el.innerHTML=`<span class="tag ${GP.live?'':(uji?'uji':'off')}">${GP.live?'LIVE':(GP.gateway?'MODE UJI':'NONAKTIF')}</span>
+  <div class="t"><b>Gerbang pembayaran: ${esc(PRN[uji?'test':GP.keyProvider]||PRN[GP.provider]||GP.provider)}${GP.mode==='test'&&GP.keyProvider?' · mode sandbox':''}</b><small>${GP.cash?'Tunai di loket aktif · ':''}${GP.gateway?GP.channels.length+' kanal siap dipakai':'Nyalakan gerbang uji supaya semua kanal bisa dites tanpa uang nyata'}</small></div>
+  ${kunciTest?`<div class="warnkunci">${ico('info',15,2.2)} ${pesanKunci}</div>`:''}
   ${canSwitch?`<button class="btn ${GP.simulate?'btn-out':''}" id="gwT" onclick="togGw(this)">${GP.simulate?'Matikan Mode Uji':'Aktifkan Mode Uji'}</button>`:''}
   <button class="btn-w" id="wipeB" onclick="askWipe(this)">Bersihkan Pesanan</button>`;
 }
