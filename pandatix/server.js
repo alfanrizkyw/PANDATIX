@@ -481,7 +481,7 @@ const xePick = (j, type, desc) => {
 };
 /* jumlah yang benar-benar tertangkap hanya ada di payload webhook, hasil polling dianggap sesuai tagihan */
 const xeAmount = d => Math.round((Array.isArray(d.captures) ? d.captures.reduce((s, x) => s + (+x.capture_amount || 0), 0) : 0) || +d.amount || 0);
-const xeDrops = new Set();
+const xeDrops = new Set();let gwLast = null;
 const xeBadField = j => {
   const e = (j && (j.validation_error || j.error)) || null;
   const arr = e && (Array.isArray(e) ? e : e.errors);
@@ -529,6 +529,7 @@ async function xeCharge(o, origin) {
   }
   if (!r.ok || !j.payment_request_id) {
     const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 400);
+    gwLast = { at: Date.now(), channel: code, detail };
     console.error('Xendit charge gagal:', detail);
     o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
     const e = err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.'); e.gw = detail; throw e;
@@ -537,7 +538,14 @@ async function xeCharge(o, origin) {
     provider: 'xendit', txId: j.payment_request_id, link: xePick(j, 'REDIRECT_CUSTOMER', 'WEB_URL'),
     qr: xePick(j, 'PRESENT_TO_CUSTOMER', 'QR_STRING'),
     va: xePick(j, 'PRESENT_TO_CUSTOMER', 'VIRTUAL_ACCOUNT_NUMBER') || xePick(j, 'PRESENT_TO_CUSTOMER', 'PAYMENT_CODE'),
-    type: j.channel_code || code, status: String(j.status || 'pending').toLowerCase(), at: Date.now()
+    type: j.channel_code || code, status: String(j.status || 'pending').toLowerCase(), at: Date.now(),
+    raw: {
+      keys: Object.keys(j).slice(0, 24),
+      acts: (j.actions || []).map(a => String(a.type) + ':' + String(a.descriptor) + ':' + String(a.value || '').length),
+      chres: Object.keys(j.channel_response || {}),
+      chprop: Object.keys(((j.channel_response || {}).channel_properties) || {}),
+      qrLen: String(xePick(j, 'PRESENT_TO_CUSTOMER', 'QR_STRING') || '').length
+    }
   });
   save();
   return o.pay;
@@ -903,12 +911,17 @@ async function api(req, res, u) {
     const kind = !XE_KEY ? 'kosong' : /^xnd_public/i.test(XE_KEY) ? 'public key (seharusnya secret key)'
       : /^xnd_development_/.test(XE_KEY) ? 'secret test mode' : /^xnd_live_/.test(XE_KEY) ? 'secret live mode'
         : /^\s|\s|["']/.test(XE_KEY) ? 'ada spasi atau tanda kutip di tepi' : 'format tidak dikenal';
-    const out = { provider: PAY_PROVIDER, keyLen: XE_KEY.length, keyKind: kind, channel: ch, dropped: [...xeDrops] };
-    const o = { id: 'probe', key: 'probe', code: 'PROBE' + Date.now().toString(36).toUpperCase(), nama: 'Probe Admin', total: 60000, createdAt: Date.now(), method: famOf(ch), pay: { channel: ch } };
-    try {
-      await xeCharge(o, originOf(req));
-      Object.assign(out, { ok: true, status: o.pay.status, type: o.pay.type, qr: !!o.pay.qr, va: !!o.pay.va, link: !!o.pay.link, len: { qr: (o.pay.qr || '').length, va: (o.pay.va || '').length } });
-    } catch (e) { Object.assign(out, { ok: false, error: e.message, gateway: e.gw || null }) }
+    const out = { provider: PAY_PROVIDER, keyLen: XE_KEY.length, keyKind: kind, channel: ch, dropped: [...xeDrops], last: gwLast };
+    const mk = c => ({ id: 'probe', key: 'probe', code: 'PROBE' + Date.now().toString(36).toUpperCase() + c.slice(0, 3).toUpperCase(), nama: 'Probe Admin', total: 60000, createdAt: Date.now(), method: famOf(c), pay: { channel: c } });
+    const one = async c => {
+      const o = mk(c);
+      try {
+        await xeCharge(o, originOf(req));
+        return { ok: true, status: o.pay.status, type: o.pay.type, qr: !!o.pay.qr, va: !!o.pay.va, link: !!o.pay.link, len: { qr: (o.pay.qr || '').length, va: (o.pay.va || '').length }, raw: o.pay.raw };
+      } catch (e) { return { ok: false, error: e.message, gateway: e.gw || null } }
+    };
+    if (ch === 'all') { const r = {}; for (const c of ['qris', 'gopay', 'dana', 'bcava']) r[c] = await one(c); out.results = r }
+    else Object.assign(out, await one(ch));
     return send(res, 200, out);
   }
   if (p === '/api/kasir/history' && m === 'GET') {
