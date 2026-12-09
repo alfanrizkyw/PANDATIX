@@ -358,7 +358,7 @@ const dropRec = (key, item) => {
   const arr = Array.isArray(gone[key]) ? gone[key] : (gone[key] = []);
   if (!arr.includes(id)) { arr.push(id); if (arr.length > 4000) arr.splice(0, arr.length - 4000) }
 };
-const ST_RANK = { pending: 1, expired: 2, failed: 2, confirmed: 3, refunded: 4 };
+const ST_RANK = { pending: 1, expired: 2, failed: 2, cancelled: 2, confirmed: 3, refunded: 4 };
 /* identitas tiket = urutannya di dalam pesanan, bukan kode acaknya: dua instance yang mengkonfirmasi
    pesanan yang sama menerbitkan kode berbeda tapi slotnya sama, jadi akhirnya tetap satu tiket per kursi */
 const tkSlot = t => (t && t.orderId && t.no ? t.orderId + '#' + t.no : (t || {}).code);
@@ -633,13 +633,23 @@ async function findTicket(pred) {
   if (!t && dbReady) { await readState(); t = db.tickets.find(p) }
   return t;
 }
-async function confirmOrder(o, user) {
+/* uang yang terbukti masuk dari gerbang selalu menagih ulang pesanan yang tadinya kedaluwarsa atau dibatalkan
+   pembelinya: pembayarannya nyata, jadi tiketnya tidak boleh hilang cuma karena layar ditutup */
+const reviveForPay = o => {
+  if (o.status !== 'expired' && o.status !== 'cancelled') return false;
+  o.status = 'pending';
+  /* umur pesanan dihitung ulang supaya sapuan kedaluwarsa tidak langsung membatalkannya lagi */
+  o.createdAt = Date.now();
+  return true;
+};
+async function confirmOrder(o, user, revived) {
   expireOrders();
-  /* baca ulang dari baris data bisa mengganti objek pesanan di tengah proses; yang dipegang handler bisa jadi sudah usang */
+  /* baca ulang dari baris data bisa mengganti objek pesanan di tengah proses; yang dipegang handler bisa jadi sudah usang.
+     kecuali uangnya memang sudah terbukti: baris lama yang masih berbatal/kedaluwarsa tidak boleh menimpa pesanan yang baru dihidupkan */
   const live = db.orders.find(x => x.id === o.id);
-  if (live && live !== o && (ST_RANK[live.status] || 0) >= (ST_RANK[o.status] || 0)) Object.assign(o, live);
+  if (live && live !== o && !(revived && ['expired', 'cancelled'].includes(live.status)) && (ST_RANK[live.status] || 0) >= (ST_RANK[o.status] || 0)) Object.assign(o, live);
   if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dikonfirmasi sebelumnya.');
-  if (o.status !== 'pending' && o.status !== 'failed') throw err(410, 'Pesanan sudah kedaluwarsa. Minta pelanggan membuat pesanan baru.');
+  if (o.status !== 'pending' && o.status !== 'failed') throw err(410, 'Pesanan sudah tidak aktif (kedaluwarsa atau dibatalkan), buat pesanan baru ya.');
   const total = o.items.reduce((s, i) => s + i.qty, 0);
   /* tiket yang sudah terbit untuk pesanan ini dihitung dulu supaya konfirmasi ganda tidak pernah menambah tiket */
   const sudah = ordTickets(o).length;
@@ -758,8 +768,8 @@ async function applyGw(o, b) {
   });
   if (amt !== Math.round(o.total)) o.pay.flag = 'amount';
   else if (GW_PAID.includes(st) && b.fraud_status !== 'deny') {
-    if (o.status === 'expired') o.status = 'pending';
-    if (o.status === 'pending') { try { await confirmOrder(o, GW_USERS.midtrans) } catch (e) { if (e.status !== 409) throw e } }
+    const rv = reviveForPay(o);
+    if (o.status === 'pending') { try { await confirmOrder(o, GW_USERS.midtrans, rv) } catch (e) { if (e.status !== 409) throw e } }
   } else if (st === 'expire') { if (o.status === 'pending') o.status = 'expired' }
   else if (GW_DEAD.includes(st)) { if (o.status === 'pending') { o.status = 'failed'; payDead(o, st) } }
   save();
@@ -882,8 +892,8 @@ async function applyTp(o, d) {
   const got = Math.round(+d.amount || 0);
   if (got && got !== Math.round(o.total)) o.pay.flag = 'amount';
   else if (st === 'PAID') {
-    if (o.status === 'expired') o.status = 'pending';
-    if (o.status === 'pending') { try { await confirmOrder(o, GW_USERS.tripay) } catch (e) { if (e.status !== 409) throw e } }
+    const rv = reviveForPay(o);
+    if (o.status === 'pending') { try { await confirmOrder(o, GW_USERS.tripay, rv) } catch (e) { if (e.status !== 409) throw e } }
   } else if (st === 'EXPIRED') { if (o.status === 'pending') o.status = 'expired' }
   else if (st === 'FAILED') { if (o.status === 'pending') { o.status = 'failed'; payDead(o, st) } }
   save();
@@ -1092,8 +1102,8 @@ async function applyXe(o, d) {
   else if (got) o.pay.flag = null;
   const cocok = !got || got === Math.round(o.total);
   if (cocok && st === 'SUCCEEDED') {
-    if (o.status === 'expired') o.status = 'pending';
-    if (o.status === 'pending') { try { await confirmOrder(o, GW_USERS.xendit) } catch (e) { if (e.status !== 409) throw e } }
+    const rv = reviveForPay(o);
+    if (o.status === 'pending') { try { await confirmOrder(o, GW_USERS.xendit, rv) } catch (e) { if (e.status !== 409) throw e } }
   } else if (st === 'EXPIRED') { if (o.status === 'pending') o.status = 'expired' }
   else if (st === 'FAILED' || st === 'CANCELED') { if (o.status === 'pending') { o.status = 'failed'; payDead(o, st) } }
   save();
@@ -1443,6 +1453,23 @@ async function api(req, res, u) {
     }
     return send(res, 200, { ...pubOrder(o), key: o.key });
   }
+  /* pembeli menutup sendiri pesanannya yang belum dibayar; kalau uangnya ternyata terlanjur masuk,
+     notifikasi gerbang akan menerbitkannya lagi (reviveForPay) supaya tidak ada yang rugi */
+  mm = p.match(/^\/api\/orders\/([\w-]+)\/cancel$/);
+  if (mm) {
+    if (m !== 'POST') throw err(404, 'Tidak ditemukan');
+    limit('can' + mm[1], 8, 60e3);
+    const o = await findOrderById(mm[1]);
+    if (!o || !same(o.key, u.searchParams.get('key') || '')) throw err(404, 'Pesanan tidak ditemukan.');
+    if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dibayar dan tiketnya sudah terbit.');
+    if (o.status !== 'cancelled' && !['pending', 'failed', 'expired'].includes(o.status)) throw err(410, 'Pesanan sudah tidak aktif.');
+    if (o.status !== 'cancelled') {
+      o.status = 'cancelled'; o.cancelledAt = Date.now();
+      save(); await flushSave();
+      emit(c => c.kind === 'staff', 'order', { id: o.id });
+    }
+    return send(res, 200, { ...pubOrder(o), key: o.key });
+  }
   /* dompet tiket: beberapa pesanan sekaligus, tiket yang belum dipakai tidak boleh hilang */
   if (m === 'GET' && p === '/api/wallet') {
     limit('wal' + ip, 60, 6e4);
@@ -1591,6 +1618,9 @@ async function api(req, res, u) {
     return send(res, 200, {
       modeUji: TEST_ON, provider: pr.provider, mode: pr.mode, live: pr.live, gateway: pr.gateway, channels: pr.channels,
       simulate: canSimulate(), orders: db.orders.length, pending: db.orders.filter(o => o.status === 'pending').length,
+      /* daftar yang masih bisa dikonfirmasi manual: pesanan hidup, terbaru di atas */
+      aktif: db.orders.filter(o => ['pending', 'failed', 'expired'].includes(o.status)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 14)
+        .map(o => ({ code: o.code, nama: o.nama, total: o.total, kanal: (o.pay && o.pay.channel) || o.method, status: o.status, menit: Math.max(0, Math.round((Date.now() - (o.createdAt || 0)) / 60000)), tiket: ordTickets(o).length })),
       tickets: db.tickets.length, scans: db.scans.length, archive: (db.archive || []).length,
       bankList: cfg.bankList, qris: cfg.qrisImg ? '/api/qris-qr.png' : null, qrisKB: cfg.qrisImg ? Math.round(cfg.qrisImg.length * 0.75 / 1024) : 0
     });
@@ -1601,6 +1631,22 @@ async function api(req, res, u) {
     save(); await flushSave();
     emit(c => c.kind === 'staff', 'paymode', payInfo(true));
     return send(res, 200, { modeUji: TEST_ON, pay: payInfo(true) });
+  }
+  /* konfirmasi demo dari halaman developer: hanya berlaku selama Mode Uji menyala, jadi tidak pernah
+     bisa menandai lunas pesanan yang sebenarnya memakai uang sungguhan */
+  if (m === 'POST' && p === '/api/dev/konfirmasi') {
+    limit('devkon' + ip, 20, 60e3);
+    if (!canSimulate()) throw err(403, 'Nyalakan Mode Uji dulu. Di mode produksi tiket terbit otomatis dari gerbang, tidak ada konfirmasi manual.');
+    const b = await readBody(req);
+    const o = await findOrderByCode(String(b.code || ''), true);
+    if (!o) throw err(404, 'Kode pesanan tidak ditemukan.');
+    if (o.status === 'confirmed') throw err(409, 'Pesanan ' + o.code + ' sudah terbit tiketnya.');
+    if (isCash(o)) throw err(409, 'Pesanan tunai dilunasi dari layar kasir.');
+    if (isManual(o)) throw err(409, 'Transfer rekening toko dilunasi dari layar kasir setelah mutasi dicek.');
+    if (o.status === 'cancelled') throw err(410, 'Pesanan ini sudah dibatalkan pembeli.');
+    if (o.status !== 'pending') { o.status = 'pending'; o.createdAt = Date.now() }
+    await simSettle(o);
+    return send(res, 200, { code: o.code, nota: o.nota, tickets: ordTickets(o).map(t => t.code) });
   }
   if (m === 'POST' && p === '/api/dev/wipe-orders') {
     const b = await readBody(req);

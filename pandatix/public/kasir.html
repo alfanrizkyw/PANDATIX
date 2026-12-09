@@ -65,7 +65,7 @@ async function loadHist(){try{const r=await api('/api/kasir/history');hist=r.ord
 async function lookup(code){
   try{const o=await api('/api/kasir/lookup?code='+encodeURIComponent(code));
     if(o.status==='confirmed'){toast('Sudah terbayar — tiket aktif.');sel=o.id;latest=o;pending=null;await loadHist();return}
-    if(o.status!=='pending'&&o.status!=='failed'){toast('Pesanan tidak aktif (kedaluwarsa). Minta pesan ulang.',true);return}
+    if(o.status!=='pending'&&o.status!=='failed'){toast('Pesanan tidak aktif (sudah kedaluwarsa atau dibatalkan pembelinya). Minta pesan ulang.',true);return}
     pending=o;drawL();window.scrollTo({top:0,behavior:'smooth'})}catch(e){toast(e.message,true)}
 }
 function manual(e){e.preventDefault();const v=$('#mc').value.trim();if(v){lookup(v);$('#mc').value=''}}

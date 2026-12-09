@@ -3852,6 +3852,59 @@
           color: var(--p-dark)
         }
 
+        .chg.red {
+          color: var(--e)
+        }
+
+        .chg.red:hover {
+          color: var(--e-dark)
+        }
+
+        /* aplikasi apa yang dipakai bayar: disebut satu per satu supaya pembeli tidak menebak */
+        .apps {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          align-items: center
+        }
+
+        .apps em {
+          font-style: normal;
+          font-size: 11px;
+          font-weight: 800;
+          letter-spacing: .05em;
+          text-transform: uppercase;
+          color: var(--p-dark);
+          opacity: .75;
+          margin-right: 2px
+        }
+
+        .apps span {
+          display: inline-flex;
+          align-items: center;
+          height: 30px;
+          padding: 0 11px;
+          border-radius: 999px;
+          background: #fff;
+          border: 1.5px solid var(--p-200);
+          color: var(--p-dark);
+          font-size: 11.5px;
+          font-weight: 700;
+          white-space: nowrap
+        }
+
+        /* tombol unduh QR sejajar, tidak menumpuk jadi dua lajur kosong */
+        .dlrow {
+          display: flex;
+          gap: 10px;
+          width: 100%
+        }
+
+        .dlrow .btn-out {
+          flex: 1;
+          min-width: 0
+        }
+
         /* tiket */
         .ok-e {
           display: flex;
@@ -5172,6 +5225,13 @@
   <div class="modal qmodal" id="qm"><div class="in">
     <div class="qrw" id="qmQr"></div><b id="qmCode"></b><p>Naikkan kecerahan layar agar kode mudah dipindai petugas.</p>
     <button class="btn btn-out block" onclick="closeModal('qm')">Tutup</button>
+  </div></div>
+  <div class="modal" id="cxM"><div class="in" style="width:min(94vw,430px);text-align:left">
+    <h3 id="cxT" style="margin:0 0 8px;font-size:17px">Batalkan pesanan ini?</h3>
+    <p id="cxS" class="s" style="margin:0 0 18px;font-size:13px;line-height:1.6">Pesanan ditutup. Tiket belum terbit, jadi tidak ada uang yang ditarik.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-out" style="flex:1;min-width:130px" onclick="closeModal('cxM')">Tidak jadi</button>
+      <button class="btn btn-red" style="flex:1;min-width:130px" id="cxB" onclick="doCancel()">Ya, batalkan</button></div>
+    <p class="s" style="margin:14px 0 0;font-size:11.5px;line-height:1.55">Sudah telanjur transfer? Jangan dibatalkan — uangnya tetap kami cek dan tiketnya terbit otomatis.</p>
   </div></div>`;
       $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.id) }));
       document.onkeydown = e => { if (e.key === 'Escape') { if (modalOpen) closeModal(modalOpen); } };
@@ -5575,8 +5635,8 @@
     }
     /* ---------- BAYAR ---------- */
     const CH = [
-      ['qris', 'QRIS', 'Scan pakai aplikasi apa pun yang mendukung QRIS', 'qr'],
-      ['bank', 'Transfer Bank', 'Virtual account atau langsung ke rekening toko', 'bank'],
+      ['qris', 'QRIS', 'Scan dari e-wallet (DANA, OVO, GoPay, ShopeePay) atau m-banking', 'qr'],
+      ['bank', 'Transfer Bank', 'Virtual account lewat m-banking, atau rekening toko', 'bank'],
       ['tunai', 'Tunai di Loket', 'Pesan sekarang, bayar cash di kasir sebelum masuk', 'cash']
     ];
     /* kanal konkret per gerbang (Tripay/Xendit) dalam satu keluarga; keluarga tetap dipakai untuk pelaporan */
@@ -5798,12 +5858,81 @@
         if (o.status === 'confirmed') { stopES(); go('/tiket'); boom(); return }
         if (!(o.pay && ['settlement', 'capture', 'paid', 'succeeded', 'authorized'].includes(String(o.pay.status)))) toast(L('Belum ada pembayaran masuk. Selesaikan dulu di aplikasimu ya.'), 'info');
       }
-      catch (e) { if (b) { b.disabled = false; b.innerHTML = ico('refresh', 18, 2.4) + ' ' + L('Cek status pembayaran sekarang') }; toast(e.message, true) }
+      catch (e) { if (b) { b.disabled = false; b.innerHTML = ico('refresh', 15, 2.4) + ' ' + L('Cek status sekarang') }; toast(e.message, true) }
     }
     function copyCode(c) {
       const done = () => toast(L('Kode pesanan disalin.'));
       if (navigator.clipboard) navigator.clipboard.writeText(c).then(done, () => toast(L('Gagal menyalin.'), true));
-      else done();
+      else done()
+    }
+    /* ===== aplikasi bayar: disebut nama aslinya, bukan "aplikasi apa pun" ===== */
+    const EW_APP = ['DANA', 'OVO', 'GoPay', 'ShopeePay', 'LinkAja'];
+    const MB_APP = ['BCA mobile', "Livin' by Mandiri", 'BRImo', 'BNI Mobile', 'Jenius'];
+    /* menu tiap bank sedikit berbeda, jadi ditulis per kanal supaya langkahnya tidak salah */
+    const VA_APP = {
+      bcava: { app: 'BCA mobile atau myBCA', menu: 'm-BCA: Transfer &rarr; BCA Virtual Account', alt: ['BCA mobile', 'myBCA', 'ATM BCA'] },
+      briva: { app: 'BRImo', menu: 'BRImo: Transfer &rarr; BRIVA', alt: ['BRImo', 'ATM BRI'] },
+      bniva: { app: 'BNI Mobile Banking', menu: 'BNI Mobile: Transfer &rarr; Virtual Account', alt: ['BNI Mobile', 'ATM BNI'] },
+      mandiriva: { app: "Livin' by Mandiri", menu: "Livin': Bayar &rarr; Multipayment", alt: ["Livin'", 'ATM Mandiri'] },
+      permatava: { app: 'PermataME Mobile atau PermataNet', menu: 'Transfer &rarr; Virtual Account', alt: ['PermataME', 'PermataNet'] },
+      cimbva: { app: 'OCTO Mobile CIMB Niaga', menu: 'Transfer &rarr; Virtual Account', alt: ['OCTO Mobile', 'Octo Clicks'] },
+      bsiva: { app: 'BSI Mobile', menu: 'Transfer &rarr; Virtual Account', alt: ['BSI Mobile', 'ATM BSI'] },
+      danamonva: { app: 'D-Bank PRO Danamon', menu: 'Transfer &rarr; Virtual Account', alt: ['D-Bank PRO'] },
+      ocbcva: { app: 'OCBC Nyala', menu: 'Transfer &rarr; Virtual Account', alt: ['OCBC Nyala'] },
+    };
+    function appsRow(label, list) {
+      return `<div class="apps"><em>${esc(label)}</em>${(list || []).map(a => `<span>${esc(a)}</span>`).join('')}</div>`
+    }
+    /* QR digambar ulang ke canvas supaya hasil unduhannya PNG utuh dan langsung masuk galeri */
+    function qrPng(text, size) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = size; const cx = cv.getContext('2d');
+      cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, size, size);
+      const pad = Math.round(size * .05); qrCanvas(cx, text, pad, pad, size - pad * 2);
+      return new Promise(res => cv.toBlob(b => res(b), 'image/png'))
+    }
+    async function dlPayQr(btn) {
+      const qr = String((cur && cur.pay && cur.pay.qr) || '');
+      if (!/^000201/.test(qr) || qr.length < 120) { toast(L('Kode QR-nya belum terbit, tunggu sebentar ya.'), 'info'); return }
+      const h = btn ? btn.innerHTML : ''; if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span> ${L('Menyiapkan…')}` }
+      try {
+        const b = await qrPng(qr, 900); if (!b) throw new Error('canvas');
+        save(b, `PANDATIX-QRIS-${cur.code}.png`);
+        toast(L('QR tersimpan di galeri. Kalau scan susah, pilih menu Galeri/Foto di aplikasinya.'));
+      } catch (e) { toast(L('QR gagal diunduh. Screenshot kodenya di layar ya.'), true) }
+      if (btn) { btn.disabled = false; btn.innerHTML = h }
+    }
+    /* QRIS toko (gambarnya dipasang dari halaman Developer) diunduh apa adanya */
+    async function dlTokoQr(btn) {
+      const c = await payCfg(), url = c && c.qris;
+      if (!url) { toast(L('Belum ada QRIS toko yang dipasang.'), 'info'); return }
+      const h = btn ? btn.innerHTML : ''; if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span> ${L('Menyiapkan…')}` }
+      try {
+        const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('http');
+        save(await r.blob(), `PANDATIX-QRIS-TOKO${cur && cur.code ? '-' + cur.code : ''}.png`);
+        toast(L('QRIS toko tersimpan di galeri.'));
+      } catch (e) { toast(L('Gambar QRIS gagal diunduh, screenshot saja ya.'), true) }
+      if (btn) { btn.disabled = false; btn.innerHTML = h }
+    }
+    /* batalkan sendiri: hanya pesanan yang belum ada uangnya, tiket tidak pernah terbit dari sini */
+    function openCancel() {
+      const t = $('#cxT'), s = $('#cxS');
+      if (t && cur) t.textContent = L('Batalkan pesanan ') + cur.code + '?';
+      if (s && cur) s.textContent = L('Pesanan ' + (cur.code || '') + ' untuk ' + (cur.nama || 'pelanggan') + ' senilai ' + rp(cur.total) + ' ditutup. Tiket belum terbit, jadi tidak ada uang yang ditarik.');
+      const b = $('#cxB'); if (b) { b.disabled = false; b.innerHTML = ico('xc', 18, 2.4) + ' ' + L('Ya, batalkan') }
+      showModal('cxM')
+    }
+    async function doCancel() {
+      if (!order) { closeModal('cxM'); return go('/') }
+      const b = $('#cxB'); if (b) { b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Membatalkan…')}` }
+      try {
+        const o = await api(`/api/orders/${order.id}/cancel?key=${encodeURIComponent(order.key)}`, { method: 'POST', body: {} });
+        stopES(); closeModal('cxM'); ordDel(order.id); cur = o; drawWait(o);
+        toast(L('Pembayaran dibatalkan. Tidak ada uang yang keluar.'));
+      } catch (e) {
+        closeModal('cxM');
+        try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}&sync=1`); drawWait(cur) } catch (x) { }
+        toast(e.message, true)
+      }
     }
     /* ---------- realtime ---------- */
     function subscribe(onUpdate) {
@@ -5876,21 +6005,27 @@
       if (!list.length) return `<div class="hg-c">${ico('bank', 28, 2)}</div><h2>${L('Transfer ke rekening toko')}</h2>
   <p class="s">${hd}</p>
   <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Daftar rekening sedang diperbarui. Buka ulang halaman ini sebentar ya, atau pilih metode lain.')}</span></div>
-  <button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran sekarang')}</button>
-  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>`;
+  <button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran')}</button>
+  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
+  <button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pembayaran')}</button>`;
       return `<div class="hg-c">${ico('bank', 28, 2)}</div><h2>${L('Transfer ke rekening toko')}</h2>
   <p class="s">${hd}</p>
-  <span class="scanp"><i></i>${L('Menunggu transfermu masuk')}</span>
+  <span class="scanp"><i></i>${L('Menunggu transfermu masuk · batas 2 jam')}</span>
   <div class="rekbox"><div class="hd">${L('Pilih Salah Satu Rekening')}</div>${rows}</div>
-  <div class="vabox"><div><small>${L('Berita Transfer')}</small><b style="font-size:clamp(17px,5vw,21px)">${esc(o.code)}</b></div>
+  <div class="vabox"><div><small>${L('Langkah Bayar')}</small><b style="font-size:clamp(17px,5vw,21px)">${L('Transfer, isi berita ' + esc(o.code))}</b></div>
   <div class="vrow"><button class="copyb" onclick="copyCode('${esc(o.code)}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Nominal')} ${rp(o.total)}</span></div>
-  <ol><li>${L('Transfer nominal yang sama persis ke salah satu rekening di atas.')}</li>
-  <li>${L('Isi berita transfer dengan kode pesanan, contoh ')} <b style="color:var(--ink)">${esc(o.code)}</b>.</li>
-  <li>${L('Tiket terbit otomatis begitu transfernya kami terima — halaman ini membuka tiketmu sendiri.')}</li></ol></div>
-  <div id="rekQr" hidden style="width:100%;display:grid;justify-items:center;gap:10px"><div class="qrb"></div><p class="s" style="margin:0">${L('Atau scan QRIS toko ini bila aplikasimu lebih nyaman begitu.')}</p></div>
-  <button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran sekarang')}</button>
+  <ol><li>${L('Buka aplikasimu, pilih Transfer ke rekening bank tujuan di atas.')}</li>
+  <li>${L('Masukkan nominal persis ' + rp(o.total) + '.')}</li>
+  <li>${L('Isi berita transfer dengan kode pesanan: ')} <b style="color:var(--ink)">${esc(o.code)}</b>.</li>
+  <li>${L('Tiket terbit otomatis begitu transfernya kami cek.')}</li></ol>
+  ${appsRow(L('Bisa lewat'), ['m-banking', 'Internet banking', 'ATM'])}</div>
+  <div id="rekQr" hidden style="width:100%;display:grid;justify-content:center;gap:10px"><div class="qrb"></div>
+  <p class="s" style="margin:0;text-align:center">${L('Ribet transfer? Scan QRIS toko ini dari e-wallet apa pun, nominalnya diketik ' + rp(o.total) + '.')}</p>
+  <button class="btn btn-out block" id="dlToko" onclick="dlTokoQr(this)">${ico('dl', 18, 2.4)} ${L('Download QRIS toko')}</button></div>
+  <button class="chg" id="ckNow" onclick="checkNow()">${ico('refresh', 15, 2.4)} ${L('Cek status sekarang')}</button>
   <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
-  <button class="btn btn-out block" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Beli paket lain tanpa menunggu')}</button>`;
+  <button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pembayaran')}</button>
+  <button class="chg" onclick="buyMore()">${ico('bag', 15, 2.4)} ${L('Beli paket lain tanpa menunggu')}</button>`;
     }
     /* daftar rekening + gambar QRIS toko dikelola penjual dari halaman Developer */
     async function payCfg() {
@@ -5914,8 +6049,9 @@
     }
     function drawWait(o) {
       const el = $('#wt'); if (!el) return;
-      if (o.status === 'expired') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Pembayaran tidak selesai dalam batas waktu. Buat pesanan baru untuk melanjutkan.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
-      if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Kode pesanan ini tetap berlaku, tinggal coba lagi atau ganti metode.')}</p><button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Coba bayar lagi')} ${rp(o.total)}</button><button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Pilih metode lain')}</button><button class="chg" onclick="badOrder()">${L('Mulai dari awal')}</button><button class="btn btn-out block" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Beli paket lain tanpa menunggu')}</button>`; return }
+      if (o.status === 'cancelled') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran dibatalkan')}</h2><p class="s">${L('Pesanan ' + (o.code || '') + ' sudah ditutup. Tidak ada tiket terbit dan tidak ada uang yang ditarik — kamu bisa pesan lagi kapan saja.')}</p><button class="btn block" onclick="go('/')">${ico('bag', 18, 2.4)} ${L('Pesan ulang')}</button><button class="chg" onclick="go('/tiket')">${ico('left', 15, 2.4)} ${L('Lihat tiket saya yang lain')}</button>`; return }
+      if (o.status === 'expired') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Pembayaran tidak selesai dalam batas waktu. Kalau kamu sudah terlanjur transfer, uangnya tetap kami cek dan tiketnya terbit otomatis — atau buat pesanan baru.')}</p><button class="btn block" onclick="go('/')">${ico('bag', 18, 2.4)} ${L('Pesan ulang')}</button><button class="chg" id="ckNow" onclick="checkNow()">${ico('refresh', 15, 2.4)} ${L('Cek status sekarang')}</button>`; return }
+      if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Kode pesanan ini tetap berlaku, tinggal coba lagi atau ganti metode.')}</p><button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Coba bayar lagi')} ${rp(o.total)}</button><button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Pilih metode lain')}</button><button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pembayaran')}</button><button class="chg" onclick="buyMore()">${ico('bag', 15, 2.4)} ${L('Beli paket lain tanpa menunggu')}</button>`; return }
       if (o.pay && ['settlement', 'capture', 'paid', 'succeeded', 'authorized'].includes(String(o.pay.status))) {
         el.innerHTML = `<div class="hg-c ok">${ico('checkc', 28, 2)}</div><h2>${L('Pembayaran diterima')}</h2><p class="s">${L('Tiket sedang diterbitkan otomatis, tahan sebentar ya.')}</p><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:26px;height:26px"></span>`;
         return;
@@ -5923,13 +6059,16 @@
       if (o.pay && o.pay.channel === 'tunai') {
         el.innerHTML = `<div class="hg-c">${ico('cash', 28, 2)}</div><h2>${L('Bayar tunai di loket')}</h2>
   <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
-  <span class="scanp"><i></i>${L('Menunggu pembayaran di loket')}</span>
+  <span class="scanp"><i></i>${L('Menunggu pembayaran di loket · batas 2 jam')}</span>
   <div class="vabox"><div><small>${L('Kode Pesanan')}</small><b>${esc(o.code)}</b></div>
-  <div class="vrow"><button class="copyb" onclick="copyCode('${esc(o.code)}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Bayar di loket')} ${rp(o.total)}</span></div></div>
-  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Serahkan kode ini ke kasir dan bayar tunai. Begitu staf menandai lunas, tiket langsung terbit di halaman ini. Batas waktu 2 jam.')}</span></div>
-  <button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran sekarang')}</button>
+  <div class="vrow"><button class="copyb" onclick="copyCode('${esc(o.code)}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Bayar di loket')} ${rp(o.total)}</span></div>
+  <ol><li>${L('Serahkan kode ini ke kasir di loket masuk.')}</li>
+  <li>${L('Bayar tunai sejumlah ' + rp(o.total) + '.')}</li>
+  <li>${L('Begitu kasir menandai lunas, tiket langsung terbit di halaman ini.')}</li></ol></div>
+  <button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran')}</button>
   <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
-  <button class="btn btn-out block" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Beli paket lain tanpa menunggu')}</button>`;
+  <button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pesanan')}</button>
+  <button class="chg" onclick="buyMore()">${ico('bag', 15, 2.4)} ${L('Beli paket lain tanpa menunggu')}</button>`;
         return;
       }
       if (o.pay && o.pay.channel === 'rekening') { el.innerHTML = rekWait(o); rekQris(); return }
@@ -5944,29 +6083,36 @@
         ? `<button class="btn block" id="payAgain" onclick="payAgain(1)">${ico('ext', 18, 2.4)} ${L('Lanjut ke halaman pembayaran')} ${rp(o.total)}</button>`
         : hasLink ? `<button class="btn block" id="payAgain" onclick="payAgain(1)">${ico('card', 18, 2.4)} ${L('Lanjut bayar')} ${rp(o.total)}</button>`
           : `<button class="btn block" id="payAgain" onclick="payAgain(1)">${ico('card', 18, 2.4)} ${L('Bayar sekarang')} ${rp(o.total)}</button>`;
+      const vaKey = String((o.pay && o.pay.channel) || ''), vaInfo = VA_APP[vaKey];
+      /* QRIS bisa discan dari e-wallet maupun m-banking: keduanya ditulis supaya pembeli tidak menebak */
       const qrBox = qr ? `<div class="qrb">${qrSvg(qr, 320, 1)}</div>
-  <div class="vabox"><div><small>${L('Langkah Bayar')}</small><b>${L('Scan dengan aplikasi apa pun')}</b></div>
-  <ol><li>${L('Buka aplikasi bank atau pembayaran apa pun yang punya menu QRIS.')}</li>
-  <li>${L('Arahkan kameranya ke kode QR di atas.')}</li>
-  <li>${L('Nominal')} <b style="color:var(--ink)">${rp(o.total)}</b> ${L('sudah terisi otomatis — ketuk Bayar, lalu konfirmasi.')}</li></ol></div>` : '';
+  <div class="vabox"><div><small>${L('Langkah Bayar')}</small><b style="font-size:clamp(17px,5vw,21px)">${L('Scan, bayar, selesai')}</b></div>
+  <ol><li>${L('Buka aplikasinya, pilih menu Scan / QRIS.')}</li>
+  <li>${L('Arahkan kamera ke kode QR di atas. Kalau susah, unduh QR-nya dulu lalu pilih Galeri/Foto di aplikasinya.')}</li>
+  <li>${L('Nominal')} <b style="color:var(--ink)">${rp(o.total)}</b> ${L('sudah terisi otomatis — ketuk Bayar, lalu konfirmasi.')}</li></ol>
+  ${appsRow(L('E-wallet'), EW_APP)}${appsRow(L('M-banking'), MB_APP)}</div>` : '';
       const vaBox = (!qr && va) ? `<div class="vabox"><div><small>${L('Kode Virtual Account')}</small><b>${esc(va)}</b></div>
   <div class="vrow"><button class="copyb" onclick="copyCode('${vaSafe}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Nominal')} ${rp(o.total)}</span></div>
-  <ol><li>${L('Buka aplikasi m-banking atau ATM bank kamu.')}</li><li>${L('Pilih Transfer → Virtual Account (VA).')}</li><li>${L('Masukkan kode di atas, cek nominalnya, lalu selesaikan.')}</li></ol></div>` : '';
-      const ckBtn = `<button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran sekarang')}</button>`;
-      const moreBtn = `<button class="btn btn-out block" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Beli paket lain tanpa menunggu')}</button>`;
-      /* petunjuk scan disebut eksplisit supaya pembeli tahu aplikasinya bebas, tidak harus aplikasi tertentu */
-      const scanTip = !qr ? L('Begitu pembayaran masuk, tiket langsung terbit dan halaman ini membuka tiketmu otomatis. Batas waktu bayar 2 jam.')
-        : L('Kode ini QRIS: bisa discan lewat aplikasi bank apa pun dan aplikasi pembayaran yang mendukung QRIS. Nominalnya sudah terisi, tinggal konfirmasi.');
-      el.innerHTML = `<div class="hg-c">${ico('wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
+  <ol><li>${L('Buka ' + (vaInfo ? vaInfo.app : 'aplikasi m-banking bank penerbit VA ini'))}.</li>
+  <li>${L('Pilih ' + (vaInfo ? vaInfo.menu : 'Transfer &rarr; Virtual Account'))}.</li>
+  <li>${L('Masukkan kode VA di atas, pastikan nominalnya ' + rp(o.total) + ', lalu selesaikan.')}</li></ol>
+  ${vaInfo ? appsRow(L('Bisa lewat'), vaInfo.alt) : ''}</div>` : '';
+      /* unduh QR jadi tombol utama: status dibayar/tidak dipantau otomatis, jadi pengecekan manual cukup jadi tautan kecil */
+      const dlBtn = qr ? `<button class="btn btn-out block" id="dlQrB" onclick="dlPayQr(this)">${ico('dl', 18, 2.4)} ${L('Download QR ke galeri')}</button>` : '';
+      const ckBtn = qr ? `<button class="chg" id="ckNow" onclick="checkNow()">${ico('refresh', 15, 2.4)} ${L('Cek status sekarang')}</button>`
+        : `<button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran')}</button>`;
+      const moreBtn = `<button class="chg" onclick="buyMore()">${ico('bag', 15, 2.4)} ${L('Beli paket lain tanpa menunggu')}</button>`;
+      const cancelBtn = `<button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pembayaran')}</button>`;
+      el.innerHTML = `<div class="hg-c">${ico(qr ? 'qr' : 'wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
   <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
   ${qrBox}${actBtn}${vaBox}
-  ${ckBtn}
-  <span class="scanp"><i></i>${esc((qr || va) ? L('Kode aktif sampai 2 jam') : L('Menunggu pembayaranmu masuk'))}</span>
+  ${dlBtn}${ckBtn}
+  <span class="scanp"><i></i>${esc(L('Menunggu pembayaranmu masuk'))}</span>
   ${vaBox ? '' : `<div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>`}
   ${pageOnly ? `<div class="tipb">${ico('shield', 19, 2.1)}<span>${L('Kamu tidak dialihkan otomatis. Tekan tombol di atas untuk membuka halaman pembayaran dari gerbang, lalu kembali ke halaman ini — tiketnya tetap di sini.')}</span></div>` : ''}
-  <div class="tipb">${ico(qr ? 'qr' : 'info', 19, 2.1)}<span>${scanTip}</span></div>
+  <div class="tipb">${ico('checkc', 19, 2.1)}<span>${L('Begitu pembayaran masuk, tiket langsung terbit otomatis dan halaman ini membuka tiketmu sendiri. Batas waktu bayar 2 jam.')}</span></div>
   <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
-  ${moreBtn}`;
+  ${cancelBtn}${moreBtn}`;
     }
     function boom() {
       const c = document.createElement('div'); c.className = 'conf'; const cols = ['#1B6B44', '#4F9C74', '#8FC8A9', '#8B5E3C', '#D2B196'];
