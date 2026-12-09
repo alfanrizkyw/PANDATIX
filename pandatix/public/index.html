@@ -5548,6 +5548,7 @@
     }
     async function openSnap(o) {
       const pay = (o && o.pay) || {};
+      if (o && o.status === 'failed') return;
       const prov = pay.provider || payInfo().provider;
       if (pay.channel === 'tunai') { toast(L('Pesanan dibuat. Tunjukkan kodenya di loket untuk bayar tunai.'), 'info'); return }
       if (prov === 'test') { toast(L('Kode bayar sudah muncul di layar, silakan selesaikan pembayarannya.'), 'info'); return }
@@ -5626,7 +5627,7 @@
     function drawWait(o) {
       const el = $('#wt'); if (!el) return;
       if (o.status === 'expired') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Pembayaran tidak selesai dalam batas waktu. Buat pesanan baru untuk melanjutkan.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
-      if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Coba lagi dengan metode lain.')}</p><button class="btn block" onclick="go('/bayar')">${L('Pilih metode lain')} ${ico('right', 17, 2.6)}</button><button class="chg" onclick="badOrder()">${L('Mulai dari awal')}</button>`; return }
+      if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Kode pesanan ini tetap berlaku, tinggal coba lagi atau ganti metode.')}</p><button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Coba bayar lagi')} ${rp(o.total)}</button><button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Pilih metode lain')}</button><button class="chg" onclick="badOrder()">${L('Mulai dari awal')}</button>`; return }
       if (o.pay && ['settlement', 'capture', 'paid', 'succeeded', 'authorized'].includes(String(o.pay.status))) {
         el.innerHTML = `<div class="hg-c ok">${ico('checkc', 28, 2)}</div><h2>${L('Pembayaran diterima')}</h2><p class="s">${L('Tiket sedang diterbitkan otomatis, tahan sebentar ya.')}</p><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:26px;height:26px"></span>`;
         return;

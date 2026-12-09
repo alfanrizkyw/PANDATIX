@@ -60,12 +60,12 @@ Shell.boot({roles:['kasir'],roleLabel:'Kasir',idPrefix:'KASIR',onReady(main,u){
   const d=debounce(loadHist,150);Shell.stream({order:d,_reconnect:d});
 }});
 let KP=null;
-const canSim=o=>!!(KP&&KP.simulate&&o&&o.status==='pending'&&o.method!=='tunai'&&['test','xendit'].includes(KP.provider)&&Shell.me&&Shell.me.role==='admin');
+const canSim=o=>!!(KP&&KP.simulate&&o&&['pending','failed'].includes(o.status)&&o.method!=='tunai'&&['test','xendit'].includes(KP.provider)&&Shell.me&&Shell.me.role==='admin');
 async function loadHist(){try{const r=await api('/api/kasir/history');hist=r.orders;$('#pc').textContent=r.pending+' pesanan menunggu';if(!sel&&!pending)latest=hist[0]||null;drawL();drawR()}catch(e){}}
 async function lookup(code){
   try{const o=await api('/api/kasir/lookup?code='+encodeURIComponent(code));
     if(o.status==='confirmed'){toast('Sudah terbayar — tiket aktif.');sel=o.id;latest=o;pending=null;await loadHist();return}
-    if(o.status!=='pending'){toast('Pesanan tidak aktif (gagal bayar atau kedaluwarsa). Minta pesan ulang.',true);return}
+    if(o.status!=='pending'&&o.status!=='failed'){toast('Pesanan tidak aktif (kedaluwarsa). Minta pesan ulang.',true);return}
     pending=o;drawL();window.scrollTo({top:0,behavior:'smooth'})}catch(e){toast(e.message,true)}
 }
 function manual(e){e.preventDefault();const v=$('#mc').value.trim();if(v){lookup(v);$('#mc').value=''}}

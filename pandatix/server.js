@@ -14,7 +14,9 @@ const ADMIN_FEE = 5000, QTY_MAX = 50, PENDING_TTL = 2 * 3600e3;
 /* ---------- gateway pembayaran: Midtrans Snap ---------- */
 const MT_SERVER_KEY = String(process.env.MIDTRANS_SERVER_KEY || '').trim();
 const MT_CLIENT_KEY = String(process.env.MIDTRANS_CLIENT_KEY || '').trim();
-const MT_MODE = String(process.env.MIDTRANS_MODE || 'sandbox').trim().toLowerCase() === 'production' ? 'production' : 'sandbox';
+/* bentuk kunci lebih dipercaya daripada env: kunci produksi selalu Mid-server-, kunci uji SB-Mid-server- — salah host bikin semua pembayaran ditolak */
+const MT_MODE = /^Mid-server-/i.test(MT_SERVER_KEY) ? 'production' : /^SB-Mid-server-/i.test(MT_SERVER_KEY) ? 'sandbox'
+  : String(process.env.MIDTRANS_MODE || '').trim().toLowerCase() === 'production' ? 'production' : 'sandbox';
 const MT_HOST = MT_MODE === 'production' ? 'app.midtrans.com' : 'app.sandbox.midtrans.com';
 const GW_TTL = 2 * 3600;
 /* nama kanal Snap; tiap keluarga dikirim dengan semua varian namanya supaya tidak ada yang hilang */
@@ -48,7 +50,7 @@ const isCash = o => !!o && (o.method === CASH_CH || !!(o.pay && o.pay.channel ==
 /* ---------- gateway pembayaran: Xendit (test mode = demo tanpa saldo nyata) ---------- */
 const XE_KEY = String(process.env.XENDIT_SECRET_KEY || '').trim();
 const XE_CB = String(process.env.XENDIT_CALLBACK_TOKEN || '').trim();
-const XE_MODE = /^live_/.test(XE_KEY) ? 'live' : 'test';
+const XE_MODE = /^xnd_live_|^live_/.test(XE_KEY) ? 'live' : 'test';
 const XE_BASE = 'https://api.xendit.co';
 const XE_API_V = '2024-11-11';
 const XE_ON = !!XE_KEY;
@@ -60,14 +62,20 @@ const XE_CH = {
 };
 const XE_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewallet', GOPAY: 'ewallet', LINKAJA: 'ewallet' };
 const xeFam = code => XE_FAM[code] || (String(code || '').endsWith('_VIRTUAL_ACCOUNT') ? 'bank' : 'qris');
-/* provider aktif: PAY_PROVIDER memaksa satu gerbang, selain itu pakai gerbang yang kuncinya ada */
+/* provider aktif: PAY_PROVIDER memaksa satu gerbang, selain itu pakai gerbang yang kuncinya ada.
+   yang sudah live/sandbox-production dipilih lebih dulu supaya kunci uji tidak menutupi pembayaran nyata */
 const PAY_PROVIDER = (function () {
   const w = String(process.env.PAY_PROVIDER || 'auto').trim().toLowerCase();
   if (w === 'none' || w === 'off') return '';
   if (w === 'tripay') return TP_ON ? 'tripay' : '';
   if (w === 'midtrans') return MT_SERVER_KEY ? 'midtrans' : '';
   if (w === 'xendit') return XE_ON ? 'xendit' : '';
-  return XE_ON ? 'xendit' : TP_ON ? 'tripay' : MT_SERVER_KEY ? 'midtrans' : '';
+  const cfg = [];
+  if (XE_ON) cfg.push(['xendit', XE_MODE === 'live']);
+  if (TP_ON) cfg.push(['tripay', TP_MODE === 'production']);
+  if (MT_SERVER_KEY) cfg.push(['midtrans', MT_MODE === 'production']);
+  const siap = cfg.find(x => x[1]);
+  return siap ? siap[0] : (cfg[0] || ['', false])[0];
 })();
 const GW_ON = PAY_PROVIDER !== '';
 /* ---------- gerbang uji buatan sendiri: semua kanal bisa dites tanpa uang & tanpa akun gateway ---------- */
@@ -462,7 +470,7 @@ async function findTicket(pred) {
 async function confirmOrder(o, user) {
   expireOrders();
   if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dikonfirmasi sebelumnya.');
-  if (o.status !== 'pending') throw err(410, 'Pesanan sudah kedaluwarsa. Minta pelanggan membuat pesanan baru.');
+  if (o.status !== 'pending' && o.status !== 'failed') throw err(410, 'Pesanan sudah kedaluwarsa. Minta pelanggan membuat pesanan baru.');
   const now = Date.now(), d = wib(now);
   o.status = 'confirmed'; o.confirmedAt = now; o.confirmedBy = user.id; o.confirmedByName = user.name;
   o.nota = 'PTX' + d.toISOString().slice(2, 10).replace(/-/g, '') + String(nextSeq('nota-' + dayKey(now))).padStart(3, '0');
@@ -481,6 +489,15 @@ async function confirmOrder(o, user) {
   return o;
 }
 /* ---------- gateway: charge + notifikasi ---------- */
+/* gerbang menolak: pesanan jangan hilang — biarkan status gagal supaya bisa dicoba lagi atau ganti metode */
+function markPayFail(o, e) {
+  o.status = 'failed';
+  o.pay = o.pay || { channel: o.method };
+  o.pay.err = String((e && (e.gw || e.message)) || 'gateway menolak').slice(0, 300);
+  o.pay.status = 'failed'; o.pay.at = Date.now();
+  save();
+  emit(c => c.kind === 'staff', 'order', { id: o.id });
+}
 const snapTime = ms => new Date(+ms + 7 * 3600e3).toISOString().slice(0, 19).replace('T', ' ') + ' +0700';
 async function gwCharge(o, origin) {
   o.pay = o.pay || { channel: o.method };
@@ -518,8 +535,10 @@ async function gwCharge(o, origin) {
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.token) {
-    console.error('Midtrans charge gagal:', r.status, String(JSON.stringify(j)).slice(0, 300));
-    throw err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.');
+    const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 300);
+    console.error('Midtrans charge gagal:', detail);
+    o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
+    const e = err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.'); e.gw = detail; throw e;
   }
   o.pay.token = j.token; o.pay.link = j.redirect_url || null; o.pay.txId = j.transaction_id || null; o.pay.at = Date.now(); o.pay.provider = 'midtrans';
   save();
@@ -646,8 +665,10 @@ async function tpCharge(o, origin) {
   const j = await r.json().catch(() => ({}));
   const d = j && j.data;
   if (!r.ok || !d || !(d.checkout_url || d.pay_code)) {
-    console.error('Tripay charge gagal:', r.status, String(JSON.stringify(j)).slice(0, 300));
-    throw err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.');
+    const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 300);
+    console.error('Tripay charge gagal:', detail);
+    o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
+    const e = err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.'); e.gw = detail; throw e;
   }
   Object.assign(o.pay, {
     provider: 'tripay', txId: d.reference || null, link: d.checkout_url || null, va: d.pay_code || null,
@@ -1030,7 +1051,15 @@ async function api(req, res, u) {
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^\w.:-]/g, '');
     const o = createOrder(await readBody(req), host);
     try { await gwCharge(o, originOf(req)) }
-    catch (e) { const i = db.orders.indexOf(o); if (i >= 0) { dropRec('orders', o); db.orders.splice(i, 1) } save(); throw e }
+    catch (e) {
+      /* kesalahan input: buang pesanan seperti sebelumnya. tolakan gerbang: simpan sebagai gagal supaya pembeli bisa coba lagi */
+      if (!e || !e.gw) {
+        const i = db.orders.indexOf(o); if (i >= 0) { dropRec('orders', o); db.orders.splice(i, 1) }
+        save(); throw e
+      }
+      markPayFail(o, e);
+      return send(res, 201, { ...pubOrder(o), key: o.key });
+    }
     emit(c => c.kind === 'staff', 'order', { id: o.id });
     return send(res, 201, { ...pubOrder(o), key: o.key });
   }
@@ -1056,9 +1085,10 @@ async function api(req, res, u) {
     const o = await findOrderById(mm[1]);
     if (!o || !same(o.key, u.searchParams.get('key') || '')) throw err(404, 'Pesanan tidak ditemukan.');
     if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dibayar.');
-    if (o.status !== 'pending') throw err(410, 'Pesanan sudah tidak aktif. Buat pesanan baru ya.');
+    if (o.status !== 'pending' && o.status !== 'failed') throw err(410, 'Pesanan sudah tidak aktif. Buat pesanan baru ya.');
     if (isCash(o)) throw err(409, 'Pesanan tunai dibayar langsung di loket.');
-    await gwCharge(o, originOf(req));
+    o.status = 'pending';
+    try { await gwCharge(o, originOf(req)) } catch (e) { markPayFail(o, e) }
     return send(res, 200, { ...pubOrder(o), key: o.key });
   }
   /* dompet tiket: beberapa pesanan sekaligus, tiket yang belum dipakai tidak boleh hilang */
