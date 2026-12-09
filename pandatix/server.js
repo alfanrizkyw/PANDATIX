@@ -803,7 +803,7 @@ async function xeCharge(o, origin) {
   for (let i = 0; ; i++) {
     r = await fetch(XE_BASE + '/v3/payment_requests', { method: 'POST', headers: xeHdr(), body: JSON.stringify(body) });
     j = await r.json().catch(() => ({}));
-    if (r.ok || j.payment_request_id) break;
+    if (r.ok || j.payment_request_id || j.id) break;
     const bad = r.status === 400 ? xeBadField(j) : '';
     const miss = r.status === 400 ? xeReq(j) : '';
     if (bad && xeDrop(body, bad)) { xeDrops.add(bad); continue }
@@ -811,7 +811,8 @@ async function xeCharge(o, origin) {
     if (r.status === 429 && i < 3) { await new Promise(k => setTimeout(k, [1200, 2600, 4500][i])); continue } /* laju gerbang: jeda makin panjang, bukan langsung error */
     break;
   }
-  if (!r.ok || !j.payment_request_id) {
+  const pid = j.payment_request_id || j.id;
+  if (!r.ok || !pid) {
     const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 400);
     gwLast = { at: Date.now(), channel: code, detail };
     /* penolakan validasi yang sama dua kali berturut-turut = bentuk permintaan kanal ini memang tidak diterima */
@@ -830,7 +831,7 @@ async function xeCharge(o, origin) {
   const link = qr || va || xeFam(code) !== 'ewallet' ? ''
     : xePick(j, 'REDIRECT_CUSTOMER', 'WEB_URL') || vals.find(v => /^https?:\/\//i.test(v)) || vals.find(v => /^(otp|gopay|shopeepay|dana|ovo|linkaja):/i.test(v)) || '';
   Object.assign(o.pay, {
-    provider: 'xendit', txId: j.payment_request_id, link: link || null,
+    provider: 'xendit', txId: pid, link: link || null,
     qr: qr || null,
     va: va || null,
     type: j.channel_code || code, status: String(j.status || 'pending').toLowerCase(), at: Date.now(),
@@ -843,9 +844,9 @@ async function xeCharge(o, origin) {
     }
   });
   /* mode uji sering mengirim placeholder QR pendek: coba ambil string QRIS asli dari status tagihan */
-  if (code === 'QRIS' && String(o.pay.qr || '').length < 120 && j.payment_request_id) {
+  if (code === 'QRIS' && String(o.pay.qr || '').length < 120 && pid) {
     try {
-      const g = await fetch(XE_BASE + '/v3/payment_requests/' + j.payment_request_id, { headers: xeHdr() });
+      const g = await fetch(XE_BASE + '/v3/payment_requests/' + encodeURIComponent(pid), { headers: xeHdr() });
       const gj = await g.json().catch(() => ({}));
       const real = xeDig(gj);
       o.pay.raw.getQr = { ok: g.ok, len: real.length, acts: (gj.actions || []).map(a => String(a.type) + ':' + String(a.descriptor) + ':' + String(a.value || '').length) };
@@ -1116,7 +1117,14 @@ async function api(req, res, u) {
     if (o.status !== 'pending' && o.status !== 'failed') throw err(410, 'Pesanan sudah tidak aktif. Buat pesanan baru ya.');
     if (isCash(o)) throw err(409, 'Pesanan tunai dibayar langsung di loket.');
     o.status = 'pending';
-    try { await gwCharge(o, originOf(req)) } catch (e) { markPayFail(o, e) }
+    try { await gwCharge(o, originOf(req)) }
+    catch (e) {
+      /* kode bayar sudah tampil di layar pembeli: gangguan sesaat jangan sampai menghapusnya, cukup dicatat untuk staf */
+      if (o.pay && (o.pay.qr || o.pay.va || o.pay.link || o.pay.token)) {
+        o.pay.err = String((e && (e.gw || e.message)) || 'gerbang menolak').slice(0, 300); o.pay.at = Date.now();
+        save(); emit(c => c.kind === 'staff', 'order', { id: o.id });
+      } else markPayFail(o, e)
+    }
     return send(res, 200, { ...pubOrder(o), key: o.key });
   }
   /* dompet tiket: beberapa pesanan sekaligus, tiket yang belum dipakai tidak boleh hilang */
