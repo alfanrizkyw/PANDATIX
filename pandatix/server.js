@@ -1113,10 +1113,15 @@ async function api(req, res, u) {
   if (mm) {
     if (m !== 'POST') throw err(404, 'Tidak ditemukan');
     limit('pay' + mm[1], 20, 60e3);
-    const o = await findOrderById(mm[1]);
+    let o = await findOrderById(mm[1]);
     if (!o || !same(o.key, u.searchParams.get('key') || '')) throw err(404, 'Pesanan tidak ditemukan.');
     if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dibayar.');
     if (o.status !== 'pending' && o.status !== 'failed') throw err(410, 'Pesanan sudah tidak aktif. Buat pesanan baru ya.');
+    /* tagihan bisa saja sudah terbit di instance lain: baca ulang supaya "coba bayar lagi" memakai tagihan yang sama, bukan menerbitkan yang baru */
+    if (o.status === 'pending' && o.pay && !(o.pay.txId || o.pay.token || o.pay.qr || o.pay.va || o.pay.link) && Date.now() - stateReadAt > 300) {
+      await readState(true);
+      const f = db.orders.find(x => x.id === o.id); if (f) o = f;
+    }
     if (isCash(o)) throw err(409, 'Pesanan tunai dibayar langsung di loket.');
     o.status = 'pending';
     try { await gwCharge(o, originOf(req)) }
