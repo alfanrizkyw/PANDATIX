@@ -65,6 +65,9 @@ const XE_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewal
 const xeBroken = new Set();
 const xeRej = new Map();
 const xeFam = code => XE_FAM[code] || (String(code || '').endsWith('_VIRTUAL_ACCOUNT') ? 'bank' : 'qris');
+/* aplikasi e-wallet ditagih lewat QRIS: satu kode QR bisa discan DANA/OVO/GoPay/ShopeePay/LinkAja,
+   jadi layar bayar tetap milik toko dan pembeli tidak dilempar ke halaman gateway yang kecil & tidak senada */
+const QR_EW = new Set(['dana', 'ovo', 'shopeepay', 'gopay', 'linkaja']);
 /* provider aktif: PAY_PROVIDER memaksa satu gerbang, selain itu pakai gerbang yang kuncinya ada.
    yang sudah live/sandbox-production dipilih lebih dulu supaya kunci uji tidak menutupi pembayaran nyata */
 const PAY_PROVIDER = (function () {
@@ -324,7 +327,10 @@ function mergeState(local, remote) {
       const prev = map.get(slot(x));
       /* pemakaian tiket digabung, bukan dipilih: satu tiket tidak boleh masuk dua kali lewat instance berbeda */
       if (prev && key === 'tickets') {
-        const keep = String(prev.code) <= String(x.code) ? prev : x;
+        /* kodenya terikat rumus pesanan, jadi salinan dengan kode lain (hasil tempelan) tidak pernah menang
+           hanya kalau keduanya sama-sama sah/sama-sama tidak, urutan huruf dipakai sebagai pemutus */
+        const sah = t => t.code === tkCode(t.orderId, t.no);
+        const keep = sah(prev) !== sah(x) ? (sah(prev) ? prev : x) : (String(prev.code) <= String(x.code) ? prev : x);
         const alt = keep === prev ? x : prev;
         map.set(slot(x), Object.assign({}, alt, keep, { usage: Object.assign({}, alt.usage || {}, keep.usage || {}) }));
       }
@@ -749,10 +755,19 @@ const tpMail = origin => {
   let h = ''; try { h = new URL(origin).hostname } catch (e) { }
   return 'billing@' + (h.includes('.') ? h : 'pandatix.id');
 };
+/* aplikasi e-wallet ditagih lewat QRIS supaya layarnya tetap milik toko; kalau gerbang tidak
+   memberi kode QR yang benar-benar bisa discan, baru jatuh ke jalur asli kanal itu sebagai cadangan */
 async function tpCharge(o, origin) {
-  if (o.pay.link) return o.pay;
+  if (!QR_EW.has(o.pay && o.pay.channel) || o.pay.qrFallback) return tpChargeOnce(o, origin);
+  const p = await tpChargeOnce(o, origin);
+  if (p.qr) return p;
+  o.pay.qrFallback = true; o.pay.link = null; o.pay.va = null;
+  return tpChargeOnce(o, origin);
+}
+async function tpChargeOnce(o, origin) {
+  if (o.pay.link && !o.pay.qrFallback) return o.pay;
   if (!TP_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
-  const code = TP_CH[o.pay.channel] || 'QRIS';
+  const code = QR_EW.has(o.pay.channel) && !o.pay.qrFallback ? 'QRIS' : (TP_CH[o.pay.channel] || 'QRIS');
   const amount = Math.round(o.total);
   const endAt = Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000);
   const body = {
@@ -780,7 +795,8 @@ async function tpCharge(o, origin) {
   /* Tripay menaruh payload QRIS di pay_code: kalau isinya EMVCo asli, tampilkan sebagai QR, bukan angka panjang */
   const tpQr = code === 'QRIS' && /^000201/.test(String(d.pay_code || '')) ? String(d.pay_code) : null;
   Object.assign(o.pay, {
-    provider: 'tripay', txId: d.reference || null, link: d.checkout_url || null, qr: tpQr, va: tpQr ? null : (d.pay_code || null),
+    provider: 'tripay', txId: d.reference || null, link: d.checkout_url || null, qr: tpQr,
+    va: (tpQr || code === 'QRIS') ? null : (d.pay_code || null),
     type: d.payment_method_code || code, status: String(d.status || 'unpaid').toLowerCase(), at: Date.now()
   });
   save();
@@ -892,9 +908,22 @@ function xeFill(body, cp, o, miss) {
   bag[k] = v; xeAdds.add(miss); return true;
 }
 async function xeCharge(o, origin) {
-  if (o.pay.provider === 'xendit' && o.pay.txId) return o.pay;
+  if (!QR_EW.has(o.pay && o.pay.channel) || o.pay.qrFallback) return xeChargeOnce(o, origin);
+  let asli = null;
+  try { return await xeChargeOnce(o, origin) }
+  catch (e) {
+    if (!e.gw) throw e;
+    asli = e;
+  }
+  /* QRIS tidak menghasilkan kode yang bisa discan (sering terjadi pada kunci mode test):
+     coba kanal asli e-wallet supaya pembeli tetap punya jalan, bukan pesanan gagal */
+  o.pay.qrFallback = true; o.pay.txId = null; o.pay.qr = null; o.pay.va = null; o.pay.link = null; o.pay.err = null;
+  try { return await xeChargeOnce(o, origin) } catch (e) { throw e.gw ? asli : e }
+}
+async function xeChargeOnce(o, origin) {
+  if (o.pay.provider === 'xendit' && o.pay.txId && !o.pay.qrFallback) return o.pay;
   if (!XE_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
-  const code = XE_CH[o.pay.channel] || 'QRIS';
+  const code = QR_EW.has(o.pay.channel) && !o.pay.qrFallback ? 'QRIS' : (XE_CH[o.pay.channel] || 'QRIS');
   const endAt = Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000);
   const cp = {
     success_return_url: origin + '/#/tiket?id=' + o.id + '&key=' + o.key,
@@ -931,8 +960,9 @@ async function xeCharge(o, origin) {
   if (!r.ok || !pid) {
     const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 400);
     gwLast = { at: Date.now(), channel: code, detail };
-    /* penolakan validasi yang sama dua kali berturut-turut = bentuk permintaan kanal ini memang tidak diterima */
-    if (r.status === 400 && /API_VALIDATION/i.test(String((j && j.error_code) || ''))) {
+    /* penolakan validasi yang sama dua kali berturut-turut = bentuk permintaan kanal ini memang tidak diterima
+       (penolakan atas QRIS titipan e-wallet tidak dihitung: yang diuji kanal aslinya nanti) */
+    if (r.status === 400 && /API_VALIDATION/i.test(String((j && j.error_code) || '')) && !(code === 'QRIS' && QR_EW.has(o.pay.channel))) {
       const n = (xeRej.get(o.pay.channel) || 0) + 1; xeRej.set(o.pay.channel, n);
       if (n >= 2) { xeBroken.add(o.pay.channel); console.warn('Kanal disembunyikan dari pembeli:', o.pay.channel, detail.slice(0, 160)) }
     }
@@ -1204,7 +1234,8 @@ async function api(req, res, u) {
 
   /* pelanggan */
   if (m === 'POST' && p === '/api/orders') {
-    limit('ord' + ip, 30, 60e3);
+    /* satu IP bisa jadi wifi bersama ratusan pengunjung: cukup untuk menahan spam, tidak menahan pembeli sungguhan */
+    limit('ord' + ip, 120, 60e3);
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^\w.:-]/g, '');
     const o = createOrder(await readBody(req), host);
     try { await gwCharge(o, originOf(req)) }

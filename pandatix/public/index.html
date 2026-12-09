@@ -3650,6 +3650,17 @@
           color: var(--ink-2)
         }
 
+        /* hanya nomor dan nilai yang boleh sebesar judul; penekanan di dalam langkah pakai ukuran teks biasa */
+        .vabox ol b {
+          display: inline;
+          font-size: inherit;
+          line-height: inherit;
+          letter-spacing: 0;
+          margin: 0;
+          word-break: normal;
+          color: var(--ink)
+        }
+
         .scanp {
           display: inline-flex;
           align-items: center;
@@ -5474,6 +5485,8 @@
     };
     const TP_LBL = { qris: 'QRIS', dana: 'DANA', ovo: 'OVO', shopeepay: 'ShopeePay', gopay: 'GoPay', linkaja: 'LinkAja', tunai: 'Tunai Loket', bcava: 'Virtual Account BCA', briva: 'Virtual Account BRI', bniva: 'Virtual Account BNI', mandiriva: 'Virtual Account Mandiri', permatava: 'Virtual Account Permata', cimbva: 'Virtual Account CIMB Niaga', bsiva: 'Virtual Account BSI', danamonva: 'Virtual Account Danamon', ocbcva: 'Virtual Account OCBC' };
     const FAMP = { qris: 'qris', tunai: 'tunai', dana: 'ewallet', ovo: 'ewallet', shopeepay: 'ewallet', gopay: 'ewallet', linkaja: 'ewallet', bcava: 'bank', briva: 'bank', bniva: 'bank', mandiriva: 'bank', permatava: 'bank', cimbva: 'bank', bsiva: 'bank', danamonva: 'bank', ocbcva: 'bank' };
+    /* kanal aplikasi e-wallet: tagihannya dikirim sebagai QRIS supaya kodenya tampil di layar toko */
+    const EW_APP = ['dana', 'ovo', 'shopeepay', 'gopay', 'linkaja'];
     /* samakan daftar kanal dengan gerbang aktif: gerbang uji PANDATIX memakai kanal yang sama seperti gerbang lain */
     const TEST_SUB = {
       ewallet: [['gopay', 'GoPay'], ['shopeepay', 'ShopeePay'], ['dana', 'DANA'], ['ovo', 'OVO'], ['linkaja', 'LinkAja']],
@@ -5561,7 +5574,7 @@
       $('#mls').innerHTML = CH.filter(c => c[0] === 'tunai' || off || fams.has(c[0])).map(c => {
         const on = fam === c[0], lock = off && c[0] !== 'tunai', s = tpSubs(c[0]);
         /* daftar di keterangan dibangun dari kanal yang benar-benar ada di gerbang, tidak dari teks tetap */
-        const sb = s.length ? (c[0] === 'bank' ? 'Virtual Account: ' + s.map(x => x[1]).join(' · ') : s.map(x => x[1]).join(' · ')) : c[2];
+        const sb = s.length ? (c[0] === 'bank' ? 'Virtual Account: ' + s.map(x => x[1]).join(' · ') : c[0] === 'ewallet' ? 'Kode QR muncul di layar ini, scan lewat ' + s.map(x => x[1]).join(' / ') : s.map(x => x[1]).join(' · ')) : c[2];
         return `<button class="mo ${on ? 'on' : ''}" ${lock ? 'disabled' : ''} onclick="selCh('${c[0]}')" aria-pressed="${on}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(sb)}</span></span><span class="rd" aria-hidden="true"></span></button>` + (on ? chips(c[0]) : '');
       }).join('')
         + (off ? `<div class="gwnote">${ico('info', 16, 2.2)} <span>${L('Pembayaran online belum diaktifkan. Kamu tetap bisa pesan dan bayar tunai di loket.')}</span></div>`
@@ -5639,20 +5652,22 @@
     });
     return snapP;
     }
-    async function openSnap(o) {
+    async function openSnap(o, tap) {
       const pay = (o && o.pay) || {};
       if (o && o.status === 'failed') return;
       const prov = pay.provider || payInfo().provider;
       if (pay.channel === 'tunai') { toast(L('Pesanan dibuat. Tunjukkan kodenya di loket untuk bayar tunai.'), 'info'); return }
       if (prov === 'test') { toast(L('Kode bayar sudah muncul di layar, silakan selesaikan pembayarannya.'), 'info'); return }
       if (prov === 'tripay' || prov === 'xendit') {
-        /* QRIS dan virtual account ditampilkan di layar toko sendiri; tautan halaman gateway hanya cadangan terakhir */
+        /* QRIS dan virtual account ditampilkan di layar toko sendiri; halaman gateway hanya dibuka kalau pembeli menekan tombolnya */
         if (pay.qr || pay.va) { toast(L('Kode bayar sudah muncul di layar, silakan selesaikan pembayarannya.'), 'info'); return }
-        if (pay.link) location.href = pay.link; else toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return
+        if (pay.link && tap) { location.href = pay.link; return }
+        if (pay.link) { toast(L('Tekan tombol Lanjut ke halaman pembayaran di layar.'), 'info'); return }
+        toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return
       }
-      if (!pay.token) { toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
+      if (!pay.token) { if (pay.link && tap) { location.href = pay.link; return } toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
       const ready = await loadSnap();
-      if (!ready || !window.snap) { if (pay.link) location.href = pay.link; else toast(L('Halaman pembayaran gagal dimuat.'), true); return }
+      if (!ready || !window.snap) { if (pay.link && tap) location.href = pay.link; else toast(L('Halaman pembayaran gagal dimuat.'), true); return }
       window.snap.pay(pay.token, {
         onSuccess: () => { toast(L('Pembayaran berhasil, tiket segera terbit.')) },
         onPending: () => { toast(L('Pembayaran tertunda, selesaikan di aplikasimu.'), 'info') },
@@ -5660,11 +5675,23 @@
         onClose: () => { if (!cur || cur.status !== 'confirmed') toast(L('Pembayaran belum selesai. Uangmu aman, tinggal bayar lagi.'), 'info') }
       });
     }
-    async function payAgain() {
+    async function payAgain(tap) {
       if (!order) return go('/');
       const b = $('#payAgain'); if (b) { b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Menyiapkan…')}` }
-      try { const o = await api(`/api/orders/${order.id}/pay?key=${encodeURIComponent(order.key)}`, { method: 'POST', body: {} }); cur = o; drawWait(o); openSnap(o) }
+      try { const o = await api(`/api/orders/${order.id}/pay?key=${encodeURIComponent(order.key)}`, { method: 'POST', body: {} }); cur = o; drawWait(o); openSnap(o, !!tap) }
       catch (e) { toast(e.message, true); if (e.status === 409 || e.status === 410) { try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`); drawWait(cur) } catch (x) { } } else if (b) { b.disabled = false; b.innerHTML = ico('card', 18, 2.4) + ' ' + L('Bayar sekarang') } }
+    }
+    /* pembeli tidak perlu menunggu polling: tombol ini menanyakan status ke server saat itu juga */
+    async function checkNow() {
+      if (!order) return go('/');
+      const b = $('#ckNow'); if (b) { b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Memeriksa…')}` }
+      try {
+        const o = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}&sync=1`);
+        cur = o; drawWait(o);
+        if (o.status === 'confirmed') { stopES(); go('/tiket'); boom(); return }
+        if (!(o.pay && ['settlement', 'capture', 'paid', 'succeeded', 'authorized'].includes(String(o.pay.status)))) toast(L('Belum ada pembayaran masuk. Selesaikan dulu di aplikasimu ya.'), 'info');
+      }
+      catch (e) { if (b) { b.disabled = false; b.innerHTML = ico('refresh', 18, 2.4) + ' ' + L('Cek status pembayaran sekarang') }; toast(e.message, true) }
     }
     function copyCode(c) {
       const done = () => toast(L('Kode pesanan disalin.'));
@@ -5727,7 +5754,7 @@
     function drawWait(o) {
       const el = $('#wt'); if (!el) return;
       if (o.status === 'expired') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Pembayaran tidak selesai dalam batas waktu. Buat pesanan baru untuk melanjutkan.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
-      if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Kode pesanan ini tetap berlaku, tinggal coba lagi atau ganti metode.')}</p><button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Coba bayar lagi')} ${rp(o.total)}</button><button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Pilih metode lain')}</button><button class="chg" onclick="badOrder()">${L('Mulai dari awal')}</button>`; return }
+      if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Kode pesanan ini tetap berlaku, tinggal coba lagi atau ganti metode.')}</p><button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Coba bayar lagi')} ${rp(o.total)}</button><button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Pilih metode lain')}</button><button class="chg" onclick="badOrder()">${L('Mulai dari awal')}</button><button class="btn btn-out block" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Beli paket lain tanpa menunggu')}</button>`; return }
       if (o.pay && ['settlement', 'capture', 'paid', 'succeeded', 'authorized'].includes(String(o.pay.status))) {
         el.innerHTML = `<div class="hg-c ok">${ico('checkc', 28, 2)}</div><h2>${L('Pembayaran diterima')}</h2><p class="s">${L('Tiket sedang diterbitkan otomatis, tahan sebentar ya.')}</p><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:26px;height:26px"></span>`;
         return;
@@ -5739,28 +5766,48 @@
   <div class="vabox"><div><small>${L('Kode Pesanan')}</small><b>${esc(o.code)}</b></div>
   <div class="vrow"><button class="copyb" onclick="copyCode('${esc(o.code)}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Bayar di loket')} ${rp(o.total)}</span></div></div>
   <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Serahkan kode ini ke kasir dan bayar tunai. Begitu staf menandai lunas, tiket langsung terbit di halaman ini. Batas waktu 2 jam.')}</span></div>
-  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>`;
+  <button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran sekarang')}</button>
+  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
+  <button class="btn btn-out block" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Beli paket lain tanpa menunggu')}</button>`;
         return;
       }
       const va = o.pay && o.pay.va, qrRaw = String((o.pay && o.pay.qr) || '');
       /* QR hanya ditampilkan kalau isinya payload QRIS sungguhan (000201…) — placeholder membuat pembeli digantung */
       const qr = /^000201/.test(qrRaw) && qrRaw.length > 120 ? qrRaw : '';
       const vaSafe = String(va || '').replace(/[^A-Za-z0-9]/g, '');
+      const ch = (o.pay && o.pay.channel) || o.method;
+      const appName = EW_APP.includes(ch) ? chLabel(ch) : '';
       const hasLink = !!(o.pay && (o.pay.token || o.pay.link));
-      const actBtn = hasLink ? `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Lanjut bayar')} ${rp(o.total)}</button>`
-        : (qr || va) ? '' : `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Bayar sekarang')} ${rp(o.total)}</button>`;
+      /* QRIS/VA cukup di layar toko; halaman gateway hanya terbuka lewat ketukan tombol, tidak pernah sendiri */
+      const pageOnly = hasLink && !o.pay.token;
+      const actBtn = (qr || va) ? '' : pageOnly
+        ? `<button class="btn block" id="payAgain" onclick="payAgain(1)">${ico('ext', 18, 2.4)} ${L('Lanjut ke halaman pembayaran')} ${rp(o.total)}</button>`
+        : hasLink ? `<button class="btn block" id="payAgain" onclick="payAgain(1)">${ico('card', 18, 2.4)} ${L('Lanjut bayar')} ${rp(o.total)}</button>`
+          : `<button class="btn block" id="payAgain" onclick="payAgain(1)">${ico('card', 18, 2.4)} ${L('Bayar sekarang')} ${rp(o.total)}</button>`;
       const qrBox = qr ? `<div class="qrb">${qrSvg(qr, 320, 1)}</div>
-  <div class="tipb">${ico('qr', 19, 2.1)}<span>${L('Buka aplikasi apa pun yang punya QRIS — GoPay, DANA, OVO, ShopeePay, BCA, Livin\', BRImo, dan lainnya. Nominal sudah terisi otomatis, tinggal konfirmasi.')}</span></div>` : '';
+  <div class="vabox"><div><small>${L('Langkah Bayar')}</small><b>${appName ? esc(L('Scan dengan ') + appName) : L('Scan dengan aplikasi apa pun')}</b></div>
+  <ol><li>${appName ? esc(L('Buka aplikasi ') + appName + L(', ketuk menu')) + ' <b style="color:var(--ink)">' + L('Bayar / Scan QR') + '</b>.' : L('Buka aplikasi bank atau e-wallet yang punya menu QRIS.')}</li>
+  <li>${L('Arahkan kameranya ke kode QR di atas.')}</li>
+  <li>${L('Nominal')} <b style="color:var(--ink)">${rp(o.total)}</b> ${L('sudah terisi otomatis — ketuk Bayar, lalu konfirmasi.')}</li></ol></div>` : '';
       const vaBox = (!qr && va) ? `<div class="vabox"><div><small>${L('Kode Virtual Account')}</small><b>${esc(va)}</b></div>
   <div class="vrow"><button class="copyb" onclick="copyCode('${vaSafe}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Nominal')} ${rp(o.total)}</span></div>
   <ol><li>${L('Buka aplikasi m-banking atau ATM bank kamu.')}</li><li>${L('Pilih Transfer → Virtual Account (VA).')}</li><li>${L('Masukkan kode di atas, cek nominalnya, lalu selesaikan.')}</li></ol></div>` : '';
+      const ckBtn = `<button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran sekarang')}</button>`;
+      const moreBtn = `<button class="btn btn-out block" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Beli paket lain tanpa menunggu')}</button>`;
+      /* petunjuk scan disebut eksplisit supaya pembeli tahu aplikasinya bebas, tidak harus aplikasi tertentu */
+      const scanTip = !qr ? L('Begitu pembayaran masuk, tiket langsung terbit dan halaman ini membuka tiketmu otomatis. Batas waktu bayar 2 jam.')
+        : appName ? L('Kode ini QRIS, jadi bisa discan lewat ') + esc(appName) + L(' atau aplikasi apa pun yang mendukung QRIS. Nominal sudah terisi — begitu pembayaran masuk, tiket langsung terbit di halaman ini.')
+          : L('Kode ini QRIS: bisa discan lewat GoPay, DANA, OVO, ShopeePay, LinkAja, BCA, Livin\', BRImo, dan aplikasi lain yang mendukung QRIS. Nominalnya sudah terisi, tinggal konfirmasi.');
       el.innerHTML = `<div class="hg-c">${ico('wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
-  <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
+  <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${appName ? esc(appName) + ' · ' + L('lewat QRIS') : esc(payLabel(o))}</p>
   ${qrBox}${actBtn}${vaBox}
+  ${ckBtn}
   <span class="scanp"><i></i>${esc((qr || va) ? L('Kode aktif sampai 2 jam') : L('Menunggu pembayaranmu masuk'))}</span>
   ${vaBox ? '' : `<div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>`}
-  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Begitu pembayaran masuk, tiket langsung terbit dan halaman ini membuka tiketmu otomatis. Batas waktu bayar 2 jam.')}</span></div>
-  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>`;
+  ${pageOnly ? `<div class="tipb">${ico('shield', 19, 2.1)}<span>${L('Kamu tidak dialihkan otomatis. Tekan tombol di atas untuk membuka halaman pembayaran dari gerbang, lalu kembali ke halaman ini — tiketnya tetap di sini.')}</span></div>` : ''}
+  <div class="tipb">${ico(qr ? 'qr' : 'info', 19, 2.1)}<span>${scanTip}</span></div>
+  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
+  ${moreBtn}`;
     }
     function boom() {
       const c = document.createElement('div'); c.className = 'conf'; const cols = ['#1B6B44', '#4F9C74', '#8FC8A9', '#8B5E3C', '#D2B196'];
@@ -5779,11 +5826,7 @@
         stopES();
         await loadWallet();
         const ready = WSET.find(o => (o.tickets || []).some(t => (t.rides || []).some(r => !r.used))) || WSET[0];
-        if (!ready) {
-          const pend = PSET[0];
-          if (pend) { order = { id: pend.id, key: (ORDERS.find(s => s.id === pend.id) || {}).key, code: pend.code }; ls.set('ptx_order', order); return go('/tunggu') }
-          return walletEmpty();
-        }
+        if (!ready) return walletEmpty();
         order = { id: ready.id, key: (ORDERS.find(s => s.id === ready.id) || {}).key, code: ready.code };
         ls.set('ptx_order', order); cur = ready;
       } else {
@@ -5812,12 +5855,21 @@
     }
     function walletEmpty() {
       stopES(); cur = null;
+      /* pesanan yang belum lunas tidak lagi menyeret pembeli ke layar tunggu: dia boleh beli lagi, lanjut bayar kapan saja */
+      const pend = PSET.slice(0, 5);
       app.innerHTML = `<div class="page narrow"><div class="card box" style="text-align:center;padding:48px 20px">
           <div style="color:var(--p);display:flex;justify-content:center;margin-bottom:14px">${ico('ticket', 52, 1.8)}</div>
           <h2 style="margin-bottom:8px">Belum Ada Tiket</h2>
           <p style="color:var(--ink-3);margin:0 0 24px;font-size:14px">Kamu belum memiliki pesanan tiket aktif saat ini.</p>
           <button class="btn" onclick="go('/')">Beli Tiket Sekarang ${ico('right', 16, 2.5)}</button>
-        </div></div>`;
+        </div>${pend.length ? `<div class="card box" style="margin-top:14px"><h3 class="sh">${L('Pesanan yang belum selesai')}</h3>
+  ${pend.map(s => `<div class="kv" style="border-top:0;padding:8px 0"><div style="text-align:left"><small>${esc(s.code || '')} · ${rp(s.total || 0)}</small><b>${esc(chLabel(s.method))}</b></div><button class="btn btn-out btn-sm" onclick="resumeOrder('${s.id}')">${L('Lanjut bayar')} ${ico('right', 15, 2.5)}</button></div>`).join('')}
+  <p class="hint">${L('Tidak perlu menunggu — pesan paket lain sekarang juga, pesanan lama tetap bisa dilanjutkan kapan saja dalam 2 jam.')}</p></div>` : ''}</div>`;
+    }
+    /* lanjut bayar pesanan lama dari daftar tiket tanpa menyentuh pesanan lain */
+    function resumeOrder(id) {
+      const s = ORDERS.find(x => x && x.id === id); if (!s || !s.key) { toast(L('Pesanan tidak ditemukan.'), true); return }
+      order = { id: s.id, key: s.key, code: s.code }; ls.set('ptx_order', order); cur = null; go('/tunggu');
     }
     const vdate = d => fDate(Date.parse(d + 'T12:00:00Z'), true);
     const rideTxt = t => { const u = t.rides.filter(r => r.used).length; return u === 0 ? [L('Siap Pakai'), ''] : u === t.rides.length ? [L('Terpakai'), 'brown'] : [L(`${u}/${t.rides.length} Terpakai`), 'brown'] };
