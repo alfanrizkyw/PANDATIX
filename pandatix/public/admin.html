@@ -74,19 +74,27 @@ Shell.boot({roles:[],roleLabel:'Admin',idPrefix:'ADMIN',onReady(main){
 }});
 let GP=null;
 const PRN={test:'Gerbang Uji PANDATIX',xendit:'Xendit',tripay:'Tripay',midtrans:'Midtrans','':'Belum Ada Gerbang'};
+const CHN={qris:'QRIS',dana:'DANA',ovo:'OVO',shopeepay:'ShopeePay',gopay:'GoPay',linkaja:'LinkAja',bcava:'VA BCA',briva:'VA BRI',bniva:'VA BNI',mandiriva:'VA Mandiri',permatava:'VA Permata',cimbva:'VA CIMB Niaga',bsiva:'VA BSI',danamonva:'VA Danamon',ocbcva:'VA OCBC',bnum:'Mandiri Bill',tunai:'Tunai di Loket'};
+const chName=k=>CHN[k]||String(k).toUpperCase();
 function drawGw(){
   const el=$('#gw');if(!el)return;
   if(!GP){el.innerHTML='<small>Memuat status pembayaran…</small>';return}
   const canSwitch=!GP.live;
   const uji=GP.provider==='test';
-  /* kunci mode test tidak pernah dibuka ke pembeli: QR/VA-nya cuma contoh, jadi penandanya dibuat sejelas mungkin */
-  const kunciTest=GP.keyProvider&&!GP.live;
-  const pesanKunci=GP.gateway
-    ?`Kunci ${esc(PRN[GP.keyProvider]||GP.keyProvider)} yang terpasang masih mode test, jadi kode bayar yang terbit hanya contoh — tidak ada uang sungguhan yang masuk. Selama Mode Uji aktif, pesanan pembeli dilunasi lewat tombol Simulasi Pembayaran di kasir.`
-    :`Kunci ${esc(PRN[GP.keyProvider]||GP.keyProvider)} yang terpasang masih mode test. Kode bayarnya tidak bisa dibayar dengan uang sungguhan, jadi pembayaran online sengaja ditutup untuk pembeli — mereka sekarang hanya bisa bayar tunai di loket. Isi kunci produksi di Vercel (Environment Variables) lalu deploy ulang, atau nyalakan Mode Uji untuk demo.`;
-  el.innerHTML=`<span class="tag ${GP.live?'':(uji?'uji':'off')}">${GP.live?'LIVE':(GP.gateway?'MODE UJI':'NONAKTIF')}</span>
+  /* kunci mode test tetap membuka semua kanal, tapi uangnya sandbox: penanda dan penjelasannya dibuat sejelas mungkin */
+  const kunciTest=!GP.live;
+  const namaKunci=esc(PRN[GP.keyProvider]||GP.keyProvider);
+  const pesanKunci=!GP.gateway
+    ?(GP.keyProvider
+      ?`Kunci ${namaKunci} terpasang tetapi gerbang menolak semua kanal online, jadi pembeli sekarang hanya bisa bayar tunai di loket. Cek dashboard gateway atau ganti provider, atau nyalakan Mode Uji untuk demo.`
+      :`Belum ada kunci gateway terpasang di server, jadi pembayaran online mati — pembeli sekarang hanya bisa bayar tunai di loket. Isi kunci produksi di Vercel (Environment Variables) lalu deploy ulang, atau nyalakan Mode Uji untuk demo.`)
+    :uji
+    ?`Mode Uji menyala: ${GP.keyProvider?`kunci ${namaKunci} masih mode test dan `:''}semua kanal dibuka supaya bisa dicoba tanpa uang nyata, dan pesanan dilunasi lewat tombol Simulasi Pembayaran di kasir. Matikan Mode Uji lalu isi kunci produksi di Vercel untuk menerima uang sungguhan.`
+    :`Kunci ${namaKunci} yang terpasang masih mode test. Semua kanal aktif, tetapi pembayaran berjalan di sandbox gateway: tidak ada uang sungguhan masuk, dan pesanan yang lunas ditandai "Uji sandbox gateway" di kasir. Isi kunci produksi di Vercel untuk menerima uang nyata.`;
+  el.innerHTML=`<span class="tag ${GP.live?'':(uji?'uji':'off')}">${GP.live?'LIVE':(GP.gateway?(uji?'MODE UJI':'MODE TEST'):'NONAKTIF')}</span>
   <div class="t"><b>Gerbang pembayaran: ${esc(PRN[uji?'test':GP.keyProvider]||PRN[GP.provider]||GP.provider)}${GP.mode==='test'&&GP.keyProvider?' · mode sandbox':''}</b><small>${GP.cash?'Tunai di loket aktif · ':''}${GP.gateway?GP.channels.length+' kanal siap dipakai':'Nyalakan gerbang uji supaya semua kanal bisa dites tanpa uang nyata'}</small></div>
   ${kunciTest?`<div class="warnkunci">${ico('info',15,2.2)} ${pesanKunci}</div>`:''}
+  ${(GP.blocked&&GP.blocked.length)?`<div class="warnkunci">${ico('info',15,2.2)} Gerbang menolak kanal ini: <b>${GP.blocked.map(b=>esc(chName(b))).join(', ')}</b>. Kartu untuk kanal itu disembunyikan dari pembeli supaya tidak ada yang menggantung — QRIS tetap bisa dipakai semua aplikasi e-wallet.</div>`:''}
   ${canSwitch?`<button class="btn ${GP.simulate?'btn-out':''}" id="gwT" onclick="togGw(this)">${GP.simulate?'Matikan Mode Uji':'Aktifkan Mode Uji'}</button>`:''}
   <button class="btn-w" id="wipeB" onclick="askWipe(this)">Bersihkan Pesanan</button>`;
 }

@@ -61,10 +61,6 @@ const XE_CH = {
   mandiriva: 'MANDIRI_VIRTUAL_ACCOUNT', permatava: 'PERMATA_VIRTUAL_ACCOUNT', cimbva: 'CIMB_VIRTUAL_ACCOUNT', bsiva: 'BSI_VIRTUAL_ACCOUNT',
 };
 const XE_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewallet', GOPAY: 'ewallet', LINKAJA: 'ewallet' };
-/* kanal yang benar-benar dibuka untuk pembeli: QRIS (satu kode untuk semua aplikasi e-wallet dan bank),
-   virtual account antar bank, dan tunai di loket. Tautan e-wallet milik gateway sengaja ditutup:
-   halamannya tidak bisa disamakan dengan tampilan toko dan sebagian menuntut nomor HP pembeli */
-const OFFER_FAM = new Set(['qris', 'bank']);
 /* kanal yang ditolak gerbang disembunyikan setelah dua penolakan berturut-turut, tidak sebelum pembeli sempat mencoba */
 const xeBroken = new Set();
 const xeRej = new Map();
@@ -100,11 +96,11 @@ function liveMode(pr) {
   if (pr === 'midtrans') return MT_MODE === 'production';
   return false;
 }
-/* gerbang yang benar-benar dibuka untuk pembeli: kunci produksi, gerbang uji, atau tidak ada.
-   kunci mode test tidak pernah dibuka untuk pembeli karena QR/VA yang terbit tidak bisa dibayar dengan uang sungguhan */
+/* gerbang yang dibuka untuk pembeli: kunci gateway apa pun (produksi = uang nyata, mode test = sandbox
+   gerbang yang bisa disimulasikan), atau gerbang uji toko saat Mode Uji aktif dan kuncinya belum produksi */
 function gateNow() {
   if (TEST_ON && !liveMode(PAY_PROVIDER)) return 'test';
-  return liveMode(PAY_PROVIDER) ? PAY_PROVIDER : '';
+  return PAY_PROVIDER;
 }
 /* mode uji boleh dipakai selama gerbang yang aktif belum produksi */
 function canSimulate() {
@@ -114,12 +110,13 @@ function canSimulate() {
   if (PAY_PROVIDER === 'midtrans') return MT_MODE !== 'production';
   return false;
 }
-/* daftar kanal yang boleh dipakai pembeli untuk satu gerbang: hanya QRIS + virtual account bank */
+/* semua kanal yang disediakan gerbang dibuka untuk pembeli: QRIS, e-wallet, virtual account bank,
+   plus tunai di loket. Hanya kanal yang benar-benar ditolak gerbang yang disembunyikan */
 function offerList(pr) {
-  if (pr === 'tripay') return Object.keys(TP_CH).filter(c => OFFER_FAM.has(tpFam(TP_CH[c])));
-  if (pr === 'xendit') return Object.keys(XE_CH).filter(c => OFFER_FAM.has(xeFam(XE_CH[c])) && !xeBroken.has(c));
-  if (pr === 'test') return Object.keys(TEST_CH).filter(c => OFFER_FAM.has(TEST_CH[c]));
-  if (pr === 'midtrans') return Object.keys(GW_CH).filter(f => OFFER_FAM.has(f));
+  if (pr === 'tripay') return Object.keys(TP_CH);
+  if (pr === 'xendit') return Object.keys(XE_CH).filter(c => !xeBroken.has(c));
+  if (pr === 'test') return Object.keys(TEST_CH);
+  if (pr === 'midtrans') return Object.keys(GW_CH);
   return [];
 }
 function payInfo(staff) {
@@ -127,7 +124,7 @@ function payInfo(staff) {
   const mode = PAY_PROVIDER === 'xendit' ? XE_MODE : PAY_PROVIDER === 'tripay' ? TP_MODE : PAY_PROVIDER === 'midtrans' ? MT_MODE : 'test';
   const channels = offerList(pr);
   /* pembeli tidak pernah boleh tahu ada mode uji: hanya layar staf yang menampilkan penandanya */
-  return { gateway: channels.length > 0, provider: pr, mode, live: liveMode(PAY_PROVIDER), keyProvider: PAY_PROVIDER, clientKey: pr === 'midtrans' ? MT_CLIENT_KEY : '', channels, cash: true, simulate: !!staff && canSimulate() };
+  return { gateway: channels.length > 0, provider: pr, mode, live: liveMode(PAY_PROVIDER), keyProvider: PAY_PROVIDER, clientKey: pr === 'midtrans' ? MT_CLIENT_KEY : '', channels, cash: true, simulate: !!staff && canSimulate(), blocked: staff ? Object.keys(XE_CH).filter(c => xeBroken.has(c)) : [] };
 }
 /* permintaan dari layar staf (punya sesi peran apa pun, termasuk akun demo) */
 function staffViewer(req, q) {
@@ -384,11 +381,23 @@ function foldState(remote) {
     for (const x of (db[key] || []).concat(remote[key] || [])) if (x) seen.add(x[idk]);
     if (seen.size > merged[key].length) kotor = true;
     const keep = new Map((db[key] || []).map(x => [idf(x), x]));
-    db[key] = merged[key].map(x => {
-      const cur = keep.get(idf(x));
-      if (cur && cur !== x) { Object.assign(cur, x); return cur }
-      return x;
-    });
+    const slot = new Set();
+    const out = [];
+    for (const x of merged[key]) {
+      const s = idf(x);
+      /* satu slot tiket cuma satu baris: baris kembar hasil tempelan tidak boleh menggantikan tiket asli */
+      if (key === 'tickets' && slot.has(s)) continue;
+      const cur = keep.get(s);
+      if (cur && cur !== x) {
+        const kod = cur.code;
+        Object.assign(cur, x);
+        /* kode tiket dicetak ke pembeli: salinan lain tidak boleh menggantinya */
+        if (kod) cur.code = kod;
+        slot.add(s); out.push(cur); continue
+      }
+      slot.add(s); out.push(x);
+    }
+    db[key] = out;
   }
   db.scans = merged.scans;
   db.seq = merged.seq;
@@ -474,7 +483,12 @@ function expireOrders() {
   const now = Date.now();
   for (const o of db.orders) if (o.status === 'pending' && now - o.createdAt > PENDING_TTL) o.status = 'expired';
 }
-function ordTickets(o) { return db.tickets.filter(t => t.orderId === o.id); }
+function ordTickets(o) { return db.tickets.filter(t => t.orderId === o.id && tkSah(t)); }
+/* satu slot tiket cuma boleh punya satu kode: baris ganda yang kodenya tidak cocok dengan pesanannya
+   diabaikan di semua layar (scan, loket, dompet) tanpa menunggu barisnya dirapikan */
+function tkSah(t) {
+  return t.code === tkCode(t.orderId, t.no) || !db.tickets.some(x => x !== t && x.orderId === t.orderId && x.no === t.no && x.code === tkCode(x.orderId, x.no));
+}
 function pubTicket(t) {
   return {
     code: t.code, no: t.no, total: t.total, type: t.type, refId: t.refId, name: t.name, price: t.price, validDate: t.validDate,
@@ -486,7 +500,7 @@ function pubOrder(o, withTickets = true, staff = false) {
     id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
     status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
   };
-  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, qr: o.pay.qr || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null), err: staff ? (o.pay.err || null) : null };
+  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, qr: o.pay.qr || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null), sandbox: o.pay.sandbox || null, err: staff ? (o.pay.err || null) : null };
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
   if (withTickets && o.pay) { r.pay = r.pay || {}; r.pay.token = o.pay.token || null; r.pay.link = o.pay.link || null }
   return r;
@@ -536,8 +550,9 @@ async function findOrderById(id) {
   return o;
 }
 async function findTicket(pred) {
-  let t = db.tickets.find(pred);
-  if (!t && dbReady) { await readState(); t = db.tickets.find(pred) }
+  const p = x => pred(x) && tkSah(x);
+  let t = db.tickets.find(p);
+  if (!t && dbReady) { await readState(); t = db.tickets.find(p) }
   return t;
 }
 async function confirmOrder(o, user) {
@@ -553,6 +568,8 @@ async function confirmOrder(o, user) {
   if (sudah >= total) throw err(409, 'Pesanan ini sudah dikonfirmasi sebelumnya.');
   const now = Date.now(), d = wib(now);
   o.status = 'confirmed'; o.confirmedAt = now; o.confirmedBy = user.id; o.confirmedByName = user.name;
+  /* uang yang masuk lewat kunci sandbox gerbang bukan uang nyata: ditandai supaya staf tidak salah baca laporan */
+  if (GW_IDS.includes(user.id)) o.pay = Object.assign(o.pay || {}, { sandbox: !liveMode(PAY_PROVIDER) });
   o.nota = 'PTX' + d.toISOString().slice(2, 10).replace(/-/g, '') + String(nextSeq('nota-' + dayKey(now))).padStart(3, '0');
   let no = sudah;
   for (const it of o.items) {
@@ -703,13 +720,13 @@ async function simSettle(o) {
   await confirmOrder(o, GW_USERS.test);
   return o;
 }
-async function gwSync(o) {
+async function gwSync(o, force) {
   if (!GW_ON || !o || o.status !== 'pending' || !o.code) return;
   if (!o.pay) o.pay = { channel: o.method };
   if (o.pay.channel === CASH_CH) return;
   if (PAY_PROVIDER === 'tripay' && !o.pay.txId) return;
   if (PAY_PROVIDER === 'xendit' && !o.pay.txId) return;
-  if (Date.now() - (o.pay.syncAt || 0) < 20000) return;
+  if (!force && Date.now() - (o.pay.syncAt || 0) < 20000) return;
   o.pay.syncAt = Date.now();
   if (PAY_PROVIDER === 'tripay') return tpSync(o);
   if (PAY_PROVIDER === 'xendit') return xeSync(o);
@@ -1103,6 +1120,7 @@ function popularity(range) {
   for (const s of db.scans) if (s.result === 'ok' && inRange(s.at)) visits[s.wahanaId] = (visits[s.wahanaId] || 0) + 1;
   const confirmed = new Map(db.orders.filter(o => o.status === 'confirmed').map(o => [o.id, o]));
   for (const t of db.tickets) {
+    if (!tkSah(t)) continue;
     const o = confirmed.get(t.orderId);
     if (!o || !inRange(o.confirmedAt)) continue;
     for (const id of t.rides) issued[id] = (issued[id] || 0) + 1;
@@ -1277,7 +1295,7 @@ async function api(req, res, u) {
       res.write(`event: order\ndata: ${JSON.stringify(pubOrder(o))}\n\n`); return;
     }
     if (o.status === 'pending' && Date.now() - stateReadAt > 700) await readState(true);
-    await gwSync(o);
+    await gwSync(o, u.searchParams.get('sync') === '1');
     return send(res, 200, pubOrder(o));
   }
 

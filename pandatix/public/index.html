@@ -5463,8 +5463,8 @@
     /* ---------- BAYAR ---------- */
     const CH = [
       ['qris', 'QRIS', 'Scan dari aplikasi bank atau e-wallet mana pun', 'qr'],
-      ['ewallet', 'E-Wallet', 'GoPay · ShopeePay · DANA · OVO', 'flash'],
-      ['bank', 'Transfer Bank', 'Virtual Account: BCA · BNI · BRI · Mandiri · CIMB · Danamon · SeaBank', 'bank'],
+      ['ewallet', 'E-Wallet', 'Bayar lewat aplikasi e-wallet favoritmu', 'flash'],
+      ['bank', 'Transfer Bank', 'Transfer lewat virtual account bank', 'bank'],
       ['tunai', 'Tunai di Loket', 'Pesan sekarang, bayar cash di kasir sebelum masuk', 'cash']
     ];
     /* kanal konkret per gerbang (Tripay/Xendit) dalam satu keluarga; keluarga tetap dipakai untuk pelaporan */
@@ -5558,9 +5558,10 @@
       if (!off && !chOk(payChannel)) payChannel = (payInfo().channels || [])[0] || 'qris';
       const fam = famOfCh(payChannel);
       const chips = f => { const s = tpSubs(f); return s.length ? `<div class="subs" role="group" aria-label="${L('Pilih kanal')}">${s.map(x => `<button type="button" class="subb${payChannel === x[0] ? ' on' : ''}" onclick="selSub('${x[0]}')" aria-pressed="${payChannel === x[0]}">${esc(x[1])}</button>`).join('')}</div>` : '' };
-      $('#mls').innerHTML = CH.filter(c => c[0] !== 'ewallet' && (c[0] === 'tunai' || off || fams.has(c[0]))).map(c => {
+      $('#mls').innerHTML = CH.filter(c => c[0] === 'tunai' || off || fams.has(c[0])).map(c => {
         const on = fam === c[0], lock = off && c[0] !== 'tunai', s = tpSubs(c[0]);
-        const sb = s.length ? (c[0] === 'bank' ? 'Pilih bank virtual account' : 'Pilih aplikasinya') : c[2];
+        /* daftar di keterangan dibangun dari kanal yang benar-benar ada di gerbang, tidak dari teks tetap */
+        const sb = s.length ? (c[0] === 'bank' ? 'Virtual Account: ' + s.map(x => x[1]).join(' · ') : s.map(x => x[1]).join(' · ')) : c[2];
         return `<button class="mo ${on ? 'on' : ''}" ${lock ? 'disabled' : ''} onclick="selCh('${c[0]}')" aria-pressed="${on}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(sb)}</span></span><span class="rd" aria-hidden="true"></span></button>` + (on ? chips(c[0]) : '');
       }).join('')
         + (off ? `<div class="gwnote">${ico('info', 16, 2.2)} <span>${L('Pembayaran online belum diaktifkan. Kamu tetap bisa pesan dan bayar tunai di loket.')}</span></div>`
@@ -5675,7 +5676,10 @@
       if (ES) ES.close();
       ES = listen(`/api/orders/${order.id}/stream?key=${encodeURIComponent(order.key)}`, { order: o => { const first = cur && cur.status !== o.status; cur = o; onUpdate(o, first) } });
       ES._poll = setInterval(async () => { try { const o = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`); if (!cur || JSON.stringify(o) !== JSON.stringify(cur)) { const first = cur && cur.status !== o.status; cur = o; onUpdate(o, first) } } catch (e) { } }, 4000);
-      const c = ES.close; ES.close = () => { clearInterval(ES._poll); c.call(ES) };
+      /* kembali dari tab/halaman gateway: tanya status saat itu juga supaya pembeli tidak digantung */
+      ES._vis = () => { if (document.visibilityState !== 'visible') return; api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}&sync=1`).then(o => { if (!cur || JSON.stringify(o) !== JSON.stringify(cur)) { const first = cur && cur.status !== o.status; cur = o; onUpdate(o, first) } }).catch(() => { }) };
+      document.addEventListener('visibilitychange', ES._vis);
+      const c = ES.close; ES.close = () => { clearInterval(ES._poll); document.removeEventListener('visibilitychange', ES._vis); c.call(ES) };
     }
     function stopES() { if (ES) { try { ES.close() } catch (e) { } ES = null } if (WT) { clearInterval(WT); WT = null } }
     /* lupakan satu pesanan bermasalah, tiket dari pesanan lain tetap aman */
@@ -5715,7 +5719,8 @@
       }
       if (!order) return go('/');
       app.innerHTML = `<div class="page narrow"><div class="card wait" id="wt"><div style="height:340px;display:grid;place-items:center"><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:30px;height:30px"></span></div></div></div>`;
-      try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}`) } catch (e) { toast(L('Pesanan tidak ditemukan.'), true); return badOrder() }
+      /* datang dari halaman gateway = saatnya ditanya langsung, tidak menunggu jeda polling */
+      try { cur = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}&sync=1`) } catch (e) { toast(L('Pesanan tidak ditemukan.'), true); return badOrder() }
       if (cur.status === 'confirmed') return go('/tiket');
       drawWait(cur); subscribe(o => { if (o.status === 'confirmed') { go('/tiket'); boom() } else drawWait(o) });
     }
