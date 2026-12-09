@@ -5865,7 +5865,7 @@
       if (navigator.clipboard) navigator.clipboard.writeText(c).then(done, () => toast(L('Gagal menyalin.'), true));
       else done()
     }
-    /* ===== aplikasi bayar: disebut nama aslinya, bukan "aplikasi apa pun" ===== */
+    /* ===== aplikasi bayar: nama aplikasinya disebut satu per satu supaya pembeli tidak menebak-nebak ===== */
     const EW_APP = ['DANA', 'OVO', 'GoPay', 'ShopeePay', 'LinkAja'];
     const MB_APP = ['BCA mobile', "Livin' by Mandiri", 'BRImo', 'BNI Mobile', 'Jenius'];
     /* menu tiap bank sedikit berbeda, jadi ditulis per kanal supaya langkahnya tidak salah */
@@ -6020,7 +6020,7 @@
   <li>${L('Tiket terbit otomatis begitu transfernya kami cek.')}</li></ol>
   ${appsRow(L('Bisa lewat'), ['m-banking', 'Internet banking', 'ATM'])}</div>
   <div id="rekQr" hidden style="width:100%;display:grid;justify-content:center;gap:10px"><div class="qrb"></div>
-  <p class="s" style="margin:0;text-align:center">${L('Ribet transfer? Scan QRIS toko ini dari e-wallet apa pun, nominalnya diketik ' + rp(o.total) + '.')}</p>
+  <p class="s" style="margin:0;text-align:center">${L('Ribet transfer? Scan QRIS toko ini dari DANA, OVO, GoPay, ShopeePay, atau m-banking, nominalnya diketik ' + rp(o.total) + '.')}</p>
   <button class="btn btn-out block" id="dlToko" onclick="dlTokoQr(this)">${ico('dl', 18, 2.4)} ${L('Download QRIS toko')}</button></div>
   <button class="chg" id="ckNow" onclick="checkNow()">${ico('refresh', 15, 2.4)} ${L('Cek status sekarang')}</button>
   <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
