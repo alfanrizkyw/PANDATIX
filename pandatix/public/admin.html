@@ -58,13 +58,6 @@
 .popx .tb{margin-top:24px}
 .popx .tb td:nth-child(2),.popx .tb th:nth-child(2){text-align:left!important;color:var(--ink)}
 .popx .tb td:nth-child(2){font-weight:600}
-.gwres{border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:12px 0}
-.gwres div{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}
-.gwres div:last-child{border:0}
-.gwres b{font-weight:700;min-width:96px}
-.gwres span{text-align:right;color:var(--ink-2)}
-.gwres .o span{color:var(--p-dark)}.gwres .x span{color:#DC2626}
-.gwres small{display:block;text-align:right;color:var(--ink-3);font-size:11px;margin-top:3px}
 @media(max-width:640px){.pstats{grid-template-columns:1fr}.prw{grid-template-columns:26px 1fr;gap:10px}.prw .rk{width:26px;height:26px}}
 @media(max-width:900px){.frm,.frm.u{grid-template-columns:1fr 1fr}.frm .btn{grid-column:1/-1}.wr{grid-template-columns:1fr;gap:10px}}
 @media(max-width:520px){.frm,.frm.u{grid-template-columns:1fr}}
@@ -80,71 +73,27 @@ Shell.boot({roles:[],roleLabel:'Admin',idPrefix:'ADMIN',onReady(main){
   const d=debounce(load,200);Shell.stream({scan:d,order:d,paymode:o=>{GP=o;drawGw()},_reconnect:d});
 }});
 let GP=null;
-let PROBE=null,probing=false;
 const PRN={test:'Gerbang Uji PANDATIX',xendit:'Xendit',tripay:'Tripay',midtrans:'Midtrans','':'Belum Ada Gerbang'};
-const CHN={qris:'QRIS',dana:'DANA',ovo:'OVO',shopeepay:'ShopeePay',gopay:'GoPay',linkaja:'LinkAja',bcava:'VA BCA',briva:'VA BRI',bniva:'VA BNI',mandiriva:'VA Mandiri',permatava:'VA Permata',cimbva:'VA CIMB Niaga',bsiva:'VA BSI',danamonva:'VA Danamon',ocbcva:'VA OCBC',bnum:'Mandiri Bill',tunai:'Tunai di Loket'};
+const CHN={qris:'QRIS',bcava:'VA BCA',briva:'VA BRI',bniva:'VA BNI',mandiriva:'VA Mandiri',permatava:'VA Permata',cimbva:'VA CIMB Niaga',bsiva:'VA BSI',danamonva:'VA Danamon',ocbcva:'VA OCBC',bnum:'Mandiri Bill',rekening:'Rekening Toko',tunai:'Tunai di Loket'};
 const chName=k=>CHN[k]||String(k).toUpperCase();
 function drawGw(){
   const el=$('#gw');if(!el)return;
   if(!GP){el.innerHTML='<small>Memuat status pembayaran…</small>';return}
-  const canSwitch=!GP.live;
   const uji=GP.provider==='test';
   /* kunci mode test tetap membuka semua kanal, tapi uangnya sandbox: penanda dan penjelasannya dibuat sejelas mungkin */
   const kunciTest=!GP.live;
   const namaKunci=esc(PRN[GP.keyProvider]||GP.keyProvider);
   const pesanKunci=!GP.gateway
     ?(GP.keyProvider
-      ?`Kunci ${namaKunci} terpasang tetapi gerbang menolak semua kanal online, jadi pembeli sekarang hanya bisa bayar tunai di loket. Cek dashboard gateway atau ganti provider, atau nyalakan Mode Uji untuk demo.`
-      :`Belum ada kunci gateway terpasang di server, jadi pembayaran online mati — pembeli sekarang hanya bisa bayar tunai di loket. Isi kunci produksi di Vercel (Environment Variables) lalu deploy ulang, atau nyalakan Mode Uji untuk demo.`)
+      ?`Kunci ${namaKunci} terpasang tetapi gerbang menolak semua kanal online, jadi pembeli sekarang hanya bisa bayar tunai di loket. Cek dashboard gateway atau ganti provider, atau nyalakan Mode Uji di halaman Developer.`
+      :`Belum ada kunci gateway terpasang di server, jadi pembayaran online mati — pembeli sekarang hanya bisa bayar tunai di loket. Isi kunci produksi di Vercel (Environment Variables) lalu deploy ulang, atau nyalakan Mode Uji di halaman Developer.`)
     :uji
-    ?`Mode Uji menyala: ${GP.keyProvider?`kunci ${namaKunci} masih mode test dan `:''}semua kanal dibuka supaya bisa dicoba tanpa uang nyata, dan pesanan dilunasi lewat tombol Simulasi Pembayaran di kasir. Matikan Mode Uji lalu isi kunci produksi di Vercel untuk menerima uang sungguhan.`
+    ?`Mode Uji menyala: ${GP.keyProvider?`kunci ${namaKunci} masih mode test dan `:''}semua kanal dibuka supaya bisa dicoba tanpa uang nyata, dan pesanan dilunasi lewat tombol Simulasi Pembayaran di kasir. Matikan Mode Uji di halaman Developer lalu isi kunci produksi di Vercel untuk menerima uang sungguhan.`
     :`Kunci ${namaKunci} yang terpasang masih mode test. Semua kanal aktif, tetapi pembayaran berjalan di sandbox gateway: tidak ada uang sungguhan masuk, dan pesanan yang lunas ditandai "Uji sandbox gateway" di kasir. Isi kunci produksi di Vercel untuk menerima uang nyata.`;
   el.innerHTML=`<span class="tag ${GP.live?'':(uji?'uji':'off')}">${GP.live?'LIVE':(GP.gateway?(uji?'MODE UJI':'MODE TEST'):'NONAKTIF')}</span>
   <div class="t"><b>Gerbang pembayaran: ${esc(PRN[uji?'test':GP.keyProvider]||PRN[GP.provider]||GP.provider)}${GP.mode==='test'&&GP.keyProvider?' · mode sandbox':''}</b><small>${GP.cash?'Tunai di loket aktif · ':''}${GP.gateway?GP.channels.length+' kanal siap dipakai':'Nyalakan gerbang uji supaya semua kanal bisa dites tanpa uang nyata'}</small></div>
   ${kunciTest?`<div class="warnkunci">${ico('info',15,2.2)} ${pesanKunci}</div>`:''}
-  ${(GP.blocked&&GP.blocked.length)?`<div class="warnkunci">${ico('info',15,2.2)} Gerbang menolak kanal ini: <b>${GP.blocked.map(b=>esc(chName(b))).join(', ')}</b>. Kartu untuk kanal itu disembunyikan dari pembeli supaya tidak ada yang menggantung — QRIS tetap bisa dipakai semua aplikasi e-wallet.</div>`:''}
-  ${canSwitch?`<button class="btn ${GP.simulate?'btn-out':''}" id="gwT" onclick="togGw(this)">${GP.simulate?'Matikan Mode Uji':'Aktifkan Mode Uji'}</button>`:''}
-  <button class="btn btn-out" id="probeB" onclick="gwProbe(this)">${ico('refresh',15,2.2)} ${probing?'Memeriksa kanal…':'Cek Semua Kanal'}</button>
-  ${PROBE?probeBlok():''}
-  <button class="btn-w" id="wipeB" onclick="askWipe(this)">Bersihkan Pesanan</button>`;
-}
-/* hasil pemeriksaan kanal: apa yang benar-benar dikirim gerbang, lengkap dengan alasannya kalau menolak */
-function probeBlok(){
-  const rs=Object.entries(PROBE.results||{});
-  const baris=(k,v)=>{
-    const ok=v&&v.ok;
-    const cara=ok?(v.qr?'QR tampil di layar toko':v.va?'Nomor virtual account':v.link?'Halaman gerbang':'Ditolak: '+(v.status||'tanpa instruksi')):'Gagal';
-    const kenapa=ok?'':String((v&&(v.gateway||v.error))||'tanpa keterangan').slice(0,150);
-    return `<div class="${ok?'o':'x'}"><b>${esc(chName(k))}</b><span>${ok?'● ':'✕ '}${esc(cara)}${kenapa?`<small>${esc(kenapa)}</small>`:''}</span></div>`;
-  };
-  return `<div class="gwres">${rs.map(([k,v])=>baris(k,v)).join('')}
-  <div><b>Kunci gerbang</b><span>${esc(PROBE.keyKind||'?')} · ${esc(PRN[PROBE.provider]||PROBE.provider||'?')}</span></div>
-  ${PROBE.last?`<div><b>Alasan terakhir</b><span><small style="text-align:right">${esc(String(PROBE.last.detail||'').slice(0,180))}</small></span></div>`:''}</div>`;
-}
-async function gwProbe(b){
-  if(probing)return;
-  probing=true;if(b){b.disabled=true;b.innerHTML=ico('refresh',15,2.2)+' Memeriksa kanal…'}
-  try{PROBE=await api('/api/admin/gw-probe?channel=all');drawGw()}
-  catch(e){toast(e.message,true)}
-  probing=false;if(b){b.disabled=false;b.innerHTML=ico('refresh',15,2.2)+' Cek Semua Kanal'}
-}
-/* ruang berbahaya: ketik kata kuncinya, tidak ada tombol buta */
-function askWipe(b){
-  const el=$('#gw');const n=(D&&D.stats?D.stats.orders:0),tk=(D&&D.stats?D.stats.tickets:0);
-  el.innerHTML=`<div class="t"><b>Kosongkan ${n} pesanan &amp; ${tk} tiket?</b><small>Riwayat keuangan di tab Laporan tetap bisa diunduh. Namanya tidak ikut tersimpan.</small></div>
-  <input class="inp" id="wipeT" placeholder="Ketik HAPUS SEMUA" style="max-width:180px" autocomplete="off">
-  <button class="btn btn-out" onclick="drawGw()">Batal</button><button class="btn" style="background:#DC2626;border-color:#DC2626" id="wipeGo" onclick="doWipe()">Hapus</button>`;
-  $('#wipeT').focus();
-}
-async function doWipe(){
-  const b=$('#wipeGo');if(b)b.disabled=true;
-  try{const r=await api('/api/admin/wipe',{method:'POST',body:{konfirmasi:$('#wipeT').value}});toast(r.removed? r.removed+' pesanan & tiket dibersihkan.':'Tidak ada pesanan yang perlu dibersihkan.');D=await api('/api/admin/overview');draw();drawGw()}
-  catch(e){toast(e.message,true);if(b)b.disabled=false}
-}
-async function togGw(b){
-  if(b)b.disabled=true;
-  try{GP=await api('/api/admin/gw-test',{method:'POST',body:{on:!(GP&&GP.simulate)}});drawGw();toast(GP.simulate?'Mode uji aktif: semua kanal pembayaran bisa dites tanpa uang.':'Mode uji dimatikan. Pembayaran online tidak ada yang bisa diproses sampai gerbang dipasang.')}
-  catch(e){toast(e.message,true);if(b)b.disabled=false}
+  ${(GP.blocked&&GP.blocked.length)?`<div class="warnkunci">${ico('info',15,2.2)} Gerbang menolak kanal ini: <b>${GP.blocked.map(b=>esc(chName(b))).join(', ')}</b>. Kartunya disembunyikan dari pembeli supaya tidak ada yang menggantung — QRIS tetap bisa discan dari aplikasi bank mana pun.</div>`:''}`;
 }
 async function load(){try{D=await api('/api/admin/overview');if(tab==='popularitas')POP=null;draw()}catch(e){toast(e.message,true)}}
 function draw(){

@@ -1,0 +1,443 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Developer · PANDATIX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app.css">
+<style>
+/* ===== halaman developer: panel besar, bahasa harian, tombol segede apa pun ===== */
+.dev{display:grid;gap:22px}
+.pnl{padding:24px}
+.pnl-h{margin-bottom:18px}
+.pnl-h h3{font-size:19px}
+.pnl-h p{font-size:13.5px;color:var(--ink-2);margin-top:5px}
+.note{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.6;color:var(--ink-2);background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:16px;overflow-wrap:anywhere}
+.note svg{flex:none;margin-top:3px}
+.note b{color:var(--ink)}
+/* status bar */
+.stbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:18px 20px}
+.stbar .btn-w{min-height:44px}
+.stagg{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.04em;background:var(--p-cont);color:var(--p)}
+.stagg.uji{background:#FDF0E7;color:#7A2E12}.stagg.off{background:#F1F4F1;color:var(--ink-3)}
+.stt{flex:1 1 240px;min-width:0}.stt b{display:block;font-size:15px}.stt small{display:block;font-size:13px;color:var(--ink-2);margin-top:3px;overflow-wrap:anywhere}
+.cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:12px}
+.ct{background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+.ct small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+.ct b{display:block;font-size:26px;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.ct span{font-size:11.5px;color:var(--ink-2);display:block;overflow-wrap:anywhere}
+/* sakelar mode uji + tombol besar berdampingan */
+.duo{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:stretch}
+.duo>.pnl{display:flex;flex-direction:column}
+.swrow{display:flex;align-items:center;gap:18px;flex-wrap:wrap;width:100%;text-align:left;padding:16px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface);transition:.16s;min-width:0}
+.swrow:hover{border-color:var(--p-300);background:#fff}
+.swrow:disabled{opacity:.6;cursor:progress}
+.sw{flex:none;width:98px;height:54px;border-radius:999px;background:#CFD6D0;border:0;position:relative;transition:background .2s}
+.sw i{position:absolute;top:6px;left:6px;width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(8,34,24,.28);transition:left .2s}
+.sw.on{background:var(--p)}.sw.on i{left:50px}
+.swtx{flex:1 1 190px;min-width:0}
+.swtx b{display:block;font-size:20px;letter-spacing:-.02em;color:var(--ink-3)}
+.swtx b.ny{color:var(--p)}
+.swtx small{display:block;font-size:13.5px;color:var(--ink-2);margin-top:5px;line-height:1.55}
+.bigbtn{width:100%;min-height:60px;padding:14px 22px;font-size:16px;white-space:normal;overflow-wrap:anywhere;margin-top:auto}
+.bigbtn svg{width:20px;height:20px}
+.spacer0{margin-top:0}
+/* qris */
+.qrgrid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}
+.qrpv{border:1.5px solid var(--line);border-radius:16px;background:#fff;min-height:200px;display:grid;place-items:center;padding:14px;overflow:hidden}
+.qrpv img{max-width:100%;max-height:320px;display:block;border-radius:10px;object-fit:contain}
+.qrno{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--ink-3);font-size:13px;text-align:center}
+.qracts{display:grid;gap:10px;margin-top:14px}
+.fileIn{width:100%;min-height:52px;padding:10px 14px;border-radius:14px;border:1.5px dashed var(--line-2);background:var(--surface);font-size:13px;color:var(--ink-2)}
+.fileIn::file-selector-button{height:44px;margin-right:12px;padding:0 18px;border:0;border-radius:999px;background:var(--p-cont);color:var(--p);font:700 13.5px var(--font);cursor:pointer}
+.fnmx{font-size:12.5px;color:var(--ink-3);margin-top:8px;overflow-wrap:anywhere}
+/* rekening */
+.reklist{display:grid;gap:14px}
+.rekrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr) 48px;gap:12px;align-items:end;padding:14px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);animation:fadeUp .35s both}
+.rekrow .field label{font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-3)}
+.rekrow .inp{height:50px;background:#fff}
+.delB{width:48px;height:50px;border-radius:14px;border:1.5px solid #F3C4C0;background:#fff;color:var(--e);display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;transition:.15s}
+.delTx{display:none}
+.delB:hover{background:var(--e-cont)}.delB:active{transform:scale(.97)}
+.rekacts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.rekacts .btn{min-height:52px;font-size:15px}
+/* reset */
+.rsgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.rsbox{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--surface);min-width:0}
+.rsbox b{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+.rsbox ul{margin:10px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-2);line-height:1.7;overflow-wrap:anywhere}
+.rsbox.del{border-color:#F3C4C0;background:var(--e-cont)}.rsbox.del b{color:var(--e)}
+.rsbox.keep{border-color:var(--p-200);background:var(--p-cont)}.rsbox.keep b{color:var(--p)}
+/* hasil cek kanal */
+.gwres{border:1.5px solid var(--line);border-radius:16px;padding:6px 16px;margin-top:18px;background:var(--surface)}
+.gwrow,.gwl{display:flex;gap:14px;align-items:baseline;justify-content:space-between;padding:12px 0;border-bottom:1.5px solid var(--line);font-size:13.5px;flex-wrap:wrap}
+.gwrow:last-child,.gwl:last-child{border:0}
+.gwrow b,.gwl b{font-weight:700;min-width:120px;color:var(--ink)}
+.gwrow span{text-align:right;color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
+.gwrow.o span{color:var(--p-dark);font-weight:600}.gwrow.x span{color:var(--e);font-weight:600}
+.gwrow small{display:block;text-align:right;color:var(--ink-3);font-size:12px;font-weight:400;margin-top:3px}
+.gwl span{text-align:right;color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
+.gwload{display:flex;align-items:center;gap:11px;margin-top:18px;font-size:13.5px;color:var(--ink-2)}
+.gwload .spin{border-color:var(--p-200);border-top-color:var(--p)}
+/* login */
+.lgn{max-width:470px;padding:30px 26px;display:flex;flex-direction:column;gap:16px;animation:fadeUp .45s both}
+.lgnh{display:flex;gap:13px;align-items:flex-start;color:var(--p)}
+.lgnh b{display:block;font-size:18px;color:var(--ink)}
+.lgnh small{display:block;font-size:13.5px;color:var(--ink-2);margin-top:4px;line-height:1.55}
+.lgn .field{gap:8px}
+.lgn .field label{font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.shake{animation:shake .3s}
+.mq .in{max-height:88vh;overflow:auto;text-align:left}
+.mq .in b{display:inline;font-size:inherit;margin:0;color:var(--ink)}
+.mq .in .field label{font-size:13.5px;font-weight:700;color:var(--ink-2)}
+.mq .in .btn:disabled{opacity:.75}
+.mq .in .btn,.mq .in .btn-w{min-height:44px;padding:11px 18px}
+/* responsif: 320px aman, satu kolom */
+@media(max-width:900px){.duo{grid-template-columns:1fr}.qrgrid{grid-template-columns:1fr}}
+@media(max-width:760px){.rekrow{grid-template-columns:minmax(0,1fr)}.delB{width:100%;height:48px}.delTx{display:inline}}
+@media(max-width:560px){.pnl{padding:18px}.pnl-h h3{font-size:17px}.sw{width:88px;height:50px}.sw i{width:38px;height:38px}.sw.on i{left:44px}.swtx b{font-size:18px}.bigbtn{min-height:56px;font-size:15px}.rsgrid{grid-template-columns:1fr}.ct b{font-size:22px}}
+</style></head><body>
+<header class="sh"><div class="wrap"><div class="sh-l"><div class="row"><span class="logo">PANDATIX</span><span class="role">Developer</span></div><small>Wisata Lembah Pandawa, Pandaan · halaman tersembunyi untuk pemilik</small></div>
+<div class="sh-r"><button class="out" id="outB" hidden>Keluar</button></div></div></header>
+<main class="main" id="main"></main>
+<div class="mq" id="mQ"><div class="in" style="text-align:left">
+<h3 id="mqT" style="font-size:18px;margin-bottom:6px"></h3><p id="mqP" style="font-size:13.5px;color:var(--ink-2);line-height:1.6;margin-bottom:18px"></p>
+<div class="field"><label id="mqL" for="mqI"></label><input class="inp" id="mqI" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ketik di sini"></div>
+<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px"><button class="btn-w" id="mqC">Batal</button><button class="btn" id="mqGo">Lanjutkan</button></div>
+</div></div>
+<script src="/common.js"></script>
+<script>
+let S=null,REKS=[],reksInit=false,PROBE=null,probing=false,busy=false,qrV=Date.now();
+const PRN={xendit:'Xendit',tripay:'Tripay',midtrans:'Midtrans',test:'Gerbang Uji PANDATIX','':'Belum Ada Gerbang'};
+const CHN={qris:'QRIS',bcava:'VA BCA',briva:'VA BRI',bniva:'VA BNI',mandiriva:'VA Mandiri',permatava:'VA Permata',cimbva:'VA CIMB Niaga',bsiva:'VA BSI',danamonva:'VA Danamon',ocbcva:'VA OCBC',bnum:'Mandiri Bill',rekening:'Rekening Toko',tunai:'Tunai di Loket'};
+const chName=k=>CHN[k]||String(k).toUpperCase();
+const n=m=>Number(m||0).toLocaleString('id-ID');
+const isProd=s=>s.live===true||/^(live|production)$/.test(String(s.mode||''));
+
+/* ===== pembungkus panggilan: sesi berakhir -> kembali ke kartu login ===== */
+async function dev(url,opt){
+  try{return await api(url,opt)}
+  catch(e){ if(e.status===401){ expired(); e.handled=true } throw e }
+}
+function expired(){
+  S=null;PROBE=null;reksInit=false;closeModal();
+  $('#outB').hidden=true;viewLogin();
+  toast('Sesi developer berakhir, masuk lagi.',true);
+}
+/* ===== A. login ===== */
+function viewLogin(){
+  $('#main').innerHTML=`<div class="ttl"><div><h1>Halaman Developer</h1><p>Sakelar mode uji, bersih-bersih data, rekening toko, gambar QRIS, dan cek kanal pembayaran.</p></div></div>
+  <div class="card lgn">
+    <div class="lgnh">${ico('lock',22,2.2)}<div><b>Masuk sebagai developer</b><small>Gunakan username dan kata sandi developer yang sama dengan di server. Halaman ini tidak tampil di menu mana pun.</small></div></div>
+    <form onsubmit="doIn(event)">
+      <div class="field"><label for="du">Username</label><input class="inp" id="du" value="dev" autocapitalize="none" autocomplete="username" required></div>
+      <div class="field" style="margin-top:16px"><label for="dp">Kata sandi</label><input class="inp" id="dp" type="password" autocomplete="current-password" placeholder="Kata sandi developer" required></div>
+      <button class="btn block" id="lgB" style="margin-top:22px">Masuk</button>
+    </form>
+    <div class="note">${ico('info',15,2.2)}<span>Status masuk disimpan server sebagai cookie aman, tidak ada kata sandi yang disimpan di peramban ini. Sesinya bertahan 30 hari — tekan <b>Keluar</b> di kanan atas untuk memutusnya sekarang. Kalau nanti muncul tulisan <b>Masuk sebagai developer terlebih dahulu</b>, artinya sesi berakhir: masuk ulang saja.</span></div>
+  </div>`;
+}
+async function doIn(ev){
+  ev.preventDefault();
+  const b=$('#lgB');b.disabled=true;b.innerHTML='Masuk…';
+  try{
+    await api('/api/dev-login',{method:'POST',body:{username:$('#du').value.trim(),password:$('#dp').value}});
+    PROBE=null;reksInit=false;
+    toast('Masuk sebagai developer.');
+    await loadState();
+  }catch(e){ toast(e.message||'Gagal masuk.',true); b.disabled=false; b.innerHTML='Masuk' }
+}
+async function doOut(){
+  try{await api('/api/dev-logout',{method:'POST',body:{}})}catch(e){}
+  S=null;PROBE=null;reksInit=false;closeModal();$('#outB').hidden=true;viewLogin();
+  toast('Anda sudah keluar.');
+}
+/* ===== B. status + seluruh panel ===== */
+async function loadState(quiet){
+  try{ S=await dev('/api/dev/state'); draw() }
+  catch(e){ if(!quiet&&!e.handled) toast(e.message,true) }
+}
+function draw(){
+  if(!S)return;
+  if(!reksInit){ REKS=(S.bankList||[]).map(r=>({bank:r.bank,no:r.no,nama:r.nama})); reksInit=true }
+  $('#outB').hidden=false;
+  $('#main').innerHTML=`<div class="ttl"><div><h1>Kontrol Developer</h1><p>Semua pengaturan pembayaran dan kebersihan data ada di sini. Tombol yang menghapus data selalu meminta Anda mengetik ulang kata konfirmasinya.</p></div></div>
+  <div class="dev">${barS()}${duoS()}${pnTiket()}${pnQris()}${pnRek()}${pnReset()}${pnGw()}</div>`;
+  wire();
+}
+function barS(){
+  const prod=isProd(S), nama=PRN[S.provider]||S.provider||PRN[''];
+  const ch=(S.channels||[]).map(chName);
+  const tag=!S.gateway?'off':(prod?'':'uji');
+  const tagTx=!S.gateway?'GERBANG MATI':(prod?'MODE PRODUKSI':'MODE UJI GATEWAY');
+  const K=[['Pesanan',S.orders,'menunggu bayar: '+n(S.pending)],['Menunggu bayar',S.pending,'belum lunas'],['Tiket terbit',S.tickets,'kode yang beredar'],['Scan',S.scans,'pencatatan masuk'],['Arsip',S.archive,'bekas pesanan dihapus'],['Kanal aktif',(S.channels||[]).length,S.gateway?'gerbang online hidup':'gerbang online mati']];
+  return `<div class="card stbar"><span class="stagg ${tag}">${tagTx}</span>
+  <div class="stt"><b>Gerbang: ${esc(nama)} · ${prod?'mode produksi':'mode uji gateway'}</b>
+  <small>${S.gateway?(ch.length?ch.length+' kanal siap dipakai pembeli: '+esc(ch.join(', ')):'Belum ada kanal online yang dibuka'):esc(nama)+' menolak semua kanal online — pembeli sekarang hanya bisa bayar transfer bank atau tunai.'}</small></div>
+  <button class="btn-w" id="rfB">${ico('refresh',16,2)}Muat Ulang</button></div>
+  <div class="cnt">${K.map(k=>`<div class="ct"><small>${k[0]}</small><b>${n(k[1])}</b><span>${esc(k[2])}</span></div>`).join('')}</div>`;
+}
+/* ===== C. mode uji + D. hapus pesanan (sebaris, bobotvisual sama) ===== */
+function duoS(){
+  const on=!!S.modeUji;
+  return `<div class="duo">
+  <section class="card pnl"><div class="pnl-h"><div><h3>Mode Uji</h3><p>Sakelar paling penting di halaman ini.</p></div></div>
+    <button class="swrow" id="swUji" role="switch" aria-checked="${on}"><span class="sw ${on?'on':''}"><i></i></span>
+      <span class="swtx"><b class="${on?'ny':''}">Mode Uji: ${on?'NYALA':'MATI'}</b>
+      <small>${on?'Pembeli bisa diberi kode pembayaran demo dan QR/VA palsu untuk latihan. Tidak ada uang yang bergerak. Mode ini menyala terus sampai Anda mematikan sakelar ini.':'Sakelar mati = uang sungguhan. QR dan nomor virtual account yang tampil adalah tagihan nyata dari gerbang, dan uangnya masuk ke rekening toko.'}</small></span></button>
+    <div class="note">${ico('info',15,2.2)}<span>${on?'Sebelum loket buka, matikan sakelar ini supaya tidak ada tiket demo yang dianggap bayar sungguhan.':'Nyalakan sakelar ini kalau mau mendemokan cara beli tiket ke calon pembeli, atau mengetes tampilan tiket tanpa membayar.'}</span></div>
+  </section>
+  <section class="card pnl"><div class="pnl-h"><div><h3>Hapus Semua Pesanan</h3><p>Untuk memulai hari bersih tanpa pesanan demo menumpuk.</p></div></div>
+    <button class="btn bigbtn" id="wipeOrder">${ico('trash',20,2.2)}Hapus Semua Pesanan</button>
+    <div class="note">${ico('info',15,2.2)}<span>Sekarang ada <b>${n(S.orders)} pesanan</b> (${n(S.pending)} belum bayar). Pesanan yang dihapus dipindah ke <b>arsip</b> (${n(S.archive)} sudah tersimpan), jadi laporan keuangan lama tetap bisa dibaca. Nomor tiket ikut hangus. Anda harus mengetik <b>HAPUS SEMUA</b>.</span></div>
+  </section></div>`;
+}
+/* ===== E. hapus riwayat tiket ===== */
+function pnTiket(){
+  return `<section class="card pnl"><div class="pnl-h"><div><h3>Hapus Semua Riwayat Tiket</h3><p>Membersihkan tiket terbit dan catatan scan, tanpa menyentuh pesanan.</p></div></div>
+    <button class="btn bigbtn" id="wipeTicket">${ico('ticket',20,2.2)}Hapus Semua Riwayat Tiket</button>
+    <div class="note">${ico('info',15,2.2)}<span>Yang terhapus: <b>${n(S.tickets)} tiket terbit</b> dan <b>${n(S.scans)} catatan scan</b>. Yang tetap ada: <b>${n(S.orders)} pesanan</b> beserta status pembayarannya, rekening transfer, gambar QRIS, dan akun staf. Pakai ini kalau nomor tiket lama masih sempat dipakai orang di luar jam buka. Anda harus mengetik <b>HAPUS SEMUA</b>.</span></div>
+  </section>`;
+}
+/* ===== F. gambar QRIS toko ===== */
+function pnQris(){
+  return `<section class="card pnl"><div class="pnl-h"><div><h3>Gambar QRIS Toko</h3><p>Gambar kode QR yang dilihat pembeli saat memilih QRIS.</p></div></div>
+    <div class="qrgrid">
+      <div class="qrpv">${S.qris?`<img src="${esc(S.qris)}?v=${qrV}" alt="Gambar QRIS toko yang terpasang">`:`<div class="qrno">${ico('qr',30,2)}<span>Belum ada gambar terpasang</span></div>`}</div>
+      <div><div class="field"><label for="qrF">Pilih file gambar dari HP atau laptop</label><input class="fileIn" type="file" id="qrF" accept="image/png,image/jpeg,image/webp"></div>
+        <div class="fnmx" id="qrFn">Format PNG, JPG, atau WEBP. Maksimal 2 MB.</div>
+        <div class="qracts"><button class="btn bigbtn spacer0" id="qrUp">${ico('dl',20,2.2)}Pasang / Ganti gambar</button>
+        <button class="btn btn-red bigbtn spacer0" id="qrDel">${ico('trash',18,2.2)}Hapus gambar</button></div>
+      </div>
+    </div>
+    <div class="note">${ico('info',15,2.2)}<span>Ukuran tersimpan: <b>${S.qris?n(S.qrisKB)+' KB':'belum ada'}</b>. Gambar ini tampil di layar <b>Transfer Bank &rarr; Rekening Toko</b> milik pembeli, sebagai jalan lain selain transfer manual. Pakai potongan QRIS asli dari bank atau aggregator Anda, jangan tangkapan layar yang terpotong.</span></div>
+  </section>`;
+}
+/* ===== G. rekening transfer toko ===== */
+function rekRow(r,i){
+  return `<div class="rekrow" style="animation-delay:${Math.min(i,8)*35}ms">
+    <div class="field"><label>Nama bank</label><input class="inp" data-k="bank" value="${esc(r.bank)}" maxlength="24" placeholder="cth. BCA"></div>
+    <div class="field"><label>Nomor rekening</label><input class="inp" data-k="no" value="${esc(r.no)}" inputmode="numeric" maxlength="30" placeholder="1234567890"></div>
+    <div class="field"><label>Atas nama</label><input class="inp" data-k="nama" value="${esc(r.nama)}" maxlength="40" placeholder="Nama pemilik rekening"></div>
+    <button class="delB" data-del="${i}" aria-label="Hapus rekening baris ${i+1}" title="Hapus baris ini">${ico('trash',17,2)}<span class="delTx">Hapus baris ini</span></button></div>`;
+}
+function pnRek(){
+  return `<section class="card pnl"><div class="pnl-h"><div><h3>Rekening Transfer Toko</h3><p>Daftar yang dibaca pembeli saat memilih Transfer Bank.</p></div></div>
+    <div class="reklist" id="rekList">${REKS.length?REKS.map(rekRow).join(''):'<div class="empty">Belum ada rekening. Tambahkan minimal satu supaya pembeli bisa transfer.</div>'}</div>
+    <div class="rekacts"><button class="btn btn-out" id="rekAdd" ${REKS.length>=12?'disabled':''}>${ico('plus',18,2.4)}Tambah rekening</button>
+      <button class="btn" id="rekSave" style="min-height:52px;font-size:15px">${ico('check',18,2.4)}Simpan daftar</button></div>
+    <div class="note">${ico('info',15,2.2)}<span>Pembeli melihat daftar ini persis seperti yang Anda tulis di sini saat memilih <b>Transfer Bank</b>, lengkap dengan tombol salin nomor. Nomor rekening hanya boleh angka (spasi dibuang otomatis), maksimal <b>12 baris</b>, dan ketiga kolom wajib diisi. Tombol <b>Simpan daftar</b> menyimpan semuanya sekaligus.</span></div>
+  </section>`;
+}
+function renderReks(){
+  const el=$('#rekList'); if(!el)return;
+  el.innerHTML=REKS.length?REKS.map(rekRow).join(''):'<div class="empty">Belum ada rekening. Tambahkan minimal satu supaya pembeli bisa transfer.</div>';
+  const a=$('#rekAdd'); if(a)a.disabled=REKS.length>=12;
+}
+function collectReks(){
+  return $$('#rekList .rekrow').map(row=>{
+    const g=k=>{const e=row.querySelector('[data-k="'+k+'"]');return e?e.value:''};
+    return {bank:g('bank'),no:g('no'),nama:g('nama')};
+  });
+}
+async function saveReks(){
+  const raw=collectReks(), clean=[];
+  for(let i=0;i<raw.length;i++){
+    const bank=String(raw[i].bank||'').trim(), no=String(raw[i].no||'').replace(/[^0-9]/g,''), nama=String(raw[i].nama||'').trim();
+    if(!bank&&!no&&!nama)continue;
+    if(!bank||!no||!nama){ toast('Baris '+(i+1)+' belum lengkap: nama bank, nomor rekening, dan atas nama wajib diisi.',true); return }
+    clean.push({bank,no,nama});
+  }
+  if(clean.length>12){ toast('Maksimal 12 rekening.',true); return }
+  const b=$('#rekSave'); b.disabled=true; b.innerHTML='Menyimpan…';
+  try{
+    const r=await dev('/api/dev/rekening',{method:'POST',body:{list:clean}});
+    REKS=(r.bankList||clean).map(x=>({bank:x.bank,no:x.no,nama:x.nama})); reksInit=true;
+    toast(clean.length?'Daftar rekening disimpan: '+clean.length+' rekening tampil untuk pembeli.':'Daftar rekening dikosongkan. Transfer bank disembunyikan dari pembeli.');
+    await loadState();
+  }catch(e){ if(!e.handled) toast(e.message,true) }
+  const b2=$('#rekSave'); if(b2){b2.disabled=false;b2.innerHTML=ico('check',18,2.4)+'Simpan daftar'}
+}
+/* ===== H. reset database ===== */
+function pnReset(){
+  return `<section class="card pnl"><div class="pnl-h"><div><h3>Reset Database (Mulai dari 0)</h3><p>Tombol besar untuk mengembalikan situs ke keadaan seperti hari pertama.</p></div></div>
+    <div class="rsgrid"><div class="rsbox del"><b>Yang terhapus</b><ul><li>Semua pesanan dan status pembayarannya</li><li>Semua tiket terbit dan catatan scan</li><li>Arsip lama dan nomor nota / nomor antrean</li></ul></div>
+    <div class="rsbox keep"><b>Yang tetap aman</b><ul><li>Akun staf (kasir, keuangan, petugas wahana)</li><li>Sesi login yang sedang berjalan</li><li>Daftar rekening transfer dan gambar QRIS</li><li>Mode uji dan kunci gerbang pembayaran</li></ul></div></div>
+    <button class="btn btn-red bigbtn spacer0" id="rsB">${ico('refresh',18,2.2)}Reset Database (Mulai dari 0)</button>
+    <div class="note">${ico('info',15,2.2)}<span>Hapus semua saat ini: <b>${n(S.orders)} pesanan</b>, <b>${n(S.tickets)} tiket</b>, <b>${n(S.scans)} scan</b>, <b>${n(S.archive)} arsip</b>. Setelah direset, angka ini kembali ke 0 dan nomor nota mulai lagi dari awal. Data yang terhapus <b>tidak bisa dikembalikan</b> — unduh laporan keuangan dulu bila perlu. Anda harus mengetik <b>RESET</b>.</span></div>
+  </section>`;
+}
+/* ===== I. cek semua kanal ===== */
+const PKEYS=['qris','bcava','briva','bniva','mandiriva','permatava','cimbva','bsiva'];
+function pnGw(){
+  return `<section class="card pnl"><div class="pnl-h"><div><h3>Cek Semua Kanal</h3><p>Minta bukti nyata dari gerbang: kanal mana yang benar-benar mengirim QR atau nomor virtual account.</p></div></div>
+    <button class="btn bigbtn spacer0" id="gwB" ${probing?'disabled':''}>${probing?ico('refresh',18,2.2)+'Memeriksa kanal…':ico('shield',20,2.2)+'Cek Semua Kanal'}</button>
+    <div id="gwOut">${PROBE?probeHtml():`<div class="note">${ico('info',15,2.2)}<span> Tekan tombol di atas dan tunggu sekitar 12 detik. Kalau sebuah kanal ditandai gagal, di situ tertulis alasan dari gerbang — biasanya kunci mode test, kanal belum didaftarkan, atau nominal di luar batas. Nilai kunci tidak pernah ditampilkan di halaman ini.</span></div>`}</div>
+  </section>`;
+}
+function probeRow(k,v){
+  const ok=!!(v&&v.ok);
+  const cara=ok?(v.qr?'QR tampil di layar toko':v.va?'Nomor virtual account':v.link?'Halaman gerbang dibuka':'Gerbang tidak mengirim instruksi'+(v.status?' ('+v.status+')':'')):'Tidak bisa dipakai';
+  const kenapa=ok?'':String((v&&(v.gateway||v.error))||'tanpa keterangan dari gerbang').slice(0,170);
+  return `<div class="gwrow ${ok?'o':'x'}"><b>${esc(chName(k))}</b><span>${ok?'✓ ':'✕ '}${esc(cara)}${kenapa?`<small>${esc(kenapa)}</small>`:''}</span></div>`;
+}
+function probeHtml(){
+  const P=PROBE, rs=P.results||{};
+  const keys=PKEYS.filter(k=>rs[k]!==undefined).concat(Object.keys(rs).filter(k=>!PKEYS.includes(k)));
+  const nama=PRN[P.provider]||P.provider||PRN[''];
+  return `<div class="gwres">${keys.map(k=>probeRow(k,rs[k])).join('')}
+    <div class="gwl"><b>Kunci gerbang</b><span>${esc(P.keyKind||'?')} · ${esc(nama)}${P.dropped&&P.dropped.length?' · dibuang gerbang: '+esc(P.dropped.map(chName).join(', ')):''}${P.added&&P.added.length?' · dibuka paksa: '+esc(P.added.map(chName).join(', ')):''}</span></div>
+    ${P.last?`<div class="gwl"><b>Alasan gerbang terakhir</b><span>${esc(String(P.last.detail||'').slice(0,200)||'-')}${P.last.channel?' · kanal '+esc(chName(P.last.channel)):''}</span></div>`:''}</div>`;
+}
+async function doProbe(){
+  if(probing)return;
+  probing=true;
+  const b0=$('#gwB'); if(b0){b0.disabled=true;b0.innerHTML=ico('refresh',18,2.2)+'Memeriksa kanal…'}
+  const out=$('#gwOut'); if(out)out.innerHTML=`<div class="gwload"><span class="spin"></span>Menguji 8 kanal satu per satu, ±12 detik…</div>`;
+  try{
+    PROBE=await dev('/api/dev/gw-probe?channel=all',{tries:1});
+    toast('Pemeriksaan kanal selesai.');
+  }catch(e){ if(!e.handled) toast(e.message,true) }
+  probing=false;
+  const o=$('#gwOut'); if(o)o.innerHTML=PROBE?probeHtml():'';
+  const b=$('#gwB'); if(b){b.disabled=false;b.innerHTML=ico('shield',20,2.2)+'Cek Semua Kanal'}
+}
+/* ===== modal ketik konfirmasi (dipakai D, E, H) ===== */
+let mqWord='',mqVerb='Lanjutkan',mqJob=null;
+function closeModal(){ const m=$('#mQ'); if(m)m.classList.remove('show'); const i=$('#mqI'); if(i){i.value='';i.classList.remove('err')} }
+function askWord(o){
+  mqWord=o.word; mqVerb=o.verb||'Lanjutkan'; mqJob=o.run;
+  $('#mqT').textContent=o.title;
+  $('#mqP').innerHTML=o.body;
+  $('#mqL').textContent='Ketik '+o.word+' untuk melanjutkan';
+  $('#mqI').placeholder=o.word;
+  const g=$('#mqGo'); g.disabled=false; g.textContent=mqVerb;
+  $('#mQ').classList.add('show');
+  setTimeout(()=>{try{$('#mqI').focus()}catch(e){}},60);
+}
+async function mqGo(){
+  const i=$('#mqI'), g=$('#mqGo');
+  if(i.value.trim().toUpperCase()!==mqWord){
+    i.classList.add('err','shake'); toast('Ketik '+mqWord+' persis di kolom.',true);
+    setTimeout(()=>i.classList.remove('shake'),350); return;
+  }
+  i.classList.remove('err');
+  g.disabled=true; g.innerHTML='Memproses…';
+  try{ await mqJob() }
+  catch(e){ if(!e.handled) toast(e.message,true) }
+  if($('#mQ').classList.contains('show')){ g.disabled=false; g.textContent=mqVerb }
+}
+/* ===== aksi ===== */
+async function togUji(){
+  if(busy)return; busy=true;
+  const b=$('#swUji'); if(b)b.disabled=true;
+  const next=!S.modeUji;
+  try{
+    const r=await dev('/api/dev/mode-uji',{method:'POST',body:{on:next}});
+    S.modeUji=!!r.modeUji;
+    toast(S.modeUji?'Mode Uji NYALA: pembeli bisa diberi kode demo tanpa uang nyata.':'Mode Uji MATI: pembayaran memakai uang sungguhan lewat gerbang.');
+    await loadState();
+  }catch(e){ if(!e.handled) toast(e.message,true); const x=$('#swUji'); if(x)x.disabled=false }
+  busy=false;
+}
+async function runWipeOrders(){
+  const r=await dev('/api/dev/wipe-orders',{method:'POST',body:{konfirmasi:'HAPUS SEMUA'}});
+  closeModal();
+  toast(r.removed?n(r.removed)+' pesanan dihapus, '+n(r.archived)+' tersimpan di arsip.':'Tidak ada pesanan yang perlu dihapus.');
+  await loadState();
+}
+async function runWipeTickets(){
+  const r=await dev('/api/dev/wipe-tickets',{method:'POST',body:{konfirmasi:'HAPUS SEMUA'}});
+  closeModal();
+  toast(r.tickets||r.scans?n(r.tickets)+' tiket dan '+n(r.scans)+' catatan scan dihapus. Pesanan tetap utuh.':'Tidak ada riwayat tiket yang perlu dihapus.');
+  await loadState();
+}
+async function runReset(){
+  const r=await dev('/api/dev/reset',{method:'POST',body:{konfirmasi:'RESET'}});
+  closeModal();
+  toast('Database direset: '+n(r.orders)+' pesanan, '+n(r.tickets)+' tiket, '+n(r.scans)+' scan, '+n(r.archive)+' arsip dibersihkan.');
+  PROBE=null; reksInit=false;
+  await loadState();
+}
+function qrFile(){ const f=$('#qrF'); return f&&f.files&&f.files[0]?f.files[0]:null }
+async function runQrUp(){
+  const f=qrFile();
+  if(!f){ toast('Pilih file gambarnya dulu.',true); return }
+  if(!/^image\/(png|jpe?g|webp)$/i.test(f.type||'')){ toast('Gambar harus berformat PNG, JPG, atau WEBP.',true); return }
+  if(f.size>2*1024*1024){ toast('Gambar terlalu besar, maksimal 2 MB.',true); return }
+  const b=$('#qrUp'); b.disabled=true; b.innerHTML='Mengunggah…';
+  try{
+    const data=await new Promise((res,rej)=>{
+      const fr=new FileReader();
+      fr.onload=()=>res(String(fr.result));
+      fr.onerror=()=>rej(new Error('File tidak dapat dibaca, pilih ulang gambarnya.'));
+      fr.readAsDataURL(f);
+    });
+    const r=await dev('/api/dev/qris-img',{method:'POST',body:{image:data}});
+    qrV=Date.now();
+    if(r.qris)S.qris=r.qris; if(typeof r.qrisKB==='number')S.qrisKB=r.qrisKB;
+    toast('Gambar QRIS dipasang: '+n(S.qrisKB)+' KB. Langsung tampil di layar pembayaran pembeli.');
+    await loadState();
+  }catch(e){ if(!e.handled) toast(e.message,true) }
+  const b2=$('#qrUp'); if(b2){b2.disabled=false;b2.innerHTML=ico('dl',20,2.2)+'Pasang / Ganti gambar'}
+}
+async function runQrDel(){
+  const b=$('#qrDel'); b.disabled=true; b.innerHTML='Menghapus…';
+  try{
+    await dev('/api/dev/qris-img',{method:'POST',body:{image:''}});
+    toast('Gambar QRIS dihapus. Pembeli tidak lagi melihat QR toko di layar transfer.');
+    await loadState();
+  }catch(e){ if(!e.handled) toast(e.message,true) }
+  const b2=$('#qrDel'); if(b2){b2.disabled=false;b2.innerHTML=ico('trash',18,2.2)+'Hapus gambar'}
+}
+function wire(){
+  $('#rfB').onclick=async e=>{ const b=$('#rfB'); if(b){b.disabled=true;b.innerHTML=ico('refresh',16,2)+'Memuat…'}; await loadState(); const x=$('#rfB'); if(x){x.disabled=false;x.innerHTML=ico('refresh',16,2)+'Muat Ulang'} };
+  $('#swUji').onclick=togUji;
+  $('#wipeOrder').onclick=()=>askWord({word:'HAPUS SEMUA',verb:'Hapus Pesanan',title:'Hapus Semua Pesanan?',run:runWipeOrders,
+    body:'Yang terhapus: <b>'+n(S.orders)+' pesanan</b> dan seluruh nomor tiket yang sudah terbit. Salinan ringkasnya masuk ke arsip (<b>'+n(S.archive)+' sudah ada di sana</b>), jadi laporan keuangan lama tetap bisa dibaca. Akun staf, rekening transfer, gambar QRIS, dan mode uji tidak berubah.'});
+  $('#wipeTicket').onclick=()=>askWord({word:'HAPUS SEMUA',verb:'Hapus Riwayat Tiket',run:runWipeTickets,
+    title:'Hapus Semua Riwayat Tiket?',
+    body:'Yang terhapus: <b>'+n(S.tickets)+' tiket terbit</b> dan <b>'+n(S.scans)+' catatan scan</b>. Pesanan (<b>'+n(S.orders)+'</b>), status pembayaran, rekening transfer, gambar QRIS, dan akun staf tetap utuh.'});
+  $('#rsB').onclick=()=>askWord({word:'RESET',verb:'Reset Database',run:runReset,
+    title:'Reset Database — Mulai dari 0?',
+    body:'Yang terhapus: <b>'+n(S.orders)+' pesanan</b>, <b>'+n(S.tickets)+' tiket</b>, <b>'+n(S.scans)+' scan</b>, <b>'+n(S.archive)+' arsip</b>, dan nomor nota yang kembali ke awal. Yang tetap ada: akun staf, sesi login, daftar rekening transfer, dan gambar QRIS. Data yang dihapus <b>tidak dapat dikembalikan</b>.'});
+  $('#gwB').onclick=doProbe;
+  $('#qrUp').onclick=runQrUp;
+  $('#qrDel').onclick=runQrDel;
+  $('#qrF').onchange=()=>{ const f=qrFile(); $('#qrFn').textContent=f?(f.name+' · '+Math.round(f.size/1024)+' KB · '+(f.type||'gambar')):'Format PNG, JPG, atau WEBP. Maksimal 2 MB.' };
+  $('#rekAdd').onclick=()=>{
+    if(REKS.length>=12){ toast('Maksimal 12 rekening.',true); return }
+    REKS=collectReks().concat([{bank:'',no:'',nama:''}]);
+    renderReks();
+    const rows=$$('#rekList .rekrow'); const last=rows[rows.length-1]; if(last){const e=last.querySelector('input'); if(e)e.focus()}
+  };
+  $('#rekSave').onclick=saveReks;
+  $('#rekList').onclick=e=>{
+    const d=e.target.closest('[data-del]'); if(!d)return;
+    const i=+d.getAttribute('data-del');
+    REKS=collectReks(); REKS.splice(i,1);
+    renderReks(); toast('Baris rekening dihapus. Tekan Simpan daftar untuk menyimpan.');
+  };
+  $('#rekList').addEventListener('input',e=>{
+    const t=e.target;
+    if(t.getAttribute('data-k')==='no'){
+      const c=t.value.replace(/[^0-9]/g,'');
+      if(c!==t.value)t.value=c;
+    }
+  });
+}
+/* ===== mulai: cek cookie sesi ===== */
+(async function(){
+  $('#outB').innerHTML=ico('out',16,2)+'Keluar';
+  $('#outB').onclick=doOut;
+  $('#mqC').onclick=closeModal;
+  $('#mqGo').onclick=mqGo;
+  $('#mqI').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); mqGo() } });
+  $('#mQ').addEventListener('click',e=>{ if(e.target&&e.target.id==='mQ')closeModal() });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeModal() });
+  try{ S=await api('/api/dev/state',{tries:2}); draw() }
+  catch(e){
+    if(e.status===401)viewLogin();
+    else{
+      $('#main').innerHTML=`<div class="card lgn"><div class="lgnh">${ico('info',22,2.2)}<div><b>Server belum terjangkau</b><small>${esc(e.message||'Tidak dapat terhubung ke server. Data Anda aman, tidak ada yang terhapus.')}</small></div></div><button class="btn block" id="rtB">Coba Lagi</button></div>`;
+      $('#rtB').onclick=async()=>{ const b=$('#rtB'); b.disabled=true; b.innerHTML='Menyambungkan…'; try{ S=await dev('/api/dev/state',{tries:2}); draw() }catch(x){ b.disabled=false; b.innerHTML='Coba Lagi'; if(!x.handled)toast(x.message,true) } };
+    }
+  }
+})();
+</script></body></html>

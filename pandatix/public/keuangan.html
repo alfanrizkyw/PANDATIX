@@ -1,13 +1,14 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff Keuangan · PANDATIX</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app.css"></head><body>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app.css">
+<style>#uji .card{margin:2px 0 14px;padding:13px 16px;font-size:13px;line-height:1.55;color:var(--ink-2);border-style:dashed}#uji .card b{color:var(--ink)}@media(max-width:560px){#uji .card{font-size:12.5px}}</style></head><body>
 <script src="/common.js"></script><script src="/staff.js"></script>
 <script>
 let range='7d',R=null;
 Shell.boot({roles:['keuangan'],roleLabel:'Staff Keuangan',idPrefix:'STAFF',onReady(main){
   main.innerHTML=`<div class="ttl"><div><h1>Laporan Pemasukan Tiket</h1><p>Pemantauan transaksi harian dan akumulasi pendapatan wisata real-time.</p></div>
   <div class="tools"><div class="seg" id="rg"><button data-r="7d" class="on">7 Hari</button><button data-r="bulan">Bulan Ini</button><button data-r="semua">Semua</button></div><a class="btn-w" id="exp" href="/api/keuangan/export?range=7d">${ico('dl',16,2)}Unduh Laporan</a></div></div>
-  <div class="kpis" id="kp"></div><div class="cols"><section class="card pnl" id="ch"></section><section class="card pnl" id="hs"></section></div>`;
+  <div class="kpis" id="kp"></div><div id="uji"></div><div class="cols"><section class="card pnl" id="ch"></section><section class="card pnl" id="hs"></section></div>`;
   $$('#rg button').forEach(b=>b.onclick=()=>{range=b.dataset.r;$$('#rg button').forEach(x=>x.classList.toggle('on',x===b));$('#exp').href='/api/keuangan/export?range='+range;load(false)});
   load(true);const d=debounce(()=>load(false),150);Shell.stream({order:d,_reconnect:d});
 }});
@@ -21,6 +22,8 @@ function draw(anim){
   const K=[['Pemasukan hari ini',R.today.total,R.today.trx+' transaksi terkonfirmasi','Hari ini'],['Pemasukan kemarin',R.yesterday.total,R.yesterday.trx+' transaksi',dm(R.yesterdayKey)],['Pemasukan bulan ini',R.month.total,R.month.trx+' transaksi tercatat',BL[+mm-1]+' '+yy],['Total keseluruhan',R.all.total,'Akumulasi revenue','Valid']];
   $('#kp').innerHTML=K.map((k,i)=>`<div class="card kpi fade-up" style="animation-delay:${i*70}ms"><small>${k[0]}${i===3?'<span class="chip" style="font-size:10px;height:19px;letter-spacing:0;text-transform:none">Semua Waktu</span>':''}</small><div class="v" id="kv${i}">${rp(0)}</div><div class="f"><span>${k[2]}</span><span>${k[3]}</span></div></div>`).join('');
   K.forEach((k,i)=>count($('#kv'+i),k[1],rp));
+  /* pembayaran uji tidak masuk pemasukan: sebutkan supaya angka yang hilang tidak bikin bingung */
+  $('#uji').innerHTML=R.uji&&R.uji.trx?`<div class="card note"><b>${R.uji.trx} pesanan uji</b> (${R.uji.tiket} tiket, ${rp(R.uji.total)}) dilunasi lewat mode uji atau sandbox gerbang, jadi tidak dihitung sebagai pemasukan.</div>`:'';
   const max=Math.max(...R.days.map(d=>d.total),0);const first=R.days[0],last=R.days[6];
   $('#ch').innerHTML=`<div class="pnl-h"><div><h3>Pemasukan 7 Hari Terakhir</h3><p>Grafik pendapatan tiket per hari (${dm(first.key).split(' ')[0]} - ${dm(last.key)})</p></div><span class="lgd"><i></i>Pemasukan</span></div>
   <div class="chart" style="padding-top:30px">${R.days.map((d,i)=>{const h=d.total?Math.max(14,Math.round(d.total/max*165)):5;const top=d.total&&d.total===max,td=i===6;

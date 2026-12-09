@@ -20,9 +20,11 @@ const MT_MODE = /^Mid-server-/i.test(MT_SERVER_KEY) ? 'production' : /^SB-Mid-se
 const MT_HOST = MT_MODE === 'production' ? 'app.midtrans.com' : 'app.sandbox.midtrans.com';
 const GW_TTL = 2 * 3600;
 /* nama kanal Snap; tiap keluarga dikirim dengan semua varian namanya supaya tidak ada yang hilang */
+/* metode yang dibuka untuk pembeli: QRIS, virtual account bank, transfer ke rekening toko, tunai.
+   e-wallet sengaja tidak ditawarkan — QRIS sudah bisa discan dari DANA/OVO/GoPay/ShopeePay/LinkAja/bank,
+   jadi satu kode QR cukup dan tidak ada kanal yang bisa hilang satu per satu */
 const GW_CH = {
   qris: ['other_qris', 'qris'],
-  ewallet: ['gopay', 'shopeepay', 'dana', 'ovo', 'linkaja'],
   bank: ['bank_transfer', 'bca_va', 'bni_va', 'bri_va', 'cimb_va', 'permata_va', 'danamon_va', 'bsi_va', 'seabank_va', 'other_va', 'echannel'],
 };
 const GW_BASIC = () => 'Basic ' + Buffer.from(MT_SERVER_KEY + ':').toString('base64');
@@ -38,15 +40,19 @@ const TP_BASE = 'https://tripay.co.id/api' + (TP_MODE === 'sandbox' ? '-sandbox'
 const TP_ON = !!(TP_KEY && TP_PRIV && TP_MID);
 /* kode kanal Tripay; key = id yang dikirim browser, value = method code Tripay */
 const TP_CH = {
-  qris: 'QRIS', dana: 'DANA', ovo: 'OVO', shopeepay: 'SHOPEEPAY', gopay: 'GOPAY',
+  qris: 'QRIS',
   bcava: 'BCAVA', briva: 'BRIVA', bniva: 'BNIVA', mandiriva: 'MANDIRIVA', permatava: 'PERMATAVA',
-  cimbva: 'CIMBVA', bsiva: 'BSIVA', danamonva: 'DANAMONVA', ocbcva: 'OCBCVA', bnum: 'BNUM',
+  cimbva: 'CIMBVA', bsiva: 'BSIVA', danamonva: 'DANAMONVA', ocbcva: 'OCBCVA',
 };
-const TP_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewallet', GOPAY: 'ewallet' };
-const tpFam = code => TP_FAM[code] || (String(code || '').endsWith('VA') || code === 'BNUM' ? 'bank' : 'qris');
+const TP_FAM = { QRIS: 'qris' };
+const tpFam = code => TP_FAM[code] || (String(code || '').endsWith('VA') ? 'bank' : 'qris');
 const CASH_CH = 'tunai';
+/* transfer ke rekening toko: nomornya diatur di halaman developer, dicocokkan staf, tidak menyentuh gerbang */
+const REK_CH = 'rekening';
 /* pesanan tunai dibayar di loket: tidak pernah boleh ditandai lunas lewat jalur simulator */
 const isCash = o => !!o && (o.method === CASH_CH || !!(o.pay && o.pay.channel === CASH_CH));
+/* pesanan rekening manual tidak ditagihkan ke gerbang: tidak ada kode bayar, hanya instruksi transfer */
+const isManual = o => !!(o && o.pay && o.pay.channel === REK_CH);
 /* ---------- gateway pembayaran: Xendit (test mode = demo tanpa saldo nyata) ---------- */
 const XE_KEY = String(process.env.XENDIT_SECRET_KEY || '').trim();
 const XE_CB = String(process.env.XENDIT_CALLBACK_TOKEN || '').trim();
@@ -56,21 +62,15 @@ const XE_API_V = '2024-11-11';
 const XE_ON = !!XE_KEY;
 /* key = id kanal dari browser (disamakan dengan Tripay supaya UI tidak dua versi), value = channel_code Xendit */
 const XE_CH = {
-  qris: 'QRIS', dana: 'DANA', ovo: 'OVO', shopeepay: 'SHOPEEPAY', gopay: 'GOPAY', linkaja: 'LINKAJA',
+  qris: 'QRIS',
   bcava: 'BCA_VIRTUAL_ACCOUNT', briva: 'BRI_VIRTUAL_ACCOUNT', bniva: 'BNI_VIRTUAL_ACCOUNT',
   mandiriva: 'MANDIRI_VIRTUAL_ACCOUNT', permatava: 'PERMATA_VIRTUAL_ACCOUNT', cimbva: 'CIMB_VIRTUAL_ACCOUNT', bsiva: 'BSI_VIRTUAL_ACCOUNT',
 };
-const XE_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewallet', GOPAY: 'ewallet', LINKAJA: 'ewallet' };
+const XE_FAM = { QRIS: 'qris' };
 /* kanal yang ditolak gerbang disembunyikan setelah dua penolakan berturut-turut, tidak sebelum pembeli sempat mencoba */
 const xeBroken = new Set();
-/* jalur cadangan e-wallet (tagihan dengan kode kanal aslinya) yang sudah terbukti ditolak gerbang:
-   cukup dilewati, aplikasinya tetap boleh dipilih karena tagihan utamanya lewat QRIS */
-const xeNativeDead = new Set();
 const xeRej = new Map();
 const xeFam = code => XE_FAM[code] || (String(code || '').endsWith('_VIRTUAL_ACCOUNT') ? 'bank' : 'qris');
-/* aplikasi e-wallet ditagih lewat QRIS: satu kode QR bisa discan DANA/OVO/GoPay/ShopeePay/LinkAja,
-   jadi layar bayar tetap milik toko dan pembeli tidak dilempar ke halaman gateway yang kecil & tidak senada */
-const QR_EW = new Set(['dana', 'ovo', 'shopeepay', 'gopay', 'linkaja']);
 /* provider aktif: PAY_PROVIDER memaksa satu gerbang, selain itu pakai gerbang yang kuncinya ada.
    yang sudah live/sandbox-production dipilih lebih dulu supaya kunci uji tidak menutupi pembayaran nyata */
 const PAY_PROVIDER = (function () {
@@ -89,7 +89,7 @@ const PAY_PROVIDER = (function () {
 const GW_ON = PAY_PROVIDER !== '';
 /* ---------- gerbang uji buatan sendiri: semua kanal bisa dites tanpa uang & tanpa akun gateway ---------- */
 const TEST_CH = {
-  qris: 'qris', dana: 'ewallet', ovo: 'ewallet', shopeepay: 'ewallet', gopay: 'ewallet', linkaja: 'ewallet',
+  qris: 'qris',
   bcava: 'bank', briva: 'bank', bniva: 'bank', mandiriva: 'bank', permatava: 'bank', cimbva: 'bank', bsiva: 'bank'
 };
 const TEST_VA = { bcava: '88808', briva: '280670', bniva: '88108', mandiriva: '89208', permatava: '8560', cimbva: '8006', bsiva: '8508' };
@@ -102,28 +102,36 @@ function liveMode(pr) {
   if (pr === 'midtrans') return MT_MODE === 'production';
   return false;
 }
-/* gerbang yang dibuka untuk pembeli: kunci gateway apa pun (produksi = uang nyata, mode test = sandbox
-   gerbang yang bisa disimulasikan), atau gerbang uji toko saat Mode Uji aktif dan kuncinya belum produksi */
+/* gerbang yang dibuka untuk pembeli: Mode Uji dari halaman developer selalu menang (tidak ada uang yang
+   bergerak sampai sakelarnya dimatikan), selain itu pakai kunci gateway yang terpasang */
 function gateNow() {
-  if (TEST_ON && !liveMode(PAY_PROVIDER)) return 'test';
+  if (TEST_ON) return 'test';
   return PAY_PROVIDER;
 }
-/* mode uji boleh dipakai selama gerbang yang aktif belum produksi */
+/* gerbang yang benar-benar dipakai menagih pesanan ini: kode bayar yang sudah terbit tidak dipindah
+   ke gerbang lain cuma karena sakelar Mode Uji diubah di tengah jalan */
+function ordGate(o) {
+  const p = o.pay || {};
+  return (p.provider && (p.qr || p.va || p.token || p.link)) ? p.provider : gateNow();
+}
+/* Mode Uji menyala berarti pembayaran disimulasikan staf: kunci produksi sekalipun tidak ikut dipanggil */
 function canSimulate() {
-  if (providerNow() === 'test') return true;
+  if (TEST_ON || providerNow() === 'test') return true;
   if (PAY_PROVIDER === 'xendit') return XE_MODE === 'test';
   if (PAY_PROVIDER === 'tripay') return TP_MODE !== 'production';
   if (PAY_PROVIDER === 'midtrans') return MT_MODE !== 'production';
   return false;
 }
-/* semua kanal yang disediakan gerbang dibuka untuk pembeli: QRIS, e-wallet, virtual account bank,
-   plus tunai di loket. Hanya kanal yang benar-benar ditolak gerbang yang disembunyikan */
+/* pengaturan yang diedit dari halaman developer: daftar rekening toko + gambar QRIS statis
+   (disimpan di baris state sendiri supaya tidak membebani pembacaan database) */
+let cfg = { bankList: [], qrisImg: null };
+const rekOn = () => Array.isArray(cfg.bankList) && cfg.bankList.length > 0;
+/* semua kanal yang disediakan gerbang dibuka untuk pembeli: QRIS, virtual account bank,
+   transfer ke rekening toko kalau nomornya sudah diisi, plus tunai di loket */
 function offerList(pr) {
-  if (pr === 'tripay') return Object.keys(TP_CH);
-  if (pr === 'xendit') return Object.keys(XE_CH).filter(c => !xeBroken.has(c));
-  if (pr === 'test') return Object.keys(TEST_CH);
-  if (pr === 'midtrans') return Object.keys(GW_CH);
-  return [];
+  const base = pr === 'tripay' ? Object.keys(TP_CH) : pr === 'xendit' ? Object.keys(XE_CH).filter(c => !xeBroken.has(c))
+    : pr === 'test' ? Object.keys(TEST_CH) : pr === 'midtrans' ? Object.keys(GW_CH) : [];
+  return rekOn() ? base.concat(REK_CH) : base;
 }
 function payInfo(staff) {
   const pr = gateNow();
@@ -145,7 +153,7 @@ const GW_USERS = {
 const GW_IDS = ['midtrans', 'tripay', 'xendit'];
 const chAccept = c => c === CASH_CH || offerList(gateNow()).includes(c);
 /* method disimpan sebagai keluarga (qris/ewallet/bank/tunai) supaya laporan tetap seragam lintas gerbang */
-const famOf = c => { const g = gateNow(); return c === CASH_CH ? CASH_CH : g === 'test' ? (TEST_CH[c] || 'qris') : g === 'tripay' ? tpFam(TP_CH[c]) : g === 'xendit' ? xeFam(XE_CH[c]) : c; };
+const famOf = c => { const g = gateNow(); return c === CASH_CH ? CASH_CH : c === REK_CH ? 'bank' : g === 'test' ? (TEST_CH[c] || 'qris') : g === 'tripay' ? tpFam(TP_CH[c]) : g === 'xendit' ? xeFam(XE_CH[c]) : c; };
 
 /* ---------- katalog ---------- */
 const WAHANA = [
@@ -204,6 +212,54 @@ const sessGone = new Set(), recGone = { orders: new Set(), tickets: new Set(), u
 const sessRowUrl = () => `${SUPABASE_URL}/rest/v1/pandatix_state?id=eq.2`;
 const stateUrl = () => `${SUPABASE_URL}/rest/v1/pandatix_state?id=eq.1`;
 const sbHeaders = () => ({ 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' });
+/* ---------- pengaturan toko (baris 3): daftar rekening + gambar QRIS statis ---------- */
+const cfgRowUrl = () => `${SUPABASE_URL}/rest/v1/pandatix_state?id=eq.3`;
+let cfgQ = Promise.resolve(), cfgAt = 0;
+async function cfgRead() {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return;
+  try {
+    const r = await fetch(cfgRowUrl(), { headers: sbHeaders() });
+    const rows = await r.json().catch(() => []);
+    const d = (rows[0] && rows[0].data && rows[0].data.cfg) || null;
+    if (d) cfg = { bankList: Array.isArray(d.bankList) ? d.bankList : [], qrisImg: d.qrisImg || null };
+    cfgAt = Date.now();
+  } catch (e) { }
+}
+/* ditulis tunggu sampai selesai: halaman developer langsung membaca hasilnya setelah menyimpan */
+function cfgWrite() {
+  cfgAt = Date.now();
+  cfgQ = cfgQ.then(async () => {
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return;
+    let rows = [];
+    try { rows = await (await fetch(cfgRowUrl(), { headers: sbHeaders() })).json().catch(() => []) } catch (e) { }
+    const job = rows.length
+      ? { method: 'PATCH', url: cfgRowUrl(), body: JSON.stringify({ data: { cfg } }) }
+      : { method: 'POST', url: `${SUPABASE_URL}/rest/v1/pandatix_state`, body: JSON.stringify({ id: 3, data: { cfg } }) };
+    const w = await fetch(job.url, { method: job.method, headers: sbHeaders(), body: job.body });
+    if (!w.ok) console.error('Gagal menyimpan pengaturan ke Supabase:', w.status, await w.text());
+  }).catch(e => console.error('Gagal menyimpan pengaturan ke Supabase:', e.message));
+  return cfgQ;
+}
+/* salinan proses lain harus melihat perubahan tanpa restart: baca ulang kalau cache sudah berumur */
+async function cfgFresh(maxMs) {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return;
+  if (Date.now() - cfgAt < (maxMs || 5000)) return;
+  await cfgRead();
+}
+function rekClean(list) {
+  if (!Array.isArray(list)) throw err(400, 'Daftar rekening tidak valid.');
+  const out = [];
+  for (const r of list.slice(0, 12)) {
+    const bank = String((r || {}).bank || '').trim().slice(0, 24);
+    const no = String((r || {}).no || '').trim().replace(/[^0-9]/g, '').slice(0, 30);
+    const nama = String((r || {}).nama || '').trim().slice(0, 40);
+    /* baris yang benar-benar kosong cuma sisa kolom di form: dilewati; baris setengah isi tetap ditolak */
+    if (!bank && !no && !nama) continue;
+    if (!bank || !no || !nama) throw err(400, 'Setiap rekening butuh nama bank, nomor, dan atas nama.');
+    out.push({ bank, no, nama });
+  }
+  return out;
+}
 async function loadDatabase() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error('SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib diatur.');
   const r = await fetch(`${SUPABASE_URL}/rest/v1/pandatix_state?select=data&id=eq.1`, { headers: sbHeaders() });
@@ -217,6 +273,7 @@ async function loadDatabase() {
     if (!create.ok) throw new Error(`Gagal membuat state Supabase (${create.status}): ${await create.text()}`);
   }
   db.sessions = await readSessions();
+  await cfgRead();
   TEST_ON = !!db.gwTest;
   dbReady = true;
   await migratePetugas();
@@ -259,29 +316,37 @@ function sessPersist() {
   if (sessT) clearTimeout(sessT);
   sessT = setTimeout(() => { sessT = null; sessFlush() }, 120);
 }
-const sesPut = (sid, uid) => { db.sessions[sid] = { uid, exp: Date.now() + 12 * 3600e3, at: Date.now() }; sessGone.delete(sid); sessPersist(); };
+/* sesi staf berlaku sebulan dan diperpanjang diam-diam setiap dipakai: tidak ada lagi logout sendiri
+   di tengah kerja hanya karena batas waktu lama (12 jam) habis */
+const SES_TTL = 30 * 24 * 3600e3, SES_RENEW = 7 * 24 * 3600e3;
+const sesPut = (sid, uid) => { db.sessions[sid] = { uid, exp: Date.now() + SES_TTL, at: Date.now() }; sessGone.delete(sid); sessPersist(); };
 const sesDel = sid => { if (!sid) return; delete db.sessions[sid]; sessGone.add(sid); sessPersist(); };
 /* bila cookie sesi tidak dikenal, baca baris sesi sekali: instance lain (Vercel bikin banyak salinan proses) */
-let sessReadAt = 0, sessReadQ = null;
+let sessReadQ = null;
+const sessReadFor = new Map();
 async function sessTouch(req) {
   const ck = cookies(req);
-  const ids = Object.keys(ck).filter(k => k === 'ptx' || /^ptx_(r|u)_/.test(k)).map(k => ck[k]).filter(Boolean);
-  if (!ids.some(id => !db.sessions[id])) return;
-  if (Date.now() - sessReadAt < 250) return;
-  sessReadAt = Date.now();
-  if (!sessReadQ) {
-    sessReadQ = (async () => {
-      try {
-        const g = await fetch(sessRowUrl(), { headers: sbHeaders() });
-        const rows = await g.json().catch(() => []);
-        const remote = (rows[0] && rows[0].data && rows[0].data.sessions) || {};
-        const now = Date.now();
-        for (const k of Object.keys(remote)) if (remote[k] && remote[k].exp > now && !sessGone.has(k)) db.sessions[k] = remote[k];
-      } catch (e) { }
-      sessReadQ = null;
-    })();
-  }
-  await sessReadQ;
+  const now = Date.now();
+  const unknown = Object.keys(ck)
+    .filter(k => k === 'ptx' || /^ptx_(r|u)_/.test(k))
+    .map(k => ck[k]).filter(Boolean)
+    .filter(id => !db.sessions[id] && now - (sessReadFor.get(id) || 0) > 1500);
+  /* sid asing WAJIB memicu pembacaan penyimpanan: kalau dilewatkan, instance yang baru bangun
+     membuat layar staf melempar ke login padahal orangnya masih punya sesi sah */
+  if (!unknown.length) { if (sessReadQ) await sessReadQ; return }
+  for (const id of unknown) sessReadFor.set(id, now);
+  if (sessReadFor.size > 600) for (const [k, v] of sessReadFor) if (now - v > 6e5) sessReadFor.delete(k);
+  if (sessReadQ) { await sessReadQ; if (unknown.every(id => db.sessions[id])) return }
+  await (sessReadQ = (async () => {
+    try {
+      const g = await fetch(sessRowUrl(), { headers: sbHeaders() });
+      const rows = await g.json().catch(() => []);
+      const remote = (rows[0] && rows[0].data && rows[0].data.sessions) || {};
+      const t = Date.now();
+      for (const k of Object.keys(remote)) if (remote[k] && remote[k].exp > t && !sessGone.has(k)) db.sessions[k] = remote[k];
+    } catch (e) { }
+    sessReadQ = null;
+  })());
 }
 const dropRec = (key, item) => {
   if (!item) return;
@@ -509,7 +574,7 @@ function pubOrder(o, withTickets = true, staff = false) {
     id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
     status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
   };
-  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, qr: o.pay.qr || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null), sandbox: o.pay.sandbox || null, err: staff ? (o.pay.err || null) : null };
+  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, qr: o.pay.qr || null, rek: o.pay.rek || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null), sandbox: o.pay.sandbox || null, err: staff ? (o.pay.err || null) : null };
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
   if (withTickets && o.pay) { r.pay = r.pay || {}; r.pay.token = o.pay.token || null; r.pay.link = o.pay.link || null }
   return r;
@@ -536,7 +601,11 @@ function createOrder(body, host) {
   const o = {
     id: rnd(9), key: rnd(18), code: c, nama, host: String(host || '').slice(0, 120),
     method: famOf(channel), items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
-    status: 'pending', createdAt: Date.now(), pay: { channel, provider: channel === CASH_CH ? null : gateNow() }
+    status: 'pending', createdAt: Date.now(),
+    /* transfer ke rekening toko menyimpan salinan daftar rekening saat itu: instruksi tidak berubah di tengah jalan */
+    pay: channel === CASH_CH ? { channel, provider: null }
+      : channel === REK_CH ? { channel, provider: null, rek: cfg.bankList.slice() }
+        : { channel, provider: gateNow() }
   };
   db.orders.push(o); save();
   return o;
@@ -578,7 +647,7 @@ async function confirmOrder(o, user) {
   const now = Date.now(), d = wib(now);
   o.status = 'confirmed'; o.confirmedAt = now; o.confirmedBy = user.id; o.confirmedByName = user.name;
   /* uang yang masuk lewat kunci sandbox gerbang bukan uang nyata: ditandai supaya staf tidak salah baca laporan */
-  if (GW_IDS.includes(user.id)) o.pay = Object.assign(o.pay || {}, { sandbox: !liveMode(PAY_PROVIDER) });
+  if (GW_IDS.includes(user.id)) o.pay = Object.assign(o.pay || {}, { sandbox: !liveMode(ordGate(o)) });
   o.nota = 'PTX' + d.toISOString().slice(2, 10).replace(/-/g, '') + String(nextSeq('nota-' + dayKey(now))).padStart(3, '0');
   let no = sudah;
   for (const it of o.items) {
@@ -616,11 +685,13 @@ const snapTime = ms => new Date(+ms + 7 * 3600e3).toISOString().slice(0, 19).rep
 const payFailMsg = st => st === 429 ? 'Lalu lintas pembayaran sedang padat. Tunggu sebentar lalu coba lagi ya.' : 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.';
 async function gwCharge(o, origin) {
   o.pay = o.pay || { channel: o.method };
-  if (o.pay.channel === CASH_CH) return o.pay;
-  const g = gateNow();
+  /* tunai dan transfer ke rekening toko tidak ditagihkan ke gerbang: kodenya instruksi, bukan tagihan */
+  if (o.pay.channel === CASH_CH || o.pay.channel === REK_CH) return o.pay;
+  /* tagihan yang sudah terbit di satu gerbang ikut gerbang itu sampai selesai, bukan ikut sakelar Mode Uji */
+  const g = ordGate(o);
   if (g === 'test') return testCharge(o);
-  if (g === 'tripay') return tpCharge(o, origin);
-  if (g === 'xendit') return xeCharge(o, origin);
+  if (g === 'tripay') return tpChargeOnce(o, origin);
+  if (g === 'xendit') return xeChargeOnce(o, origin);
   if (o.pay.token) return o.pay;
   if (!g) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
   const ch = Object.prototype.hasOwnProperty.call(GW_CH, o.pay.channel) ? o.pay.channel : 'qris';
@@ -732,7 +803,7 @@ async function simSettle(o) {
 async function gwSync(o, force) {
   if (!GW_ON || !o || o.status !== 'pending' || !o.code) return;
   if (!o.pay) o.pay = { channel: o.method };
-  if (o.pay.channel === CASH_CH) return;
+  if (o.pay.channel === CASH_CH || o.pay.channel === REK_CH) return;
   if (PAY_PROVIDER === 'tripay' && !o.pay.txId) return;
   if (PAY_PROVIDER === 'xendit' && !o.pay.txId) return;
   if (!force && Date.now() - (o.pay.syncAt || 0) < 20000) return;
@@ -758,19 +829,10 @@ const tpMail = origin => {
   let h = ''; try { h = new URL(origin).hostname } catch (e) { }
   return 'billing@' + (h.includes('.') ? h : 'pandatix.id');
 };
-/* aplikasi e-wallet ditagih lewat QRIS supaya layarnya tetap milik toko; kalau gerbang tidak
-   memberi kode QR yang benar-benar bisa discan, baru jatuh ke jalur asli kanal itu sebagai cadangan */
-async function tpCharge(o, origin) {
-  if (!QR_EW.has(o.pay && o.pay.channel) || o.pay.qrFallback) return tpChargeOnce(o, origin);
-  const p = await tpChargeOnce(o, origin);
-  if (p.qr) return p;
-  o.pay.qrFallback = true; o.pay.link = null; o.pay.va = null;
-  return tpChargeOnce(o, origin);
-}
 async function tpChargeOnce(o, origin) {
-  if (o.pay.link && !o.pay.qrFallback) return o.pay;
+  if (o.pay.link) return o.pay;
   if (!TP_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
-  const code = QR_EW.has(o.pay.channel) && !o.pay.qrFallback ? 'QRIS' : (TP_CH[o.pay.channel] || 'QRIS');
+  const code = TP_CH[o.pay.channel] || 'QRIS';
   const amount = Math.round(o.total);
   const endAt = Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000);
   const body = {
@@ -899,9 +961,9 @@ function xeFill(body, cp, o, miss) {
   const bag = at === 'customer' ? body.customer : cp;
   if (!bag || bag[k] !== undefined) return false;
   let v = null;
-  if (k === 'cancel_return_url') v = cp.failure_return_url;
-  else if (k === 'failure_return_url') v = cp.success_return_url;
-  else if (k === 'success_return_url') v = cp.failure_return_url;
+  if (k === 'cancel_return_url') v = body.failure_return_url || cp.failure_return_url;
+  else if (k === 'failure_return_url') v = body.success_return_url || cp.success_return_url;
+  else if (k === 'success_return_url') v = body.failure_return_url || cp.failure_return_url;
   else if (k === 'expires_at') v = cp.expires_at;
   else if (k === 'display_name') v = (o.nama || 'Pelanggan').slice(0, 50);
   else if (k === 'customer_id') v = o.code;
@@ -910,44 +972,29 @@ function xeFill(body, cp, o, miss) {
   if (!v) return false;
   bag[k] = v; xeAdds.add(miss); return true;
 }
-async function xeCharge(o, origin) {
-  if (!QR_EW.has(o.pay && o.pay.channel) || o.pay.qrFallback) return xeChargeOnce(o, origin);
-  let asli = null;
-  try { return await xeChargeOnce(o, origin) }
-  catch (e) {
-    if (!e.gw) throw e;
-    asli = e;
-  }
-  /* QRIS tidak menghasilkan kode yang bisa discan (sering terjadi pada kunci mode test):
-     coba kanal asli e-wallet supaya pembeli tetap punya jalan, bukan pesanan gagal */
-  if (xeNativeDead.has(o.pay.channel)) throw asli;
-  o.pay.qrFallback = true; o.pay.txId = null; o.pay.qr = null; o.pay.va = null; o.pay.link = null; o.pay.err = null; o.pay.failCode = null;
-  try { return await xeChargeOnce(o, origin) } catch (e) { throw e.gw ? asli : e }
-}
 async function xeChargeOnce(o, origin) {
-  if (o.pay.provider === 'xendit' && o.pay.txId && !o.pay.qrFallback) return o.pay;
+  if (o.pay.provider === 'xendit' && o.pay.txId) return o.pay;
   if (!XE_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
-  const code = QR_EW.has(o.pay.channel) && !o.pay.qrFallback ? 'QRIS' : (XE_CH[o.pay.channel] || 'QRIS');
+  const code = XE_CH[o.pay.channel] || 'QRIS';
   const endAt = Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000);
-  const cp = {
+  const back = {
     success_return_url: origin + '/#/tiket?id=' + o.id + '&key=' + o.key,
-    failure_return_url: origin + '/#/tunggu?id=' + o.id + '&key=' + o.key,
-    cancel_return_url: origin + '/#/tunggu?id=' + o.id + '&key=' + o.key,
-    expires_at: new Date(endAt).toISOString()
+    failure_return_url: origin + '/#/tunggu?id=' + o.id + '&key=' + o.key
   };
-  if (code === 'QRIS') cp.qr_string_type = 'DYNAMIC';
-  /* virtual account mewajibkan nama penbayar, tanpa ini tagihan selalu ditolak */
-  if (code.endsWith('_VIRTUAL_ACCOUNT')) cp.display_name = (o.nama || 'Pelanggan').slice(0, 50);
-  if (xeFam(code) !== 'ewallet') delete cp.cancel_return_url;
+  const cp = Object.assign({}, back, { expires_at: new Date(endAt).toISOString() });
+  /* QRIS menolak alamat kembali di dalam channel_properties (gerbang membalas 400), jadi untuk QRIS
+     alamatnya hanya dikirim di level permintaan; virtual account butuh nama penbayar */
+  if (code === 'QRIS') { delete cp.success_return_url; delete cp.failure_return_url; cp.qr_string_type = 'DYNAMIC' }
+  else if (code.endsWith('_VIRTUAL_ACCOUNT')) cp.display_name = (o.nama || 'Pelanggan').slice(0, 50);
   const cust = { type: 'INDIVIDUAL', reference_id: o.code, individual_detail: { given_names: (o.nama || 'Pelanggan').slice(0, 50) } };
-  const body = {
+  const body = Object.assign({
     reference_id: o.code, type: 'PAY', country: 'ID', currency: 'IDR',
     request_amount: Math.round(o.total), capture_method: 'AUTOMATIC', channel_code: code,
     channel_properties: cp,
     description: 'Tiket Wisata Lembah Pandawa ' + o.code,
     customer: cust,
     metadata: { order_code: o.code }
-  };
+  }, back);
   let r, j;
   for (let i = 0; ; i++) {
     r = await fetch(XE_BASE + '/v3/payment_requests', { method: 'POST', headers: xeHdr(), body: JSON.stringify(body) });
@@ -964,17 +1011,11 @@ async function xeChargeOnce(o, origin) {
   if (!r.ok || !pid) {
     const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 400);
     gwLast = { at: Date.now(), channel: code, detail };
-    /* penolakan validasi yang sama dua kali berturut-turut = bentuk permintaan kanal ini memang tidak diterima
-       (penolakan atas QRIS titipan e-wallet tidak dihitung: yang diuji kanal aslinya nanti) */
-    if (r.status === 400 && /API_VALIDATION/i.test(String((j && j.error_code) || '')) && !(code === 'QRIS' && QR_EW.has(o.pay.channel))) {
-      if (QR_EW.has(o.pay.channel)) {
-        /* yang ditolak adalah jalur cadangan e-wallet: aplikasinya tetap boleh dipilih, hanya cadangannya dimatikan */
-        xeNativeDead.add(o.pay.channel);
-        console.warn('Cadangan kanal asli e-wallet dimatikan:', o.pay.channel, detail.slice(0, 160));
-      } else {
-        const n = (xeRej.get(o.pay.channel) || 0) + 1; xeRej.set(o.pay.channel, n);
-        if (n >= 2) { xeBroken.add(o.pay.channel); console.warn('Kanal disembunyikan dari pembeli:', o.pay.channel, detail.slice(0, 160)) }
-      }
+    /* penolakan validasi yang sama dua kali berturut-turut = bentuk permintaan kanal ini memang tidak diterima,
+       jadi kanal itu tidak ditawarkan lagi sampai dicoba ulang dari panel */
+    if (r.status === 400 && /API_VALIDATION/i.test(String((j && j.error_code) || ''))) {
+      const n = (xeRej.get(o.pay.channel) || 0) + 1; xeRej.set(o.pay.channel, n);
+      if (n >= 2) { xeBroken.add(o.pay.channel); console.warn('Kanal disembunyikan dari pembeli:', o.pay.channel, detail.slice(0, 160)) }
     }
     console.error('Xendit charge gagal:', detail);
     o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
@@ -992,9 +1033,9 @@ async function xeChargeOnce(o, origin) {
   const vals = xeVals(j);
   const qr = xePick(j, 'PRESENT_TO_CUSTOMER', 'QR_STRING') || vals.find(v => /^000201/.test(v) && v.length > 120) || xeDig(j);
   const va = xePick(j, 'PRESENT_TO_CUSTOMER', 'VIRTUAL_ACCOUNT_NUMBER') || xePick(j, 'PRESENT_TO_CUSTOMER', 'PAYMENT_CODE');
-  /* hanya e-wallet yang butuh tautan: QRIS dan VA sudah punya instruksi sendiri, ditimpa tautan malah membajak layarnya */
-  const link = qr || va || xeFam(code) !== 'ewallet' ? ''
-    : xePick(j, 'REDIRECT_CUSTOMER', 'WEB_URL') || vals.find(v => /^https?:\/\//i.test(v)) || vals.find(v => /^(otp|gopay|shopeepay|dana|ovo|linkaja):/i.test(v)) || '';
+  /* tidak ada kanal yang dilempar ke halaman gerbang: QRIS dan virtual account punya instruksinya sendiri,
+     jadi layar pembayaran selalu milik PandaTix dan tidak pernah kecil/tidak senada */
+  const link = '';
   Object.assign(o.pay, {
     provider: 'xendit', txId: pid, link: link || null,
     qr: qr || null,
@@ -1141,8 +1182,13 @@ function todayStats(p) {
     recent: mine.slice(-15).reverse()
   };
 }
+/* pesanan yang dilunasi lewat mode uji atau kunci sandbox gerbang bukan uang nyata: dihitung terpisah
+   supaya laporan keuangan tetap jujur walaupun sakelar Mode Uji dibiarkan menyala */
+const isUji = o => !!(o && o.pay && (o.pay.simulated || o.pay.sandbox));
 function report(range) {
-  const conf = db.orders.filter(o => o.status === 'confirmed');
+  const done = db.orders.filter(o => o.status === 'confirmed');
+  const conf = done.filter(o => !isUji(o));
+  const uji = done.filter(isUji);
   const now = Date.now(), today = dayKey(now), yest = dayKey(now - 864e5), month = today.slice(0, 7);
   const sum = f => { const l = conf.filter(f); return { total: l.reduce((s, o) => s + o.total, 0), trx: l.length, tiket: l.reduce((s, o) => s + ordTickets(o).length, 0) }; };
   const days = [];
@@ -1158,7 +1204,8 @@ function report(range) {
   }));
   return {
     today: sum(o => dayKey(o.confirmedAt) === today), yesterday: sum(o => dayKey(o.confirmedAt) === yest), month: sum(o => dayKey(o.confirmedAt).startsWith(month)),
-    all: sum(() => true), days, rows, todayKey: today, yesterdayKey: yest
+    all: sum(() => true), days, rows, todayKey: today, yesterdayKey: yest,
+    uji: { trx: uji.length, total: uji.reduce((s, o) => s + o.total, 0), tiket: uji.reduce((s, o) => s + ordTickets(o).length, 0) }
   };
 }
 
@@ -1185,7 +1232,8 @@ function popularity(range) {
 function err(status, msg) { const e = new Error(msg); e.status = status; return e; }
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm', '.webmanifest': 'application/manifest+json' };
 const send = (res, status, obj, headers = {}) => { const b = JSON.stringify(obj); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers }); res.end(b); };
-const readBody = req => new Promise((ok, no) => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e5) { req.destroy(); no(err(413, 'Terlalu besar')); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { no(err(400, 'JSON tidak valid')); } }); });
+/* batas body dinaikkan untuk unggah gambar QRIS (base64) dari halaman developer */
+const readBody = (req, max) => new Promise((ok, no) => { let b = ''; const lim = max || 1e5; req.on('data', d => { b += d; if (b.length > lim) { req.destroy(); no(err(413, 'Terlalu besar')); } }); req.on('end', () => { try { ok(b ? JSON.parse(b) : {}); } catch (e) { no(err(400, 'JSON tidak valid')); } }); });
 const readForm = req => new Promise((ok, no) => { let raw = ''; req.on('data', d => { raw += d; if (raw.length > 1e5) { req.destroy(); no(err(413, 'Terlalu besar')); } }); req.on('end', () => { try { ok(raw ? JSON.parse(raw) : {}); } catch (e) { const b = {}; for (const [k, v] of new URLSearchParams(raw)) b[k] = v; ok(b) } }); });
 const originOf = req => {
   const h = String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^\w.:-]/g, '') || 'localhost:' + PORT;
@@ -1237,12 +1285,88 @@ const pubPetugas = p => {
   return { id: p.id, name: p.name, username: p.username, wahanaId: p.wahanaId, wahana: w ? w.nama : '-', active: p.active, today: n, lastAt: (db.scans.filter(s => s.petugasId === p.id).slice(-1)[0] || {}).at || null };
 };
 
+/* ---------- bersih-bersih (dipakai panel admin & halaman developer) ---------- */
+/* hapus pesanan: tiketnya ikut hilang, catatan ringkas tanpa nama pemesan tetap tersimpan untuk laporan */
+async function wipeOrders() {
+  limit('wipe', 2, 6e4);
+  const cut = Date.now();
+  const arc = db.orders.map(o => ({ code: o.code, nota: o.nota || null, status: o.status, method: o.method, total: o.total, tickets: ordTickets(o).length, createdAt: o.createdAt, wipedAt: cut }));
+  for (const o of db.orders) dropRec('orders', o);
+  for (const t of db.tickets) dropRec('tickets', t);
+  db.orders = []; db.tickets = [];
+  db.archive = ((db.archive || []).concat(arc)).slice(-5000);
+  save(); await flushSave();
+  emit(c => c.kind === 'staff', 'wipe', { at: cut, removed: arc.length });
+  return { removed: arc.length, archived: db.archive.length };
+}
+/* hapus riwayat tiket: semua tiket terbit dan catatan scan dibuang, pesanan tetap ada */
+async function wipeTicketHistory() {
+  limit('wipe', 2, 6e4);
+  const cut = Date.now(), n = db.tickets.length, s = db.scans.length;
+  for (const t of db.tickets) dropRec('tickets', t);
+  db.tickets = []; db.scans = [];
+  save(); await flushSave();
+  emit(c => c.kind === 'staff', 'wipe', { at: cut, removed: n });
+  return { tickets: n, scans: s };
+}
+/* mulai dari nol: transaksi, tiket, scan, arsip dan nomor antrian dibuang. akun staf & pengaturan tetap aman */
+async function resetDatabase() {
+  limit('wipe', 2, 6e4);
+  const cut = Date.now();
+  const n = { orders: db.orders.length, tickets: db.tickets.length, scans: db.scans.length, archive: (db.archive || []).length };
+  for (const o of db.orders) dropRec('orders', o);
+  for (const t of db.tickets) dropRec('tickets', t);
+  db.orders = []; db.tickets = []; db.scans = []; db.archive = []; db.seq = {};
+  save(); await flushSave();
+  emit(c => c.kind === 'staff', 'wipe', { at: cut, removed: n.orders + n.tickets });
+  return n;
+}
+/* hasil pemeriksaan kanal: apa yang benar-benar dikirim ke gerbang, lengkap dengan alasannya kalau menolak */
+async function gwProbe(req, u) {
+  const ch = String(u.searchParams.get('channel') || 'qris').toLowerCase().replace(/[^a-z0-9_]/g, '');
+  const kind = !XE_KEY ? 'kosong' : /^xnd_public/i.test(XE_KEY) ? 'public key (seharusnya secret key)'
+    : /^xnd_development_/.test(XE_KEY) ? 'secret test mode' : /^xnd_live_/.test(XE_KEY) ? 'secret live mode'
+      : /^\s|\s|["']/.test(XE_KEY) ? 'ada spasi atau tanda kutip di tepi' : 'format tidak dikenal';
+  const out = { provider: PAY_PROVIDER, keyLen: XE_KEY.length, keyKind: kind, channel: ch, dropped: [...xeDrops], added: [...xeAdds], last: gwLast };
+  const mk = c => ({ id: 'probe', key: 'probe', code: 'PROBE' + Date.now().toString(36).toUpperCase() + c.slice(0, 3).toUpperCase(), nama: 'Probe', total: 60000, createdAt: Date.now(), method: famOf(c), pay: { channel: c } });
+  const one = async c => {
+    const o = mk(c);
+    try {
+      await xeChargeOnce(o, originOf(req));
+      return { ok: true, status: o.pay.status, type: o.pay.type, qr: !!o.pay.qr, va: !!o.pay.va, link: !!o.pay.link, len: { qr: (o.pay.qr || '').length, va: (o.pay.va || '').length }, raw: o.pay.raw };
+    } catch (e) { return { ok: false, error: e.message, gateway: e.gw || null } }
+  };
+  /* jeda antar kanal: Xendit membatasi laju permintaan (Cloudflare 429) */
+  if (ch === 'all') {
+    const r = {};
+    for (const c of ['qris', 'bcava', 'briva', 'bniva', 'mandiriva', 'permatava', 'cimbva', 'bsiva']) {
+      if (Object.keys(r).length) await new Promise(k => setTimeout(k, 1500));
+      r[c] = await one(c);
+    }
+    out.results = r;
+  }
+  else Object.assign(out, await one(ch));
+  out.dropped = [...xeDrops]; out.added = [...xeAdds]; out.last = gwLast;
+  return out;
+}
+
 async function api(req, res, u) {
   const m = req.method, p = u.pathname;
   const ip = req.socket.remoteAddress;
   await sessTouch(req);
+  /* perpanjang sesi yang mendekati habis tanpa sepengetahuan pemakainya: layar staf tidak pernah diusir sendiri */
+  const ckR = cookies(req), ren = [];
+  for (const nm of Object.keys(ckR)) {
+    if (nm !== 'ptx' && !/^ptx_(r|u)_/.test(nm)) continue;
+    const s = db.sessions[ckR[nm]];
+    if (s && s.exp - Date.now() < SES_RENEW) {
+      s.exp = Date.now() + SES_TTL;
+      ren.push(`${nm}=${ckR[nm]}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SES_TTL / 1000}`);
+    }
+  }
+  if (ren.length) { res.setHeader('Set-Cookie', ren); sessPersist() }
   /* layar staff harus melihat tulisan instance lain: segarkan state sebelum menjawab, ditahan 1,5 detik */
-  if (m === 'GET' && /^\/api\/(kasir|admin|keuangan|scan)\//.test(p) && Date.now() - stateReadAt > 1500) await readState(true);
+  if (m === 'GET' && /^\/api\/(kasir|admin|keuangan|scan|dev)\//.test(p) && Date.now() - stateReadAt > 1500) await readState(true);
   if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: payInfo(staffViewer(req, u)) });
   if (m === 'GET' && p === '/api/popularity') { const r = u.searchParams.get('range'); return send(res, 200, popularity(['hari', '7d', 'semua'].includes(r) ? r : '7d')); }
 
@@ -1281,6 +1405,8 @@ async function api(req, res, u) {
     const o = await findOrderById(mm[1]);
     if (!o || !same(o.key, u.searchParams.get('key') || '')) throw err(404, 'Pesanan tidak ditemukan.');
     if (isCash(o)) throw err(409, 'Pesanan tunai dibayar langsung di loket.');
+    /* rekening toko tidak bisa disimulasikan: mutasinya dilihat langsung oleh staf di layar kasir */
+    if (isManual(o)) throw err(409, 'Transfer rekening toko dilunasi dari layar kasir setelah mutasi dicek.');
     expireOrders();
     if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dibayar.');
     if (o.status !== 'pending') throw err(410, 'Pesanan sudah tidak aktif. Buat pesanan baru ya.');
@@ -1301,10 +1427,12 @@ async function api(req, res, u) {
       const f = db.orders.find(x => x.id === o.id); if (f) o = f;
     }
     if (isCash(o)) throw err(409, 'Pesanan tunai dibayar langsung di loket.');
+    /* rekening toko tidak punya tagihan yang bisa dijalankan ulang: instruksinya sudah ada di layar pesanan */
+    if (isManual(o)) throw err(409, 'Instruksi transfer rekening toko sudah ada di layar pesanan, tidak perlu dijalankan ulang.');
     o.status = 'pending';
-    /* pesanan yang gagal total dicoba dari awal: jalur QRIS dicoba lagi sebelum cadangan, catatan kegagalan lama dibuang.
+    /* pesanan yang gagal total dicoba dari awal: catatan kegagalan lama dibuang supaya percobaan baru menilai gerbang lagi.
        kalau kode bayar sudah ada, tagihannya dipakai lagi — menerbitkan tagihan kedua cuma membuka celah bayar dua kali */
-    if (o.pay && !o.pay.qr && !o.pay.va && !o.pay.link && !o.pay.token) { o.pay.qrFallback = null; o.pay.txId = null; o.pay.err = null; o.pay.failCode = null }
+    if (o.pay && !o.pay.qr && !o.pay.va && !o.pay.link && !o.pay.token) { o.pay.txId = null; o.pay.err = null; o.pay.failCode = null }
     try { await gwCharge(o, originOf(req)) }
     catch (e) {
       /* kode bayar sudah tampil di layar pembeli: gangguan sesaat jangan sampai menghapusnya, cukup dicatat untuk staf */
@@ -1374,8 +1502,8 @@ async function api(req, res, u) {
     if (sessT) { clearTimeout(sessT); sessT = null; sessFlush() }
     await sessInFlight;
     const setCookies = [
-      `${rCookie(usr.role)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`,
-      `${uCookie(usr.username)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`
+      `${rCookie(usr.role)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SES_TTL / 1000}`,
+      `${uCookie(usr.username)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SES_TTL / 1000}`
     ];
     /* cookie lama ptx tidak ditulis lagi: satu cookie bersama membuat role terakhir menendang role lain */
     if (ck0.ptx && ck0.ptx !== sid) setCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
@@ -1428,6 +1556,91 @@ async function api(req, res, u) {
   if (m === 'POST' && p === '/api/demo-out') {
     return send(res, 200, { ok: true }, { 'Set-Cookie': 'ptx_demo=; HttpOnly; Path=/; Max-Age=0' });
   }
+
+  /* ---------- halaman developer: sakelar mode uji, bersih-bersih, rekening, gambar QRIS, reset ---------- */
+  if (m === 'GET' && p === '/api/pay-config') {
+    /* daftar rekening toko + gambar QRIS statis: publik (nomor rekening memang untuk pembeli), tanpa sesi */
+    await cfgFresh(5000);
+    return send(res, 200, { bank: cfg.bankList, qris: cfg.qrisImg ? '/api/qris-qr.png' : null });
+  }
+  if (m === 'GET' && p === '/api/qris-qr.png') {
+    await cfgFresh(5000);
+    const m64 = /^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/is.exec(String(cfg.qrisImg || ''));
+    if (!m64) throw err(404, 'Gambar QRIS belum dipasang.');
+    const buf = Buffer.from(m64[2], 'base64');
+    res.writeHead(200, { 'Content-Type': 'image/' + (/jpg/i.test(m64[1]) ? 'jpeg' : m64[1].toLowerCase()), 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Length': buf.length });
+    return res.end(buf);
+  }
+  if (m === 'POST' && p === '/api/dev-login') {
+    limit('devlogin' + ip, 10, 60e3);
+    if (!DEV_PW()) throw err(503, 'Halaman developer terkunci: isi DEV_PASSWORD di environment hosting dulu.');
+    const b = await readBody(req);
+    const okU = String(b.username || '').trim().toLowerCase() === 'dev';
+    const okP = same(String(b.password || ''), DEV_PW());
+    if (!okU || !okP) throw err(401, 'Username atau kata sandi salah.');
+    const exp = Date.now() + DEV_TTL;
+    return send(res, 200, { ok: true }, { 'Set-Cookie': `ptx_dev=${devToken(exp)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${DEV_TTL / 1000}` });
+  }
+  if (m === 'POST' && p === '/api/dev-logout') {
+    return send(res, 200, { ok: true }, { 'Set-Cookie': 'ptx_dev=; HttpOnly; Path=/; Max-Age=0' });
+  }
+  if (p.startsWith('/api/dev/') && m !== 'GET') needDev(req);
+  if (m === 'GET' && p === '/api/dev/state') {
+    needDev(req); await cfgFresh(0);
+    const pr = payInfo(true);
+    return send(res, 200, {
+      modeUji: TEST_ON, provider: pr.provider, mode: pr.mode, live: pr.live, gateway: pr.gateway, channels: pr.channels,
+      simulate: canSimulate(), orders: db.orders.length, pending: db.orders.filter(o => o.status === 'pending').length,
+      tickets: db.tickets.length, scans: db.scans.length, archive: (db.archive || []).length,
+      bankList: cfg.bankList, qris: cfg.qrisImg ? '/api/qris-qr.png' : null, qrisKB: cfg.qrisImg ? Math.round(cfg.qrisImg.length * 0.75 / 1024) : 0
+    });
+  }
+  if (m === 'POST' && p === '/api/dev/mode-uji') {
+    TEST_ON = !!(await readBody(req)).on;
+    db.gwTest = TEST_ON;
+    save(); await flushSave();
+    emit(c => c.kind === 'staff', 'paymode', payInfo(true));
+    return send(res, 200, { modeUji: TEST_ON, pay: payInfo(true) });
+  }
+  if (m === 'POST' && p === '/api/dev/wipe-orders') {
+    const b = await readBody(req);
+    if (String(b.konfirmasi || '').trim().toUpperCase() !== 'HAPUS SEMUA') throw err(400, 'Ketik HAPUS SEMUA untuk melanjutkan.');
+    return send(res, 200, await wipeOrders());
+  }
+  if (m === 'POST' && p === '/api/dev/wipe-tickets') {
+    const b = await readBody(req);
+    if (String(b.konfirmasi || '').trim().toUpperCase() !== 'HAPUS SEMUA') throw err(400, 'Ketik HAPUS SEMUA untuk melanjutkan.');
+    return send(res, 200, await wipeTicketHistory());
+  }
+  if (m === 'POST' && p === '/api/dev/reset') {
+    const b = await readBody(req);
+    if (String(b.konfirmasi || '').trim().toUpperCase() !== 'RESET') throw err(400, 'Ketik RESET untuk melanjutkan.');
+    return send(res, 200, await resetDatabase());
+  }
+  if (m === 'POST' && p === '/api/dev/rekening') {
+    const b = await readBody(req);
+    cfg.bankList = rekClean(b.list);
+    await cfgWrite();
+    emit(c => c.kind === 'staff', 'paycfg', { bank: cfg.bankList.length });
+    return send(res, 200, { bankList: cfg.bankList, channels: offerList(gateNow()) });
+  }
+  if (m === 'POST' && p === '/api/dev/qris-img') {
+    /* gambar QRIS asli berukuran ratusan KB: badan permintaan boleh lebih besar dari batas umum */
+    const b = await readBody(req, 3e6);
+    const v = String(b.image || '');
+    if (!v) { cfg.qrisImg = null; await cfgWrite(); return send(res, 200, { qris: null }) }
+    const m64 = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/is.exec(v);
+    if (!m64) throw err(400, 'File harus gambar PNG, JPG, atau WEBP.');
+    if (m64[2].length > 2 * 1024 * 1024) throw err(413, 'Gambar terlalu besar, maksimal 2 MB.');
+    cfg.qrisImg = 'data:image/' + (/jpg/i.test(m64[1]) ? 'jpeg' : m64[1].toLowerCase()) + ';base64,' + m64[2];
+    await cfgWrite();
+    emit(c => c.kind === 'staff', 'paycfg', { qris: true });
+    return send(res, 200, { qris: '/api/qris-qr.png', qrisKB: Math.round(cfg.qrisImg.length * 0.75 / 1024) });
+  }
+  if (m === 'GET' && p === '/api/dev/gw-probe') {
+    needDev(req);
+    return send(res, 200, await gwProbe(req, u));
+  }
   if (m === 'GET' && p === '/api/me') {
     const asUser = String(u.searchParams.get('u') || '').trim().toLowerCase();
     const asRole = String(u.searchParams.get('r') || '').trim().toLowerCase();
@@ -1462,9 +1675,9 @@ async function api(req, res, u) {
   if (p === '/api/kasir/confirm' && m === 'POST') {
     const usr = need(req, 'kasir'); const o = await findOrderByCode((await readBody(req)).code, true);
     if (!o) throw err(404, 'Kode pesanan tidak ditemukan.');
-    /* kasir hanya boleh menandai lunas pesanan tunai; pembayaran online terbit otomatis dari gerbang —
-       saat mode uji menyala tidak ada uang sungguhan, jadi loket boleh menutup pesanan uji langsung */
-    if (o.method !== CASH_CH && usr.role !== 'admin' && gateNow() !== 'test') throw err(403, 'Pembayaran online terbit otomatis, tidak perlu ditandai manual.');
+    /* kasir hanya boleh menandai lunas pesanan tunai dan transfer ke rekening toko (mutuannya dicocokkan manual);
+       pembayaran gerbang terbit otomatis — saat mode uji menyala tidak ada uang sungguhan, jadi loket boleh menutup pesanan uji */
+    if (o.method !== CASH_CH && !isManual(o) && usr.role !== 'admin' && gateNow() !== 'test') throw err(403, 'Pembayaran online terbit otomatis, tidak perlu ditandai manual.');
     await confirmOrder(o, usr); return send(res, 200, pubOrder(o, true, true));
   }
   /* bukti bayar tanpa saldo nyata untuk mode uji: Xendit lewat endpoint simulate resmi, sisunya lewat gerbang uji */
@@ -1483,6 +1696,8 @@ async function api(req, res, u) {
     if (!o) throw err(404, 'Kode pesanan tidak ditemukan.');
     if (!canSimulate()) throw err(403, 'Mode uji pembayaran tidak aktif.');
     if (isCash(o)) throw err(409, 'Pesanan tunai dibayar langsung di loket.');
+    /* transfer ke rekening toko tidak punya tagihan di gerbang: hanya kasir yang boleh melunasinya, setelah mutasi dilihat */
+    if (isManual(o)) throw err(409, 'Transfer rekening toko dilunasi kasir setelah mutasi dicek, bukan lewat simulasi.');
     if (o.status !== 'pending') throw err(409, 'Pesanan ini sudah ' + o.status + '.');
     if (o.pay && o.pay.provider === 'xendit' && o.pay.txId) await xeSimulate(o);
     else await simSettle(o);
@@ -1493,45 +1708,12 @@ async function api(req, res, u) {
     need(req, '__admin__');
     const b = await readBody(req);
     if (String(b.konfirmasi || '').trim().toUpperCase() !== 'HAPUS SEMUA') throw err(400, 'Ketik HAPUS SEMUA untuk melanjutkan.');
-    limit('wipe', 2, 6e4);
-    const cut = Date.now();
-    const arc = db.orders.map(o => ({ code: o.code, nota: o.nota || null, status: o.status, method: o.method, total: o.total, tickets: ordTickets(o).length, createdAt: o.createdAt, wipedAt: cut }));
-    for (const o of db.orders) dropRec('orders', o);
-    for (const t of db.tickets) dropRec('tickets', t);
-    db.orders = []; db.tickets = [];
-    db.archive = ((db.archive || []).concat(arc)).slice(-5000);
-    save(); await flushSave();
-    emit(c => c.kind === 'staff', 'wipe', { at: cut, removed: arc.length });
-    return send(res, 200, { removed: arc.length, archived: db.archive.length });
+    return send(res, 200, await wipeOrders());
   }
   /* diagnosa gerbang: panggilan percobaan, kunci tidak pernah ikut terbawa */
   if (p === '/api/admin/gw-probe' && m === 'GET') {
     need(req, '__admin__');
-    const ch = String(u.searchParams.get('channel') || 'qris').toLowerCase().replace(/[^a-z0-9_]/g, '');
-    const kind = !XE_KEY ? 'kosong' : /^xnd_public/i.test(XE_KEY) ? 'public key (seharusnya secret key)'
-      : /^xnd_development_/.test(XE_KEY) ? 'secret test mode' : /^xnd_live_/.test(XE_KEY) ? 'secret live mode'
-        : /^\s|\s|["']/.test(XE_KEY) ? 'ada spasi atau tanda kutip di tepi' : 'format tidak dikenal';
-    const out = { provider: PAY_PROVIDER, keyLen: XE_KEY.length, keyKind: kind, channel: ch, dropped: [...xeDrops], added: [...xeAdds], last: gwLast };
-    const mk = c => ({ id: 'probe', key: 'probe', code: 'PROBE' + Date.now().toString(36).toUpperCase() + c.slice(0, 3).toUpperCase(), nama: 'Probe Admin', total: 60000, createdAt: Date.now(), method: famOf(c), pay: { channel: c } });
-    const one = async c => {
-      const o = mk(c);
-      try {
-        await xeCharge(o, originOf(req));
-        return { ok: true, status: o.pay.status, type: o.pay.type, qr: !!o.pay.qr, va: !!o.pay.va, link: !!o.pay.link, len: { qr: (o.pay.qr || '').length, va: (o.pay.va || '').length }, raw: o.pay.raw };
-      } catch (e) { return { ok: false, error: e.message, gateway: e.gw || null } }
-    };
-    /* jeda antar kanal: Xendit membatasi laju permintaan (Cloudflare 429) */
-    if (ch === 'all') {
-      const r = {};
-      for (const c of ['qris', 'gopay', 'dana', 'shopeepay', 'bcava']) {
-        if (Object.keys(r).length) await new Promise(k => setTimeout(k, 1500));
-        r[c] = await one(c);
-      }
-      out.results = r;
-    }
-    else Object.assign(out, await one(ch));
-    out.dropped = [...xeDrops]; out.added = [...xeAdds]; out.last = gwLast;
-    return send(res, 200, out);
+    return send(res, 200, await gwProbe(req, u));
   }
   if (p === '/api/kasir/history' && m === 'GET') {
     const usr = need(req, 'kasir'); expireOrders();
@@ -1543,7 +1725,8 @@ async function api(req, res, u) {
   if (p === '/api/keuangan/report' && m === 'GET') { need(req, 'keuangan'); return send(res, 200, report(u.searchParams.get('range'))); }
   if (p === '/api/keuangan/export' && m === 'GET') {
     need(req, 'keuangan'); const r = report(u.searchParams.get('range') || 'semua');
-    const csv = 'Tanggal,Transaksi,Tiket,Pemasukan\n' + r.rows.map(x => [x.key, x.trx, x.tiket, x.total].join(',')).join('\n');
+    const csv = 'Tanggal,Transaksi,Tiket,Pemasukan\n' + r.rows.map(x => [x.key, x.trx, x.tiket, x.total].join(',')).join('\n')
+      + (r.uji.trx ? '\nPesanan uji (tidak dihitung sebagai pemasukan),' + [r.uji.trx, r.uji.tiket, r.uji.total].join(',') + '\n' : '');
     res.writeHead(200, { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="laporan-pandatix.csv"' }); return res.end(csv);
   }
 
@@ -1671,6 +1854,20 @@ function demoOk(req) {
   const exp = +v.slice(0, i);
   return exp > Date.now() && same(v.slice(i + 1), demoSign(exp));
 }
+const needDev = req => { if (!devOk(req)) throw err(401, 'Masuk sebagai developer terlebih dahulu.'); };
+/* halaman developer: kuncinya hanya env DEV_PASSWORD — kode sumber ini terbuka, jadi tidak ada sandi bawaan
+   yang bisa dipakai orang lain untuk menghapus data toko */
+const DEV_TTL = 30 * 24 * 3600e3;
+const DEV_PW = () => String(process.env.DEV_PASSWORD || '').trim();
+const devSign = exp => crypto.createHmac('sha256', 'pandatix-dev-v1:' + DEV_PW()).update(String(exp)).digest('hex');
+const devToken = exp => exp + ':' + devSign(exp);
+function devOk(req) {
+  if (!DEV_PW()) return false;
+  const v = cookies(req).ptx_dev || '';
+  const i = v.indexOf(':'); if (i < 1) return false;
+  const exp = +v.slice(0, i);
+  return exp > Date.now() && same(v.slice(i + 1), devSign(exp));
+}
 const demoGate = () => `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Kata Sandi Demo — PANDATIX</title><style>
@@ -1700,7 +1897,7 @@ try{const r=await fetch('/api/demo',{method:'POST',headers:{'Content-Type':'appl
 if(!r.ok)throw 0;location.href='/demo'}catch(x){e.textContent='Kata sandi demo salah.'}});
 </script></body></html>`;
 
-const PAGES = { '/': 'index.html', '/login': 'login.html', '/staff': 'login.html', '/admin': 'admin.html', '/kasir': 'kasir.html', '/keuangan': 'keuangan.html', '/scan': 'scan.html', '/demo': 'demo.html' };
+const PAGES = { '/': 'index.html', '/login': 'login.html', '/staff': 'login.html', '/admin': 'admin.html', '/kasir': 'kasir.html', '/keuangan': 'keuangan.html', '/scan': 'scan.html', '/demo': 'demo.html', '/dev': 'dev.html' };
 const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x'); let p = decodeURIComponent(u.pathname);

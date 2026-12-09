@@ -70,7 +70,7 @@ async function lookup(code){
 }
 function manual(e){e.preventDefault();const v=$('#mc').value.trim();if(v){lookup(v);$('#mc').value=''}}
 const nTiket=o=>o.items.reduce((s,i)=>s+i.qty,0);
-const mName={all:'Semua metode',qris:'QRIS',ewallet:'E-Wallet',bank:'Transfer Bank / Virtual Account',card:'Kartu Kredit/Debit',cstore:'Minimarket',tunai:'Tunai Loket'};
+const mName={all:'Semua metode',qris:'QRIS',bank:'Transfer Bank / Virtual Account',rekening:'Rekening Toko',card:'Kartu Kredit/Debit',cstore:'Minimarket',tunai:'Tunai Loket'};
 const subOf=i=>i.type==='paket'?'Paket wisata':'Wahana';
 function drawL(){
   const el=$('#L');
@@ -81,8 +81,15 @@ function drawL(){
 }
 const GWTYPE={qris:'QRIS',gopay:'GoPay',shopeepay:'ShopeePay',dana:'DANA',ovo:'OVO',oci:'OVO',linkaja:'LinkAja',link_aja:'LinkAja',echannel:'Transfer Bank / Mandiri Bill',bank_transfer:'Transfer Bank (VA)',bank:'Transfer Bank (VA)',credit_card:'Kartu Kredit/Debit',cstore:'Minimarket',bcava:'Virtual Account BCA',briva:'Virtual Account BRI',bniva:'Virtual Account BNI',mandiriva:'Virtual Account Mandiri',permatava:'Virtual Account Permata',cimbva:'Virtual Account CIMB Niaga',bsiva:'Virtual Account BSI',danamonva:'Virtual Account Danamon',ocbcva:'Virtual Account OCBC',bca_virtual_account:'Virtual Account BCA',bni_virtual_account:'Virtual Account BNI',bri_virtual_account:'Virtual Account BRI',mandiri_virtual_account:'Virtual Account Mandiri',permata_virtual_account:'Virtual Account Permata',cimb_virtual_account:'Virtual Account CIMB Niaga',bsi_virtual_account:'Virtual Account BSI',muamalat_virtual_account:'Virtual Account Muamalat',cards:'Kartu Kredit/Debit'};
 const GWST={settlement:'Lunas',capture:'Lunas (kartu)',paid:'Lunas',succeeded:'Lunas',authorized:'Lunas (dana tertahan)',accepting_payments:'Menunggu pembayaran',requires_action:'Menunggu pelanggan',unpaid:'Menunggu pembayaran',expired:'Kedaluwarsa',failed:'Gagal',pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',canceled:'Dibatalkan',failure:'Gagal',refund:'Dana dikembalikan',partial_refund:'Sebagian dikembalikan',deny:'Ditolak',authorization_required:'Perlu otorisasi'};
-/* e-wallet ditagih lewat QRIS di layar toko: kasir tetap perlu tahu aplikasi yang dipilih pembeli */
-const payTxt=o=>{const p=o.pay||{},t=GWTYPE[String(p.type||'').toLowerCase()],app=GWTYPE[String(p.channel||'').toLowerCase()];return t==='QRIS'&&app&&app!=='QRIS'?app+' (QRIS)':t||mName[o.method]||o.method||'-'};
+/* pesanan kanal lama masih tersimpan di database: labelnya tetap dibaca supaya riwayat tidak berubah jadi angka mentah */
+const payTxt=o=>{const p=o.pay||{},t=GWTYPE[String(p.type||'').toLowerCase()],ch=mName[String(p.channel||'').toLowerCase()];return t==='QRIS'&&ch&&ch!=='QRIS'?ch+' (QRIS)':ch||t||mName[o.method]||o.method||'-'};
+/* rekening toko: mutan diperiksa kasir, jadi nomor tujuannya ditampilkan sesuai pesanan */
+const isRek=o=>!!(o&&o.pay&&o.pay.channel==='rekening');
+function rekBox(o){
+  const l=((o.pay||{}).rek||[]).filter(r=>r&&r.no);
+  if(!l.length)return `<div class="gwnote" style="margin-top:10px">${ico('info',16,2.2)}<span>Daftar rekening tidak tersimpan di pesanan ini — pakai rekening terbaru dari halaman Developer.</span></div>`;
+  return `<div style="margin-top:12px">${l.map(r=>`<div class="sm"><span>${esc(r.bank||'Bank')}<small style="display:block;opacity:.75">a.n. ${esc(r.nama||'-')}</small></span><b style="letter-spacing:.02em">${esc(String(r.no).replace(/[^0-9]/g,''))}</b></div>`).join('')}</div>`;
+}
 function body(o,pend){
   const n=nTiket(o),d=o.confirmedAt||o.createdAt,gw=o.pay&&o.pay.status;
   return `<div class="tp"><div class="stbox ${pend?'pend':''}"><small>${pend?'Status pesanan':'Status tiket loket'}</small><b>${pend?'Menunggu<br>pembayaran':n+' tiket<br>diterbitkan'}</b></div>
@@ -91,8 +98,9 @@ function body(o,pend){
   ${o.items.map((i,k)=>`<div class="ix" style="animation-delay:${k*60}ms"><span class="ck">${ico('check',20,2.4)}</span><div class="i"><b>${esc(i.name)}</b><small>${subOf(i)} • ${i.qty} tiket × ${rp(i.price)}</small></div><div class="pr"><b>${rp(i.price*i.qty)}</b><small>${i.qty} Tiket</small></div></div>`).join('')}
   ${o.items.map(i=>`<div class="sm"><span>${esc(i.name)} × ${i.qty}</span><b>${rp(i.price*i.qty)}</b></div>`).join('')}<div class="sm"><span>Biaya admin</span><b>${rp(o.fee)}</b></div>
   <div class="tot"><div><h4>Total Akhir</h4><small>${pend?'Tiket terbit otomatis setelah pelanggan bayar':'Sudah dibayar online (Lunas)'}</small></div><b>${rp(o.total)}</b></div>
-  ${pend?`<div class="gwnote" style="margin-top:18px">${ico('info',16,2.2)}<span>${o.method==='tunai'?'Pelanggan membayar cash di loket ini. Setelah uang diterima, tandai lunas supaya tiket langsung terbit.':'Pesanan ini belum terbayar. Bila pelanggan sudah bayar tapi status masih begini, minta ia menekan “Lanjut bayar” atau cek kembali sebentar — tiket terbit otomatis, tidak perlu konfirmasi manual.'}</span></div>`:''}
-  ${pend&&o.method==='tunai'?`<button class="btn" style="width:100%;margin-top:12px" onclick="markPaid('${o.code}',this)">${ico('cash',18,2.2)} Tandai Lunas · ${rp(o.total)}</button>`:''}
+  ${pend?`<div class="gwnote" style="margin-top:18px">${ico('info',16,2.2)}<span>${o.method==='tunai'?'Pelanggan membayar cash di loket ini. Setelah uang diterima, tandai lunas supaya tiket langsung terbit.':isRek(o)?'Transfer ke rekening toko. Cek mutasi dulu sesuai nominal di bawah, baru tandai lunas supaya tiket terbit.':'Pesanan ini belum terbayar. Bila pelanggan sudah bayar tapi status masih begini, minta ia menekan “Lanjut bayar” atau cek kembali sebentar — tiket terbit otomatis, tidak perlu konfirmasi manual.'}</span></div>`:''}
+  ${isRek(o)?rekBox(o):''}
+  ${pend&&(o.method==='tunai'||isRek(o))?`<button class="btn" style="width:100%;margin-top:12px" onclick="markPaid('${o.code}',this)">${ico(o.method==='tunai'?'cash':'bank',18,2.2)} Tandai Lunas · ${rp(o.total)}</button>`:''}
   ${pend&&canSim(o)?`<button class="btn btn-out" style="width:100%;margin-top:10px" onclick="simPay('${o.code}',this)">${ico('flash',18,2.2)} Simulasi Pembayaran · ${rp(o.total)}</button>`:''}`;
 }
 async function simPay(code,b){
