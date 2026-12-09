@@ -119,6 +119,9 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
 }
 let db = { users: [], petugas: [], orders: [], tickets: [], scans: [], sessions: {}, seq: {} };
 let saveT = null, saveInFlight = Promise.resolve(), dbReady = false;
+let sessT = null, sessInFlight = Promise.resolve();
+const sessGone = new Set(), recGone = { orders: new Set(), tickets: new Set(), users: new Set() };
+const sessRowUrl = () => `${SUPABASE_URL}/rest/v1/pandatix_state?id=eq.2`;
 const stateUrl = () => `${SUPABASE_URL}/rest/v1/pandatix_state?id=eq.1`;
 const sbHeaders = () => ({ 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' });
 async function loadDatabase() {
@@ -131,20 +134,167 @@ async function loadDatabase() {
     const create = await fetch(`${SUPABASE_URL}/rest/v1/pandatix_state`, { method: 'POST', headers: { ...sbHeaders(), 'Prefer': 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ id: 1, data: db }) });
     if (!create.ok) throw new Error(`Gagal membuat state Supabase (${create.status}): ${await create.text()}`);
   }
+  db.sessions = await readSessions();
   dbReady = true;
   await migratePetugas();
+}
+/* sesi login disimpan di baris sendiri (id=2) supaya tidak ikut tertimpa tulis state dari instance lain */
+async function readSessions() {
+  try {
+    const r = await fetch(sessRowUrl(), { headers: sbHeaders() });
+    const rows = await r.json().catch(() => []);
+    const s = (rows[0] && rows[0].data && rows[0].data.sessions) || {};
+    const now = Date.now(), out = {};
+    for (const k of Object.keys(s)) if (s[k] && s[k].exp > now) out[k] = s[k];
+    return out;
+  } catch (e) { return {} }
+}
+function sessFlush() {
+  sessInFlight = sessInFlight.then(async () => {
+    const now = Date.now();
+    let rows = [];
+    try {
+      const g = await fetch(sessRowUrl(), { headers: sbHeaders() });
+      rows = await g.json().catch(() => []);
+    } catch (e) { }
+    const remote = (rows[0] && rows[0].data && rows[0].data.sessions) || {};
+    const merged = {};
+    const put = (k, s) => { if (s && s.exp > now && !sessGone.has(k)) merged[k] = s };
+    for (const k of Object.keys(remote)) put(k, remote[k]);
+    for (const k of Object.keys(db.sessions)) put(k, db.sessions[k]);
+    db.sessions = merged;
+    const job = rows.length
+      ? { method: 'PATCH', url: sessRowUrl(), body: JSON.stringify({ data: { sessions: merged } }) }
+      : { method: 'POST', url: `${SUPABASE_URL}/rest/v1/pandatix_state`, body: JSON.stringify({ id: 2, data: { sessions: merged } }) };
+    const w = await fetch(job.url, { method: job.method, headers: sbHeaders(), body: job.body });
+    if (!w.ok) console.error('Gagal menyimpan sesi ke Supabase:', w.status, await w.text());
+    sessGone.clear();
+  }).catch(e => console.error('Gagal menyimpan sesi ke Supabase:', e.message));
+}
+function sessPersist() {
+  if (!dbReady) return;
+  if (sessT) clearTimeout(sessT);
+  sessT = setTimeout(() => { sessT = null; sessFlush() }, 120);
+}
+const sesPut = (sid, uid) => { db.sessions[sid] = { uid, exp: Date.now() + 12 * 3600e3, at: Date.now() }; sessGone.delete(sid); sessPersist(); };
+const sesDel = sid => { if (!sid) return; delete db.sessions[sid]; sessGone.add(sid); sessPersist(); };
+/* bila cookie sesi tidak dikenal, baca baris sesi sekali: instance lain (Vercel bikin banyak salinan proses) */
+let sessReadAt = 0, sessReadQ = null;
+async function sessTouch(req) {
+  const ck = cookies(req);
+  const ids = Object.keys(ck).filter(k => k === 'ptx' || /^ptx_(r|u)_/.test(k)).map(k => ck[k]).filter(Boolean);
+  if (!ids.some(id => !db.sessions[id])) return;
+  if (Date.now() - sessReadAt < 250) return;
+  sessReadAt = Date.now();
+  if (!sessReadQ) {
+    sessReadQ = (async () => {
+      try {
+        const g = await fetch(sessRowUrl(), { headers: sbHeaders() });
+        const rows = await g.json().catch(() => []);
+        const remote = (rows[0] && rows[0].data && rows[0].data.sessions) || {};
+        const now = Date.now();
+        for (const k of Object.keys(remote)) if (remote[k] && remote[k].exp > now && !sessGone.has(k)) db.sessions[k] = remote[k];
+      } catch (e) { }
+      sessReadQ = null;
+    })();
+  }
+  await sessReadQ;
+}
+const dropRec = (key, item) => { if (!item) return; const g = recGone[key]; if (g.size > 5000) g.clear(); g.add(key === 'tickets' ? item.code : item.id) };
+const ST_RANK = { pending: 1, expired: 2, failed: 2, confirmed: 3, refunded: 4 };
+/* instance yang lebih dulu menandai lunas tidak boleh dikalahkan salinan basi dari instance lain */
+function pickAhead(key, remote, local) {
+  if (!remote) return local;
+  if (!local) return remote;
+  if (key === 'orders' && remote.status !== local.status) {
+    if ((ST_RANK[remote.status] || 0) > (ST_RANK[local.status] || 0)) return remote;
+  }
+  if (key === 'tickets' && !!remote.used !== !!local.used) return remote.used ? remote : local;
+  return local;
+}
+/* gabungan dua salinan state: data tambahan dari instance lain tetap ada, hasil lokal yang menang */
+function mergeState(local, remote) {
+  const out = Object.assign({}, remote, local);
+  for (const key of ['orders', 'tickets', 'users', 'petugas']) {
+    if (!Array.isArray(local[key]) && !Array.isArray(remote[key])) continue;
+    const idk = key === 'tickets' ? 'code' : 'id';
+    const gone = recGone[key];
+    const map = new Map();
+    for (const x of remote[key] || []) if (x && !(gone && gone.has(x[idk]))) map.set(x[idk], x);
+    for (const x of local[key] || []) {
+      if (!x || (gone && gone.has(x[idk]))) continue;
+      const prev = map.get(x[idk]);
+      /* pemakaian tiket digabung, bukan dipilih: satu tiket tidak boleh masuk dua kali lewat instance berbeda */
+      if (prev && key === 'tickets') map.set(x[idk], Object.assign({}, prev, x, { usage: Object.assign({}, prev.usage || {}, x.usage || {}) }));
+      else map.set(x[idk], pickAhead(key, prev, x));
+    }
+    out[key] = [...map.values()];
+  }
+  if (Array.isArray(remote.scans) || Array.isArray(local.scans)) {
+    const seen = new Set(); const all = [];
+    for (const s of [...(remote.scans || []), ...(local.scans || [])]) {
+      const k = String(s.petugasId || '') + '|' + (s.at || '') + '|' + String(s.ticket || s.code || '');
+      if (seen.has(k)) continue;
+      seen.add(k); all.push(s);
+    }
+    all.sort((a, b) => (a.at || 0) - (b.at || 0));
+    out.scans = all.slice(-20000);
+  }
+  const seq = Object.assign({}, remote.seq || {}, local.seq || {});
+  for (const k of Object.keys(remote.seq || {})) seq[k] = Math.max(+remote.seq[k] || 0, +local.seq[k] || 0);
+  out.seq = seq;
+  return out;
+}
+const snapLocal = () => { const s = JSON.parse(JSON.stringify(db)); delete s.sessions; return s };
+function queueWrite(snapshot) {
+  saveInFlight = saveInFlight.then(async () => {
+    let remote = null;
+    try {
+      const g = await fetch(stateUrl(), { headers: sbHeaders() });
+      const rows = await g.json();
+      remote = rows[0] && rows[0].data;
+    } catch (e) { }
+    const data = remote ? mergeState(snapshot, remote) : snapshot;
+    for (const key of ['orders', 'tickets', 'users', 'petugas', 'scans', 'seq']) if (data[key]) db[key] = data[key];
+    const r = await fetch(stateUrl(), { method: 'PATCH', headers: sbHeaders(), body: JSON.stringify({ data }) });
+    if (!r.ok) console.error('Gagal menyimpan data ke Supabase:', r.status, await r.text());
+  }).catch(e => console.error('Gagal menyimpan data ke Supabase:', e.message));
 }
 function save() {
   if (!dbReady) return;
   if (saveT) clearTimeout(saveT);
-  saveT = setTimeout(() => {
-    saveT = null;
-    const snapshot = JSON.stringify(db);
-    saveInFlight = saveInFlight.then(async () => {
-      const r = await fetch(stateUrl(), { method: 'PATCH', headers: sbHeaders(), body: JSON.stringify({ data: JSON.parse(snapshot) }) });
-      if (!r.ok) console.error('Gagal menyimpan data ke Supabase:', r.status, await r.text());
-    }).catch(e => console.error('Gagal menyimpan data ke Supabase:', e.message));
-  }, 150);
+  saveT = setTimeout(() => { saveT = null; queueWrite(snapLocal()) }, 150);
+}
+/* objek lokal dipertahankan identitasnya: handler yang masih memegang pesanan tidak jadi yatim */
+function foldState(remote) {
+  const merged = mergeState(snapLocal(), remote);
+  for (const key of ['orders', 'tickets', 'users', 'petugas']) {
+    if (!Array.isArray(merged[key])) continue;
+    const idk = key === 'tickets' ? 'code' : 'id';
+    const keep = new Map((db[key] || []).map(x => [x[idk], x]));
+    db[key] = merged[key].map(x => {
+      const cur = keep.get(x[idk]);
+      if (cur && cur !== x) { Object.assign(cur, x); return cur }
+      return x;
+    });
+  }
+  db.scans = merged.scans;
+  db.seq = merged.seq;
+}
+let stateReadAt = 0, stateReadQ = null;
+function readState(force) {
+  if (!dbReady) return Promise.resolve();
+  if (stateReadQ) return stateReadQ;
+  if (!force && Date.now() - stateReadAt < 300) return Promise.resolve();
+  stateReadAt = Date.now();
+  stateReadQ = saveInFlight.then(async () => {
+    try {
+      const g = await fetch(stateUrl(), { headers: sbHeaders() });
+      const rows = await g.json().catch(() => []);
+      if (rows[0] && rows[0].data) foldState(rows[0].data);
+    } catch (e) { }
+  }).catch(() => { }).then(() => { stateReadQ = null });
+  return stateReadQ;
 }
 function addUser(role, username, name, password, extra = {}) {
   const salt = rnd(8);
@@ -187,15 +337,10 @@ async function migratePetugas() {
 }
 
 async function flushSave() {
-  if (saveT) {
-    clearTimeout(saveT); saveT = null;
-    const snapshot = JSON.stringify(db);
-    saveInFlight = saveInFlight.then(async () => {
-      const r = await fetch(stateUrl(), { method: 'PATCH', headers: sbHeaders(), body: JSON.stringify({ data: JSON.parse(snapshot) }) });
-      if (!r.ok) console.error('Gagal menyimpan data ke Supabase:', r.status, await r.text());
-    });
-  }
+  if (saveT) { clearTimeout(saveT); saveT = null; queueWrite(snapLocal()) }
+  if (sessT) { clearTimeout(sessT); sessT = null; sessFlush() }
   await saveInFlight;
+  await sessInFlight;
 }
 /* ---------- realtime (SSE) ---------- */
 const clients = new Set(); // {res, kind, roles, orderId, petugasId}
@@ -263,7 +408,23 @@ function normCode(s) {
   try { const u = new URL(s); s = u.searchParams.get('order') || s; } catch (e) { }
   return s.toUpperCase().replace(/\s+/g, '');
 }
-function findOrderByCode(c) { c = normCode(c); return db.orders.find(o => o.code === c); }
+async function findOrderByCode(c, force) {
+  c = normCode(c);
+  let o = db.orders.find(x => x.code === c);
+  /* pesanan bisa dibuat di salinan proses lain, jadi cari di baris data sebelum menyerah */
+  if (!o && dbReady) { await readState(force); o = db.orders.find(x => x.code === c) }
+  return o;
+}
+async function findOrderById(id) {
+  let o = db.orders.find(x => x.id === id);
+  if (!o && dbReady) { await readState(); o = db.orders.find(x => x.id === id) }
+  return o;
+}
+async function findTicket(pred) {
+  let t = db.tickets.find(pred);
+  if (!t && dbReady) { await readState(); t = db.tickets.find(pred) }
+  return t;
+}
 async function confirmOrder(o, user) {
   expireOrders();
   if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dikonfirmasi sebelumnya.');
@@ -340,7 +501,7 @@ async function gwNotify(req, res) {
   const sig = String(b.signature_key || '');
   const exp = gwSign(b);
   if (!exp.some(x => sig.length === x.length && same(sig, x))) { console.warn('Notifikasi Midtrans ditolak: signature tidak cocok', b.order_id); throw err(403, 'Signature tidak valid'); }
-  const o = findOrderByCode(b.order_id);
+  const o = await findOrderByCode(b.order_id, true);
   if (!o) return send(res, 200, { ok: false, reason: 'order_not_found' });
   await applyGw(o, b);
   return send(res, 200, { ok: true, order_id: o.code, status: o.status });
@@ -455,7 +616,7 @@ async function tpNotify(req, res) {
   if (!same(sig, exp)) { console.warn('Callback Tripay ditolak: signature tidak cocok'); throw err(403, 'Signature tidak valid'); }
   let b; try { b = raw ? JSON.parse(raw) : {} } catch (e) { throw err(400, 'Body tidak valid') }
   const d = b.data || b;
-  const o = findOrderByCode(d.merchant_ref || '') || db.orders.find(x => x.pay && x.pay.txId && x.pay.txId === d.reference);
+  const o = await findOrderByCode(d.merchant_ref || '', true) || db.orders.find(x => x.pay && x.pay.txId && x.pay.txId === d.reference);
   if (!o) return send(res, 200, { success: false, reason: 'order_not_found' });
   await applyTp(o, d);
   return send(res, 200, { success: true });
@@ -618,7 +779,7 @@ async function xeNotify(req, res) {
   const ev = String(b.event || '');
   if (!/^payment/.test(ev)) return send(res, 200, { ok: true, ignored: ev });
   const d = b.data || {};
-  const o = findOrderByCode(d.reference_id || '') ||
+  const o = await findOrderByCode(d.reference_id || '', true) ||
     db.orders.find(x => x.pay && x.pay.txId && (x.pay.txId === d.payment_request_id || x.pay.txId === d.payment_id));
   if (!o) return send(res, 200, { ok: false, reason: 'order_not_found' });
   await applyXe(o, d);
@@ -656,7 +817,7 @@ async function xeSimulate(o) {
   }
   return o;
 }
-function redeem(p, rawCode, ip) {
+async function redeem(p, rawCode, ip) {
   const c = String(rawCode || '').trim().toUpperCase().replace(/\s+/g, '');
   const w = wById(p.wahanaId);
   const log = (result, reason, t) => {
@@ -665,9 +826,12 @@ function redeem(p, rawCode, ip) {
     emit(x => x.kind === 'staff' || (x.kind === 'scan' && x.petugasId === p.id), 'scan', e);
     return e;
   };
-  const t = db.tickets.find(x => x.code === c);
+  /* tiket yang masih aktif di salinan ini bisa saja sudah dipakai di salinan lain: segarkan dulu biar tidak masuk dua kali */
+  const t0 = db.tickets.find(x => x.code === c);
+  if (t0 && !(t0.usage || {})[p.wahanaId]) await readState(true);
+  const t = await findTicket(x => x.code === c);
   if (!t) { log('invalid', 'not_found'); return { ok: false, reason: 'not_found', msg: 'Tiket tidak ditemukan.' }; }
-  const o = db.orders.find(x => x.id === t.orderId);
+  const o = await findOrderById(t.orderId);
   if (!o || o.status !== 'confirmed') { log('invalid', 'unpaid', t); return { ok: false, reason: 'unpaid', msg: 'Tiket belum aktif.' }; }
   if (t.validDate !== dayKey()) { log('invalid', 'expired', t); return { ok: false, reason: 'expired', msg: 'Tiket tidak berlaku hari ini.', nama: o.nama }; }
   if (!t.rides.includes(p.wahanaId)) { log('invalid', 'wrong_ride', t); return { ok: false, reason: 'wrong_ride', msg: 'Tiket ini tidak berlaku untuk wahana ' + w.nama + '.', nama: o.nama }; }
@@ -742,7 +906,7 @@ const rCookie = role => 'ptx_r_' + String(role === '__admin__' ? 'admin' : (role
 function sessionByCookie(req, name) {
   const sid = cookies(req)[name]; if (!sid) return null;
   const s = db.sessions[sid]; if (!s) return null;
-  if (s.exp < Date.now()) { delete db.sessions[sid]; return null; }
+  if (s.exp < Date.now()) { sesDel(sid); return null; }
   const u = db.users.find(x => x.id === s.uid); return u && u.active ? u : null;
 }
 function sessionUser(req, asUser, asRole) {
@@ -765,7 +929,7 @@ function sessionUser(req, asUser, asRole) {
     }
     return sessionByCookie(req, 'ptx');
   }
-  return sessionByCookie(req, 'ptx') || sessionByCookie(req, 'ptx_r_admin');
+  return sessionByCookie(req, 'ptx_r_admin') || sessionByCookie(req, 'ptx');
 }
 function needAs(req, asUser, ...roles) { const u = sessionUser(req, asUser, roles[0]); if (!u || (roles.length && !roles.includes(u.role) && u.role !== 'admin')) throw err(401, 'Silakan masuk terlebih dahulu.'); return u; }
 function need(req, ...roles) { return needAs(req, '', ...roles); }
@@ -780,6 +944,7 @@ const pubPetugas = p => {
 async function api(req, res, u) {
   const m = req.method, p = u.pathname;
   const ip = req.socket.remoteAddress;
+  await sessTouch(req);
   if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: { gateway: GW_ON, provider: PAY_PROVIDER, mode: PAY_PROVIDER === 'tripay' ? TP_MODE : PAY_PROVIDER === 'xendit' ? XE_MODE : MT_MODE, clientKey: PAY_PROVIDER === 'midtrans' ? MT_CLIENT_KEY : '', channels: PAY_PROVIDER === 'tripay' ? Object.keys(TP_CH) : PAY_PROVIDER === 'xendit' ? Object.keys(XE_CH) : Object.keys(GW_CH), cash: true } });
   if (m === 'GET' && p === '/api/popularity') { const r = u.searchParams.get('range'); return send(res, 200, popularity(['hari', '7d', 'semua'].includes(r) ? r : '7d')); }
 
@@ -794,7 +959,7 @@ async function api(req, res, u) {
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^\w.:-]/g, '');
     const o = createOrder(await readBody(req), host);
     try { await gwCharge(o, originOf(req)) }
-    catch (e) { const i = db.orders.indexOf(o); if (i >= 0) db.orders.splice(i, 1); save(); throw e }
+    catch (e) { const i = db.orders.indexOf(o); if (i >= 0) { dropRec('orders', o); db.orders.splice(i, 1) } save(); throw e }
     emit(c => c.kind === 'staff', 'order', { id: o.id });
     return send(res, 201, { ...pubOrder(o), key: o.key });
   }
@@ -802,7 +967,7 @@ async function api(req, res, u) {
   if (mm) {
     if (m !== 'POST') throw err(404, 'Tidak ditemukan');
     limit('pay' + mm[1], 20, 60e3);
-    const o = db.orders.find(x => x.id === mm[1]);
+    const o = await findOrderById(mm[1]);
     if (!o || !same(o.key, u.searchParams.get('key') || '')) throw err(404, 'Pesanan tidak ditemukan.');
     if (o.status === 'confirmed') throw err(409, 'Pesanan ini sudah dibayar.');
     if (o.status !== 'pending') throw err(410, 'Pesanan sudah tidak aktif. Buat pesanan baru ya.');
@@ -813,18 +978,22 @@ async function api(req, res, u) {
   mm = p.match(/^\/api\/orders\/([\w-]+)(\/stream)?$/);
   if (mm) {
     expireOrders();
-    const o = db.orders.find(x => x.id === mm[1]);
+    const o = await findOrderById(mm[1]);
     if (!o || !same(o.key, u.searchParams.get('key') || '')) throw err(404, 'Pesanan tidak ditemukan.');
     if (mm[2]) {
       sse(res); const c = { res, kind: 'order', orderId: o.id }; clients.add(c);
       /* penjaga: halaman tunggu tetap final walau webhook gateway belum terpasang */
-      const tick = setInterval(() => {
+      const tick = setInterval(async () => {
+        if (o.status !== 'pending') return clearInterval(tick);
+        /* webhook bisa mendarat di salinan proses lain: gabung state dulu, baru tanya gateway */
+        if (Date.now() - stateReadAt > 2000) await readState(true);
         if (o.status !== 'pending') return clearInterval(tick);
         gwSync(o).catch(() => { });
       }, 12000);
       req.on('close', () => { clearInterval(tick); clients.delete(c) });
       res.write(`event: order\ndata: ${JSON.stringify(pubOrder(o))}\n\n`); return;
     }
+    if (o.status === 'pending' && Date.now() - stateReadAt > 2000) await readState(true);
     await gwSync(o);
     return send(res, 200, pubOrder(o));
   }
@@ -832,6 +1001,7 @@ async function api(req, res, u) {
   /* auth */
   if (m === 'POST' && p === '/api/login') {
     limit('login' + ip, 12, 60e3);
+    const ck0 = cookies(req);
     const b = await readBody(req); const usr = db.users.find(x => x.username === String(b.username || '').trim().toLowerCase() && x.active);
     if (!usr || !same(usr.pass, hash(String(b.password || ''), usr.salt))) throw err(401, 'Username atau kata sandi salah.');
     const reqRole = String(b.role || '').trim().toLowerCase();
@@ -843,14 +1013,16 @@ async function api(req, res, u) {
         throw err(403, `Akun ini terdaftar sebagai ${RL[usr.role] || usr.role}, bukan ${RL[reqRole] || reqRole}.`);
       }
     }
-    const sid = rnd(24); db.sessions[sid] = { uid: usr.id, exp: Date.now() + 12 * 3600e3 }; save();
+    const sid = rnd(24); sesPut(sid, usr.id);
+    /* tunggu sampai sesi tersimpan: kalau tidak, login di instance lain bisa hilang dan pengguna ter-logout */
+    if (sessT) { clearTimeout(sessT); sessT = null; sessFlush() }
+    await sessInFlight;
     const setCookies = [
       `${rCookie(usr.role)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`,
       `${uCookie(usr.username)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`
     ];
-    if (usr.role !== 'petugas') {
-      setCookies.push(`ptx=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}`);
-    }
+    /* cookie lama ptx tidak ditulis lagi: satu cookie bersama membuat role terakhir menendang role lain */
+    if (ck0.ptx && ck0.ptx !== sid) setCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
     return send(res, 200, pubUser(usr), { 'Set-Cookie': setCookies });
   }
   if (m === 'POST' && p === '/api/logout') {
@@ -863,7 +1035,7 @@ async function api(req, res, u) {
       if (ck[uc]) {
         if (ck.ptx === ck[uc]) clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
         if (ck.ptx_r_petugas === ck[uc]) clearCookies.push('ptx_r_petugas=; HttpOnly; Path=/; Max-Age=0');
-        delete db.sessions[ck[uc]];
+        sesDel(ck[uc]);
       }
       clearCookies.push(`${uc}=; HttpOnly; Path=/; Max-Age=0`);
     } else if (asRole) {
@@ -875,25 +1047,30 @@ async function api(req, res, u) {
           if (usr) clearCookies.push(`${uCookie(usr.username)}=; HttpOnly; Path=/; Max-Age=0`);
         }
         if (ck.ptx === ck[rc]) clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
-        delete db.sessions[ck[rc]];
+        sesDel(ck[rc]);
       }
       clearCookies.push(`${rc}=; HttpOnly; Path=/; Max-Age=0`);
     } else {
-      if (ck.ptx) {
-        const s = db.sessions[ck.ptx];
-        if (s) {
-          const usr = db.users.find(x => x.id === s.uid);
-          if (usr) {
-            clearCookies.push(`${uCookie(usr.username)}=; HttpOnly; Path=/; Max-Age=0`);
-            clearCookies.push(`${rCookie(usr.role)}=; HttpOnly; Path=/; Max-Age=0`);
-          }
-        }
-        delete db.sessions[ck.ptx];
+      for (const nm of Object.keys(ck)) {
+        if (!/^ptx(_r_|_u_)/.test(nm) && nm !== 'ptx') continue;
+        if (nm === 'ptx') clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
+        else clearCookies.push(`${nm}=; HttpOnly; Path=/; Max-Age=0`);
+        sesDel(ck[nm]);
       }
-      clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
     }
     save();
     return send(res, 200, { ok: true }, { 'Set-Cookie': clearCookies });
+  }
+  if (m === 'POST' && p === '/api/demo') {
+    if (!DEMO_PW()) throw err(404, 'Demo tidak tersedia.');
+    limit('demo' + ip, 10, 60e3);
+    const b = await readBody(req);
+    if (!same(String(b.password || ''), DEMO_PW())) throw err(401, 'Kata sandi demo salah.');
+    const exp = Date.now() + 12 * 3600e3;
+    return send(res, 200, { ok: true }, { 'Set-Cookie': `ptx_demo=${demoToken(exp)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 3600}` });
+  }
+  if (m === 'POST' && p === '/api/demo-out') {
+    return send(res, 200, { ok: true }, { 'Set-Cookie': 'ptx_demo=; HttpOnly; Path=/; Max-Age=0' });
   }
   if (m === 'GET' && p === '/api/me') {
     const asUser = String(u.searchParams.get('u') || '').trim().toLowerCase();
@@ -918,12 +1095,12 @@ async function api(req, res, u) {
   if (p === '/api/kasir/lookup' && m === 'GET') {
     need(req, 'kasir'); expireOrders();
     const raw = String(u.searchParams.get('code') || '').trim(), q = normCode(raw);
-    let o = db.orders.find(x => x.code === q);
-    if (!o) { const t = db.tickets.find(x => x.code === q || x.code === raw.toUpperCase()); if (t) o = db.orders.find(x => x.id === t.orderId) }
+    let o = await findOrderByCode(raw, true);
+    if (!o) { const t = await findTicket(x => x.code === q || x.code === raw.toUpperCase()); if (t) o = await findOrderById(t.orderId) }
     if (!o) throw err(404, 'Kode pesanan tidak ditemukan.'); return send(res, 200, pubOrder(o, false));
   }
   if (p === '/api/kasir/confirm' && m === 'POST') {
-    const usr = need(req, 'kasir'); const o = findOrderByCode((await readBody(req)).code);
+    const usr = need(req, 'kasir'); const o = await findOrderByCode((await readBody(req)).code, true);
     if (!o) throw err(404, 'Kode pesanan tidak ditemukan.');
     /* kasir hanya boleh menandai lunas pesanan tunai; pembayaran online terbit otomatis dari gerbang */
     if (o.method !== CASH_CH && usr.role !== 'admin') throw err(403, 'Pembayaran online terbit otomatis, tidak perlu ditandai manual.');
@@ -932,7 +1109,7 @@ async function api(req, res, u) {
   /* demo mode test Xendit: bukti bayar lewat endpoint simulate resmi, tanpa saldo nyata */
   if (p === '/api/admin/gw-simulate' && m === 'POST') {
     need(req, '__admin__');
-    const o = findOrderByCode((await readBody(req)).code);
+    const o = await findOrderByCode((await readBody(req)).code, true);
     if (!o) throw err(404, 'Kode pesanan tidak ditemukan.');
     if (!o.pay || o.pay.provider !== 'xendit') throw err(409, 'Simulasi hanya untuk pesanan dengan gerbang Xendit.');
     if (o.status !== 'pending') throw err(409, 'Pesanan ini sudah ' + o.status + '.');
@@ -1014,9 +1191,9 @@ async function api(req, res, u) {
       const pt = db.users.find(x => x.id === mm[1] && x.role === 'petugas');
       if (!pt) throw err(404, 'Petugas tidak ditemukan.');
       if (m === 'DELETE') {
-        db.users.splice(db.users.indexOf(pt), 1);
+        const i0 = db.users.indexOf(pt); if (i0 >= 0) { dropRec('users', pt); db.users.splice(i0, 1) }
         for (const sid of Object.keys(db.sessions)) {
-          if (db.sessions[sid] && db.sessions[sid].uid === pt.id) delete db.sessions[sid];
+          if (db.sessions[sid] && db.sessions[sid].uid === pt.id) sesDel(sid);
         }
         await flushSave();
         emit(c => c.kind === 'scan' && c.petugasId === pt.id, 'revoked', {});
@@ -1064,9 +1241,9 @@ async function api(req, res, u) {
     if (mm) {
       const usr = db.users.find(x => x.id === mm[1] && x.role !== 'admin'); if (!usr) throw err(404, 'Akun tidak ditemukan.');
       if (m === 'DELETE') {
-        db.users.splice(db.users.indexOf(usr), 1);
+        const i1 = db.users.indexOf(usr); if (i1 >= 0) { dropRec('users', usr); db.users.splice(i1, 1) }
         for (const sid of Object.keys(db.sessions)) {
-          if (db.sessions[sid] && db.sessions[sid].uid === usr.id) delete db.sessions[sid];
+          if (db.sessions[sid] && db.sessions[sid].uid === usr.id) sesDel(sid);
         }
         await flushSave();
         return send(res, 200, { ok: true });
@@ -1091,18 +1268,62 @@ async function api(req, res, u) {
     const ptContext = { id: usr.id, name: usr.name, wahanaId: w.id };
     if (p === '/api/scan/me') return send(res, 200, { id: usr.id, name: usr.name, username: usr.username, wahana: { id: w.id, nama: w.nama, kategori: w.kategori }, ...todayStats(ptContext) });
     if (p === '/api/scan/stream') { sse(res); const c = { res, kind: 'scan', petugasId: usr.id }; clients.add(c); req.on('close', () => clients.delete(c)); return; }
-    if (p === '/api/scan/redeem' && m === 'POST') { limit('scan' + usr.id, 120, 60e3); const r = redeem(ptContext, (await readBody(req)).code, ip); return send(res, 200, { ...r, ...todayStats(ptContext) }); }
+    if (p === '/api/scan/redeem' && m === 'POST') { limit('scan' + usr.id, 120, 60e3); const r = await redeem(ptContext, (await readBody(req)).code, ip); return send(res, 200, { ...r, ...todayStats(ptContext) }); }
   }
   throw err(404, 'Tidak ditemukan');
 }
 
-const PAGES = { '/': 'index.html', '/login': 'login.html', '/staff': 'login.html', '/admin': 'admin.html', '/kasir': 'kasir.html', '/keuangan': 'keuangan.html', '/scan': 'scan.html' };
+/* ---------- halaman demo: dibuka dengan kata sandi dari env DEMO_PASSWORD ---------- */
+const DEMO_PW = () => String(process.env.DEMO_PASSWORD || '').trim();
+const demoSign = exp => crypto.createHmac('sha256', 'pandatix-demo-v1:' + DEMO_PW()).update(String(exp)).digest('hex');
+const demoToken = exp => exp + ':' + demoSign(exp);
+function demoOk(req) {
+  const v = cookies(req).ptx_demo || '';
+  const i = v.indexOf(':'); if (i < 1) return false;
+  const exp = +v.slice(0, i);
+  return exp > Date.now() && same(v.slice(i + 1), demoSign(exp));
+}
+const demoGate = () => `<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Kata Sandi Demo — PANDATIX</title><style>
+:root{--g:#1B6B44;--gd:#124A2F;--ink:#181C19;--line:#E2E6E2;--bg:#F6F4EF}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);
+font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);padding:20px}
+.card{width:100%;max-width:380px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 22px}
+.logo{font-weight:800;letter-spacing:.14em;color:var(--g);font-size:14px}
+h1{font-size:22px;margin:6px 0 4px}p{color:#5B635C;margin:0 0 20px;font-size:14px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+input{width:100%;padding:14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#FCFCFA}
+input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px rgba(27,107,68,.14)}
+button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--g);color:#fff;
+font:inherit;font-weight:700;cursor:pointer;min-height:48px}button:hover{background:var(--gd)}
+.err{color:#B42318;font-size:13px;margin-top:12px;min-height:18px}
+small{display:block;margin-top:18px;color:#7A837B;font-size:12px;text-align:center}
+</style></head><body><form class="card" id="f" autocomplete="off">
+<div class="logo">PANDATIX</div><h1>Mode Demo</h1>
+<p>Lihat alur pembayaran, kasir, scan tiket, admin, dan keuangan tanpa data asli.</p>
+<label for="pw">Kata sandi demo</label>
+<input id="pw" name="password" type="password" inputmode="text" autocomplete="current-password" placeholder="Kata sandi demo">
+<button type="submit">Masuk ke Demo</button><div class="err" id="e" role="alert"></div>
+<small>Semua data di halaman demo hanya simulasi.</small>
+</form><script>
+f.addEventListener('submit',async function(ev){ev.preventDefault();e.textContent='';
+try{const r=await fetch('/api/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw.value})});
+if(!r.ok)throw 0;location.href='/demo'}catch(x){e.textContent='Kata sandi demo salah.'}});
+</script></body></html>`;
+
+const PAGES = { '/': 'index.html', '/login': 'login.html', '/staff': 'login.html', '/admin': 'admin.html', '/kasir': 'kasir.html', '/keuangan': 'keuangan.html', '/scan': 'scan.html', '/demo': 'demo.html' };
 const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x'); let p = decodeURIComponent(u.pathname);
     if (p.startsWith('/api/')) {
-      if (req.method !== 'GET' && !String(req.headers['content-type'] || '').includes('json') && req.method !== 'DELETE' && p !== '/api/payments/midtrans/webhook' && p !== '/api/payments/tripay/callback' && p !== '/api/payments/xendit/webhook') throw err(415, 'Content-Type harus JSON');
+      if (req.method !== 'GET' && !String(req.headers['content-type'] || '').includes('json') && req.method !== 'DELETE' && p !== '/api/demo-out' && p !== '/api/payments/midtrans/webhook' && p !== '/api/payments/tripay/callback' && p !== '/api/payments/xendit/webhook') throw err(415, 'Content-Type harus JSON');
       return await api(req, res, u);
+    }
+    const pp = p.replace(/\/$/, '') || '/';
+    if ((pp === '/demo' || pp === '/demo.html') && !demoOk(req)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(demoGate());
     }
     let file = PAGES[p.replace(/\/$/, '') || '/'];
     if (/^\/scan\/[a-z0-9_.]{3,20}$/i.test(p.replace(/\/$/, ''))) file = 'scan.html';
