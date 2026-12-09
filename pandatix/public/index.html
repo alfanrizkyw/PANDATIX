@@ -5604,7 +5604,7 @@
       const actBtn = hasLink ? `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Lanjut bayar')} ${rp(o.total)}</button>`
         : (qr || va) ? '' : `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Bayar sekarang')} ${rp(o.total)}</button>`;
       const qrBox = qr ? `<div style="display:flex;justify-content:center;margin:2px 0 12px"><div style="background:#fff;border:1.5px solid var(--line-2);border-radius:16px;padding:12px;line-height:0">${qrSvg(String(qr), 186, 1)}</div></div>
-  <div class="tipb" style="margin-bottom:12px">${ico('qr', 19, 2.1)}<span>${L('Scan QR ini pakai QRIS di aplikasi bank, GoPay, DANA, OVO, atau ShopeePay. Nominal sudah sesuai, tinggal bayar.')}</span></div>` : '';
+  <div class="tipb" style="margin-bottom:12px">${ico('qr', 19, 2.1)}<span>${L('Scan QR ini pakai QRIS di aplikasi bank, GoPay, DANA, OVO, atau ShopeePay. Nominal sudah sesuai, tinggal bayar.')}</span></div>${payInfo().mode === 'test' && String(qr).length < 120 ? `<div class="tipb" style="margin-bottom:12px">${ico('info', 19, 2.1)}<span>${L('Mode uji: QR ini contoh dari gerbang pembayaran, belum bisa discan. Setelah gerbang live, QR langsung asli.')}</span></div>` : ''}` : '';
       const vaBox = (!qr && va) ? `<div class="kv"><div><small>${L('Kode Pembayaran')}</small><b style="font-size:17px;letter-spacing:.4px">${esc(va)}</b></div><button class="copyb" onclick="copyCode('${vaSafe}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>` : '';
       el.innerHTML = `<div class="hg-c">${ico('wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
   <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>

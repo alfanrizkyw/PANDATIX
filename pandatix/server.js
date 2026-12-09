@@ -479,9 +479,17 @@ const xePick = (j, type, desc) => {
   const a = (Array.isArray(j.actions) ? j.actions : []).find(x => x.type === type && (!desc || x.descriptor === desc));
   return a && a.value ? String(a.value) : null;
 };
+/* sebagian kanal hanya menaruh string QRIS asli di status tagihan, bukan di respons pembuatan */
+function xeDig(x, depth = 0) {
+  if (depth > 6 || x == null) return '';
+  if (typeof x === 'string') return /^000201/.test(x) && x.length >= 120 ? x : '';
+  if (typeof x !== 'object') return '';
+  for (const k of Object.keys(x)) { const v = xeDig(x[k], depth + 1); if (v) return v }
+  return '';
+}
 /* jumlah yang benar-benar tertangkap hanya ada di payload webhook, hasil polling dianggap sesuai tagihan */
 const xeAmount = d => Math.round((Array.isArray(d.captures) ? d.captures.reduce((s, x) => s + (+x.capture_amount || 0), 0) : 0) || +d.amount || 0);
-const xeDrops = new Set();let gwLast = null;
+const xeDrops = new Set();const xeAdds = new Set();let gwLast = null;
 const xeBadField = j => {
   const e = (j && (j.validation_error || j.error)) || null;
   const arr = e && (Array.isArray(e) ? e : e.errors);
@@ -495,6 +503,18 @@ const xeDrop = (body, f) => {
   if (!cur || !(last in cur)) return false;
   delete cur[last]; return true;
 };
+/* Xendit juga mengirim bentuk "channel_properties must have required property 'x'" tanpa daftar field: isi field yang kurang */
+const xeReq = j => {
+  const m = String((j && (j.message || j.detail || '')) || '').match(/channel_properties must have required property '([\w.]+)'/);
+  return m ? m[1] : '';
+};
+const xeFill = (cp, f) => {
+  if (f === 'cancel_return_url') return cp.failure_return_url;
+  if (f === 'failure_return_url') return cp.success_return_url;
+  if (f === 'success_return_url') return cp.failure_return_url;
+  if (f === 'expires_at') return cp.expires_at;
+  return null;
+};
 async function xeCharge(o, origin) {
   if (o.pay.provider === 'xendit' && o.pay.txId) return o.pay;
   if (!XE_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
@@ -503,9 +523,11 @@ async function xeCharge(o, origin) {
   const cp = {
     success_return_url: origin + '/#/tiket?id=' + o.id + '&key=' + o.key,
     failure_return_url: origin + '/#/tunggu?id=' + o.id + '&key=' + o.key,
+    cancel_return_url: origin + '/#/tunggu?id=' + o.id + '&key=' + o.key,
     expires_at: new Date(endAt).toISOString()
   };
   if (code === 'QRIS') cp.qr_string_type = 'DYNAMIC';
+  if (xeFam(code) !== 'ewallet') delete cp.cancel_return_url;
   const body = {
     reference_id: o.code, type: 'PAY', country: 'ID', currency: 'IDR',
     request_amount: Math.round(o.total), capture_method: 'AUTOMATIC', channel_code: code,
@@ -517,15 +539,17 @@ async function xeCharge(o, origin) {
     },
     metadata: { order_code: o.code }
   };
-  const r1 = await fetch(XE_BASE + '/v3/payment_requests', { method: 'POST', headers: xeHdr(), body: JSON.stringify(body) });
-  let r = r1, j = await r1.json().catch(() => ({}));
-  /* beberapa kanal menolak field tertentu di channel_properties: buang field yang disebut, lalu coba lagi */
-  for (let i = 0; i < 3 && !r.ok && !j.payment_request_id && r.status === 400; i++) {
-    const f = xeBadField(j);
-    if (!f || !xeDrop(body, f)) break;
-    xeDrops.add(f);
+  let r, j;
+  for (let i = 0; ; i++) {
     r = await fetch(XE_BASE + '/v3/payment_requests', { method: 'POST', headers: xeHdr(), body: JSON.stringify(body) });
     j = await r.json().catch(() => ({}));
+    if (r.ok || j.payment_request_id) break;
+    const bad = r.status === 400 ? xeBadField(j) : '';
+    const miss = r.status === 400 ? xeReq(j) : '';
+    if (bad && xeDrop(body, bad)) { xeDrops.add(bad); continue }
+    if (miss && !cp[miss]) { const v = xeFill(cp, miss); if (v) { cp[miss] = v; xeAdds.add(miss); continue } }
+    if (r.status === 429 && i < 2) { await new Promise(k => setTimeout(k, 1500)); continue }
+    break;
   }
   if (!r.ok || !j.payment_request_id) {
     const detail = 'HTTP ' + r.status + ' ' + String(JSON.stringify(j)).slice(0, 400);
@@ -547,6 +571,17 @@ async function xeCharge(o, origin) {
       qrLen: String(xePick(j, 'PRESENT_TO_CUSTOMER', 'QR_STRING') || '').length
     }
   });
+  /* mode uji sering mengirim placeholder QR pendek: coba ambil string QRIS asli dari status tagihan */
+  if (code === 'QRIS' && String(o.pay.qr || '').length < 120 && j.payment_request_id) {
+    try {
+      const g = await fetch(XE_BASE + '/v3/payment_requests/' + j.payment_request_id, { headers: xeHdr() });
+      const gj = await g.json().catch(() => ({}));
+      const real = xeDig(gj);
+      o.pay.raw.getQr = { ok: g.ok, len: real.length, acts: (gj.actions || []).map(a => String(a.type) + ':' + String(a.descriptor) + ':' + String(a.value || '').length) };
+      if (real) { o.pay.qr = real; o.pay.raw.qrLen = real.length }
+      else if (g.ok) o.pay.raw.getKeys = Object.keys(gj).slice(0, 24);
+    } catch (e) { o.pay.raw.getQr = { err: String(e.message || e).slice(0, 120) } }
+  }
   save();
   return o.pay;
 }
@@ -911,7 +946,7 @@ async function api(req, res, u) {
     const kind = !XE_KEY ? 'kosong' : /^xnd_public/i.test(XE_KEY) ? 'public key (seharusnya secret key)'
       : /^xnd_development_/.test(XE_KEY) ? 'secret test mode' : /^xnd_live_/.test(XE_KEY) ? 'secret live mode'
         : /^\s|\s|["']/.test(XE_KEY) ? 'ada spasi atau tanda kutip di tepi' : 'format tidak dikenal';
-    const out = { provider: PAY_PROVIDER, keyLen: XE_KEY.length, keyKind: kind, channel: ch, dropped: [...xeDrops], last: gwLast };
+    const out = { provider: PAY_PROVIDER, keyLen: XE_KEY.length, keyKind: kind, channel: ch, dropped: [...xeDrops], added: [...xeAdds], last: gwLast };
     const mk = c => ({ id: 'probe', key: 'probe', code: 'PROBE' + Date.now().toString(36).toUpperCase() + c.slice(0, 3).toUpperCase(), nama: 'Probe Admin', total: 60000, createdAt: Date.now(), method: famOf(c), pay: { channel: c } });
     const one = async c => {
       const o = mk(c);
@@ -920,8 +955,17 @@ async function api(req, res, u) {
         return { ok: true, status: o.pay.status, type: o.pay.type, qr: !!o.pay.qr, va: !!o.pay.va, link: !!o.pay.link, len: { qr: (o.pay.qr || '').length, va: (o.pay.va || '').length }, raw: o.pay.raw };
       } catch (e) { return { ok: false, error: e.message, gateway: e.gw || null } }
     };
-    if (ch === 'all') { const r = {}; for (const c of ['qris', 'gopay', 'dana', 'bcava']) r[c] = await one(c); out.results = r }
+    /* jeda antar kanal: Xendit membatasi laju permintaan (Cloudflare 429) */
+    if (ch === 'all') {
+      const r = {};
+      for (const c of ['qris', 'gopay', 'dana', 'shopeepay', 'bcava']) {
+        if (Object.keys(r).length) await new Promise(k => setTimeout(k, 1500));
+        r[c] = await one(c);
+      }
+      out.results = r;
+    }
     else Object.assign(out, await one(ch));
+    out.dropped = [...xeDrops]; out.added = [...xeAdds]; out.last = gwLast;
     return send(res, 200, out);
   }
   if (p === '/api/kasir/history' && m === 'GET') {
