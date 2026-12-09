@@ -63,6 +63,9 @@ const XE_CH = {
 const XE_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewallet', GOPAY: 'ewallet', LINKAJA: 'ewallet' };
 /* kanal yang ditolak gerbang disembunyikan setelah dua penolakan berturut-turut, tidak sebelum pembeli sempat mencoba */
 const xeBroken = new Set();
+/* jalur cadangan e-wallet (tagihan dengan kode kanal aslinya) yang sudah terbukti ditolak gerbang:
+   cukup dilewati, aplikasinya tetap boleh dipilih karena tagihan utamanya lewat QRIS */
+const xeNativeDead = new Set();
 const xeRej = new Map();
 const xeFam = code => XE_FAM[code] || (String(code || '').endsWith('_VIRTUAL_ACCOUNT') ? 'bank' : 'qris');
 /* aplikasi e-wallet ditagih lewat QRIS: satu kode QR bisa discan DANA/OVO/GoPay/ShopeePay/LinkAja,
@@ -917,7 +920,8 @@ async function xeCharge(o, origin) {
   }
   /* QRIS tidak menghasilkan kode yang bisa discan (sering terjadi pada kunci mode test):
      coba kanal asli e-wallet supaya pembeli tetap punya jalan, bukan pesanan gagal */
-  o.pay.qrFallback = true; o.pay.txId = null; o.pay.qr = null; o.pay.va = null; o.pay.link = null; o.pay.err = null;
+  if (xeNativeDead.has(o.pay.channel)) throw asli;
+  o.pay.qrFallback = true; o.pay.txId = null; o.pay.qr = null; o.pay.va = null; o.pay.link = null; o.pay.err = null; o.pay.failCode = null;
   try { return await xeChargeOnce(o, origin) } catch (e) { throw e.gw ? asli : e }
 }
 async function xeChargeOnce(o, origin) {
@@ -963,12 +967,27 @@ async function xeChargeOnce(o, origin) {
     /* penolakan validasi yang sama dua kali berturut-turut = bentuk permintaan kanal ini memang tidak diterima
        (penolakan atas QRIS titipan e-wallet tidak dihitung: yang diuji kanal aslinya nanti) */
     if (r.status === 400 && /API_VALIDATION/i.test(String((j && j.error_code) || '')) && !(code === 'QRIS' && QR_EW.has(o.pay.channel))) {
-      const n = (xeRej.get(o.pay.channel) || 0) + 1; xeRej.set(o.pay.channel, n);
-      if (n >= 2) { xeBroken.add(o.pay.channel); console.warn('Kanal disembunyikan dari pembeli:', o.pay.channel, detail.slice(0, 160)) }
+      if (QR_EW.has(o.pay.channel)) {
+        /* yang ditolak adalah jalur cadangan e-wallet: aplikasinya tetap boleh dipilih, hanya cadangannya dimatikan */
+        xeNativeDead.add(o.pay.channel);
+        console.warn('Cadangan kanal asli e-wallet dimatikan:', o.pay.channel, detail.slice(0, 160));
+      } else {
+        const n = (xeRej.get(o.pay.channel) || 0) + 1; xeRej.set(o.pay.channel, n);
+        if (n >= 2) { xeBroken.add(o.pay.channel); console.warn('Kanal disembunyikan dari pembeli:', o.pay.channel, detail.slice(0, 160)) }
+      }
     }
     console.error('Xendit charge gagal:', detail);
     o.pay = o.pay || {}; o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
     const e = err(502, payFailMsg(r.status)); e.gw = detail; throw e;
+  }
+  /* gerbang membuat tagihan lalu langsung menolaknya (kanal belum diaktifkan dsb.): alasannya disimpan untuk staf
+     supaya kendala tidak berdiri tanpa petunjuk — pembeli tetap hanya melihat pesan yang santun */
+  const fs = String(j.status || '').toUpperCase();
+  if (fs === 'FAILED' || fs === 'ABORTED') {
+    const why = j.failure_reason || j.channel_response_code || j.error_code || fs.toLowerCase();
+    o.pay.failCode = String(why).slice(0, 60);
+    gwLast = { at: Date.now(), channel: code, detail: 'status ' + fs + ' ' + String(why).slice(0, 120) };
+    console.warn('Tagihan ' + code + ' ditolak gerbang seketika:', String(why).slice(0, 120));
   }
   const vals = xeVals(j);
   const qr = xePick(j, 'PRESENT_TO_CUSTOMER', 'QR_STRING') || vals.find(v => /^000201/.test(v) && v.length > 120) || xeDig(j);
@@ -1009,7 +1028,7 @@ async function xeChargeOnce(o, origin) {
   }
   /* gerbang menerima tagihan tapi tidak memberi apa pun untuk dibayar: hitung gagal supaya pembeli bisa coba lagi */
   if (!o.pay.qr && !o.pay.va && !o.pay.link) {
-    const detail = 'instruksi bayar kosong ' + String(JSON.stringify(o.pay.raw || {})).slice(0, 260);
+    const detail = 'instruksi bayar kosong' + (o.pay.failCode ? ' — gerbang bilang: ' + o.pay.failCode : '') + ' ' + String(JSON.stringify(o.pay.raw || {})).slice(0, 220);
     gwLast = { at: Date.now(), channel: code, detail };
     o.pay.err = detail.slice(0, 300); o.pay.at = Date.now();
     const e = err(502, payFailMsg(r.status)); e.gw = detail; throw e;
@@ -1283,6 +1302,9 @@ async function api(req, res, u) {
     }
     if (isCash(o)) throw err(409, 'Pesanan tunai dibayar langsung di loket.');
     o.status = 'pending';
+    /* pesanan yang gagal total dicoba dari awal: jalur QRIS dicoba lagi sebelum cadangan, catatan kegagalan lama dibuang.
+       kalau kode bayar sudah ada, tagihannya dipakai lagi — menerbitkan tagihan kedua cuma membuka celah bayar dua kali */
+    if (o.pay && !o.pay.qr && !o.pay.va && !o.pay.link && !o.pay.token) { o.pay.qrFallback = null; o.pay.txId = null; o.pay.err = null; o.pay.failCode = null }
     try { await gwCharge(o, originOf(req)) }
     catch (e) {
       /* kode bayar sudah tampil di layar pembeli: gangguan sesaat jangan sampai menghapusnya, cukup dicatat untuk staf */
