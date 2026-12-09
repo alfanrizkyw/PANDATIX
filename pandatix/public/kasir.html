@@ -76,8 +76,8 @@ function drawL(){
   if(!o){el.innerHTML=`<div class="pn-h"><i></i>Transaksi terbaru <span class="chip">LIVE</span></div><div class="pn-b"><div class="empty">Belum ada transaksi. Cari kode pesanan pelanggan untuk melihat statusnya.</div></div>`;return}
   el.innerHTML=`<div class="pn-h"><i></i>Transaksi terbaru <span class="chip">LIVE</span></div><div class="pn-b">${body(o,false)}</div>`;
 }
-const GWTYPE={qris:'QRIS',gopay:'GoPay',shopeepay:'ShopeePay',dana:'DANA',ovo:'OVO',oci:'OVO',linkaja:'LinkAja',link_aja:'LinkAja',echannel:'Transfer Bank / Mandiri Bill',bank_transfer:'Transfer Bank (VA)',bank:'Transfer Bank (VA)',credit_card:'Kartu Kredit/Debit',cstore:'Minimarket',bcava:'Virtual Account BCA',briva:'Virtual Account BRI',bniva:'Virtual Account BNI',mandiriva:'Virtual Account Mandiri',permatava:'Virtual Account Permata',cimbva:'Virtual Account CIMB Niaga',bsiva:'Virtual Account BSI',danamonva:'Virtual Account Danamon',ocbcva:'Virtual Account OCBC'};
-const GWST={settlement:'Lunas',capture:'Lunas (kartu)',paid:'Lunas',unpaid:'Menunggu pembayaran',expired:'Kedaluwarsa',failed:'Gagal',pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',failure:'Gagal',refund:'Dana dikembalikan',partial_refund:'Sebagian dikembalikan',deny:'Ditolak',authorization_required:'Perlu otorisasi'};
+const GWTYPE={qris:'QRIS',gopay:'GoPay',shopeepay:'ShopeePay',dana:'DANA',ovo:'OVO',oci:'OVO',linkaja:'LinkAja',link_aja:'LinkAja',echannel:'Transfer Bank / Mandiri Bill',bank_transfer:'Transfer Bank (VA)',bank:'Transfer Bank (VA)',credit_card:'Kartu Kredit/Debit',cstore:'Minimarket',bcava:'Virtual Account BCA',briva:'Virtual Account BRI',bniva:'Virtual Account BNI',mandiriva:'Virtual Account Mandiri',permatava:'Virtual Account Permata',cimbva:'Virtual Account CIMB Niaga',bsiva:'Virtual Account BSI',danamonva:'Virtual Account Danamon',ocbcva:'Virtual Account OCBC',bca_virtual_account:'Virtual Account BCA',bni_virtual_account:'Virtual Account BNI',bri_virtual_account:'Virtual Account BRI',mandiri_virtual_account:'Virtual Account Mandiri',permata_virtual_account:'Virtual Account Permata',cimb_virtual_account:'Virtual Account CIMB Niaga',bsi_virtual_account:'Virtual Account BSI',muamalat_virtual_account:'Virtual Account Muamalat',cards:'Kartu Kredit/Debit'};
+const GWST={settlement:'Lunas',capture:'Lunas (kartu)',paid:'Lunas',succeeded:'Lunas',authorized:'Lunas (dana tertahan)',accepting_payments:'Menunggu pembayaran',requires_action:'Menunggu pelanggan',unpaid:'Menunggu pembayaran',expired:'Kedaluwarsa',failed:'Gagal',pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',canceled:'Dibatalkan',failure:'Gagal',refund:'Dana dikembalikan',partial_refund:'Sebagian dikembalikan',deny:'Ditolak',authorization_required:'Perlu otorisasi'};
 const payTxt=o=>(o.pay&&GWTYPE[String(o.pay.type||'').toLowerCase()])||mName[o.method]||o.method||'-';
 function body(o,pend){
   const n=nTiket(o),d=o.confirmedAt||o.createdAt,gw=o.pay&&o.pay.status;
@@ -88,7 +88,15 @@ function body(o,pend){
   ${o.items.map(i=>`<div class="sm"><span>${esc(i.name)} × ${i.qty}</span><b>${rp(i.price*i.qty)}</b></div>`).join('')}<div class="sm"><span>Biaya admin</span><b>${rp(o.fee)}</b></div>
   <div class="tot"><div><h4>Total Akhir</h4><small>${pend?'Tiket terbit otomatis setelah pelanggan bayar':'Sudah dibayar online (Lunas)'}</small></div><b>${rp(o.total)}</b></div>
   ${pend?`<div class="gwnote" style="margin-top:18px">${ico('info',16,2.2)}<span>${o.method==='tunai'?'Pelanggan membayar cash di loket ini. Setelah uang diterima, tandai lunas supaya tiket langsung terbit.':'Pesanan ini belum terbayar. Bila pelanggan sudah bayar tapi status masih begini, minta ia menekan “Lanjut bayar” atau cek kembali sebentar — tiket terbit otomatis, tidak perlu konfirmasi manual.'}</span></div>`:''}
-  ${pend&&o.method==='tunai'?`<button class="btn" style="width:100%;margin-top:12px" onclick="markPaid('${o.code}',this)">${ico('cash',18,2.2)} Tandai Lunas · ${rp(o.total)}</button>`:''}`;
+  ${pend&&o.method==='tunai'?`<button class="btn" style="width:100%;margin-top:12px" onclick="markPaid('${o.code}',this)">${ico('cash',18,2.2)} Tandai Lunas · ${rp(o.total)}</button>`:''}
+  ${pend&&o.pay&&o.pay.provider==='xendit'&&Shell.me&&Shell.me.role==='admin'?`<button class="btn btn-out" style="width:100%;margin-top:10px" onclick="simPay('${o.code}',this)">${ico('flash',18,2.2)} Simulasi Pembayaran · ${rp(o.total)}</button>`:''}`;
+}
+async function simPay(code,b){
+  if(b){b.disabled=true;b.innerHTML='Menyiapkan…'}
+  try{const o=await api('/api/admin/gw-simulate',{method:'POST',body:{code}});
+    sel=o.id;latest=o;pending=null;await loadHist();drawL();drawR();
+    toast(o.status==='confirmed'?'Simulasi berhasil — tiket '+o.code+' sudah terbit.':'Simulasi dikirim, status masih '+o.status+'.')}
+  catch(e){toast(e.message,true);if(b){b.disabled=false;b.innerHTML=ico('flash',18,2.2)+' Simulasi Pembayaran'}}
 }
 async function markPaid(code,b){
   if(b){b.disabled=true;b.innerHTML='Memproses…'}

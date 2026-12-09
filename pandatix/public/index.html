@@ -5376,20 +5376,22 @@
       ['bank', 'Transfer Bank', 'Virtual Account: BCA · BNI · BRI · Mandiri · CIMB · Danamon · SeaBank', 'bank'],
       ['tunai', 'Tunai di Loket', 'Pesan sekarang, bayar cash di kasir sebelum masuk', 'cash']
     ];
-    /* kanal konkret Tripay per keluarga; keluarga tetap dipakai untuk pelaporan */
+    /* kanal konkret per gerbang (Tripay/Xendit) dalam satu keluarga; keluarga tetap dipakai untuk pelaporan */
     const TP_SUB = {
-      ewallet: [['gopay', 'GoPay'], ['shopeepay', 'ShopeePay'], ['dana', 'DANA'], ['ovo', 'OVO']],
+      ewallet: [['gopay', 'GoPay'], ['shopeepay', 'ShopeePay'], ['dana', 'DANA'], ['ovo', 'OVO'], ['linkaja', 'LinkAja']],
       bank: [['bcava', 'BCA'], ['briva', 'BRI'], ['bniva', 'BNI'], ['mandiriva', 'Mandiri'], ['cimbva', 'CIMB Niaga'], ['permatava', 'Permata'], ['bsiva', 'BSI'], ['danamonva', 'Danamon'], ['ocbcva', 'OCBC']]
     };
-    const TP_LBL = { qris: 'QRIS', dana: 'DANA', ovo: 'OVO', shopeepay: 'ShopeePay', gopay: 'GoPay', tunai: 'Tunai Loket', bcava: 'Virtual Account BCA', briva: 'Virtual Account BRI', bniva: 'Virtual Account BNI', mandiriva: 'Virtual Account Mandiri', permatava: 'Virtual Account Permata', cimbva: 'Virtual Account CIMB Niaga', bsiva: 'Virtual Account BSI', danamonva: 'Virtual Account Danamon', ocbcva: 'Virtual Account OCBC' };
-    const FAMP = { qris: 'qris', tunai: 'tunai', dana: 'ewallet', ovo: 'ewallet', shopeepay: 'ewallet', gopay: 'ewallet', bcava: 'bank', briva: 'bank', bniva: 'bank', mandiriva: 'bank', permatava: 'bank', cimbva: 'bank', bsiva: 'bank', danamonva: 'bank', ocbcva: 'bank' };
+    const TP_LBL = { qris: 'QRIS', dana: 'DANA', ovo: 'OVO', shopeepay: 'ShopeePay', gopay: 'GoPay', linkaja: 'LinkAja', tunai: 'Tunai Loket', bcava: 'Virtual Account BCA', briva: 'Virtual Account BRI', bniva: 'Virtual Account BNI', mandiriva: 'Virtual Account Mandiri', permatava: 'Virtual Account Permata', cimbva: 'Virtual Account CIMB Niaga', bsiva: 'Virtual Account BSI', danamonva: 'Virtual Account Danamon', ocbcva: 'Virtual Account OCBC' };
+    const FAMP = { qris: 'qris', tunai: 'tunai', dana: 'ewallet', ovo: 'ewallet', shopeepay: 'ewallet', gopay: 'ewallet', linkaja: 'ewallet', bcava: 'bank', briva: 'bank', bniva: 'bank', mandiriva: 'bank', permatava: 'bank', cimbva: 'bank', bsiva: 'bank', danamonva: 'bank', ocbcva: 'bank' };
     const CH_LEGACY = { all: 'Semua metode', card: 'Kartu Kredit/Debit', cstore: 'Minimarket' };
-    const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', ovo: 'OVO', oci: 'OVO', linkaja: 'LinkAja', bank_transfer: 'Transfer Bank', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA', danamon: 'Danamon', seabank: 'SeaBank', bsi: 'BSI', echannel: 'Mandiri Bill', bcava: 'Virtual Account BCA', briva: 'Virtual Account BRI', bniva: 'Virtual Account BNI', mandiriva: 'Virtual Account Mandiri', permatava: 'Virtual Account Permata', cimbva: 'Virtual Account CIMB Niaga', bsiva: 'Virtual Account BSI', danamonva: 'Virtual Account Danamon', ocbcva: 'Virtual Account OCBC' };
+    const GWTYPE = { qris: 'QRIS', gopay: 'GoPay', shopeepay: 'ShopeePay', dana: 'DANA', ovo: 'OVO', oci: 'OVO', linkaja: 'LinkAja', bank_transfer: 'Transfer Bank', permata: 'Permata', bni: 'BNI', bri: 'BRI', mandiri: 'Mandiri', cimb: 'CIMB Niaga', bca: 'BCA', danamon: 'Danamon', seabank: 'SeaBank', bsi: 'BSI', echannel: 'Mandiri Bill', bcava: 'Virtual Account BCA', briva: 'Virtual Account BRI', bniva: 'Virtual Account BNI', mandiriva: 'Virtual Account Mandiri', permatava: 'Virtual Account Permata', cimbva: 'Virtual Account CIMB Niaga', bsiva: 'Virtual Account BSI', danamonva: 'Virtual Account Danamon', ocbcva: 'Virtual Account OCBC', bca_virtual_account: 'Virtual Account BCA', bni_virtual_account: 'Virtual Account BNI', bri_virtual_account: 'Virtual Account BRI', mandiri_virtual_account: 'Virtual Account Mandiri', permata_virtual_account: 'Virtual Account Permata', cimb_virtual_account: 'Virtual Account CIMB Niaga', bsi_virtual_account: 'Virtual Account BSI', muamalat_virtual_account: 'Virtual Account Muamalat', cards: 'Kartu Kredit/Debit' };
     const payInfo = () => (CAT && CAT.pay) || {};
     const isTP = () => payInfo().provider === 'tripay';
+    const isXE = () => payInfo().provider === 'xendit';
+    const isSub = () => isTP() || isXE();
     const isCash = k => (FAMP[k] || k) === 'tunai';
     const famOfCh = k => FAMP[k] || k;
-    const tpSubs = fam => isTP() ? (TP_SUB[fam] || []).filter(s => !(payInfo().channels || []).length || payInfo().channels.includes(s[0])) : [];
+    const tpSubs = fam => isSub() ? (TP_SUB[fam] || []).filter(s => !(payInfo().channels || []).length || payInfo().channels.includes(s[0])) : [];
     const chOf = k => CH.find(c => c[0] === famOfCh(k)) || CH[0];
     const chLabel = k => TP_LBL[k] || CH_LEGACY[k] || chOf(k)[1];
     const payLabel = o => (o && o.pay && GWTYPE[String(o.pay.type || '').toLowerCase()]) || chLabel(o && o.method);
@@ -5534,8 +5536,10 @@
     }
     async function openSnap(o) {
       const pay = (o && o.pay) || {};
+      const prov = pay.provider || payInfo().provider;
       if (pay.channel === 'tunai') { toast(L('Pesanan dibuat. Tunjukkan kodenya di loket untuk bayar tunai.'), 'info'); return }
-      if (isTP()) { if (pay.link) location.href = pay.link; else toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
+      if (prov === 'tripay') { if (pay.link) location.href = pay.link; else toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
+      if (prov === 'xendit') { if (pay.link) location.href = pay.link; else if (!pay.qr && !pay.va) toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
       if (!pay.token) { toast(L('Pembayaran belum dapat dibuat. Coba lagi ya.'), true); return }
       const ready = await loadSnap();
       if (!ready || !window.snap) { if (pay.link) location.href = pay.link; else toast(L('Halaman pembayaran gagal dimuat.'), true); return }
@@ -5581,7 +5585,7 @@
       const el = $('#wt'); if (!el) return;
       if (o.status === 'expired') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Pembayaran tidak selesai dalam batas waktu. Buat pesanan baru untuk melanjutkan.')}</p><button class="btn block" onclick="badOrder()">${L('Pesan ulang')}</button>`; return }
       if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Coba lagi dengan metode lain.')}</p><button class="btn block" onclick="go('/bayar')">${L('Pilih metode lain')} ${ico('right', 17, 2.6)}</button><button class="chg" onclick="badOrder()">${L('Mulai dari awal')}</button>`; return }
-      if (o.pay && ['settlement', 'capture', 'paid'].includes(String(o.pay.status))) {
+      if (o.pay && ['settlement', 'capture', 'paid', 'succeeded', 'authorized'].includes(String(o.pay.status))) {
         el.innerHTML = `<div class="hg-c ok">${ico('checkc', 28, 2)}</div><h2>${L('Pembayaran diterima')}</h2><p class="s">${L('Tiket sedang diterbitkan otomatis, tahan sebentar ya.')}</p><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:26px;height:26px"></span>`;
         return;
       }
@@ -5594,12 +5598,19 @@
   <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>`;
         return;
       }
-      const va = o.pay && o.pay.va;
+      const va = o.pay && o.pay.va, qr = o.pay && o.pay.qr;
+      const vaSafe = String(va || '').replace(/[^A-Za-z0-9]/g, '');
+      const hasLink = !!(o.pay && (o.pay.token || o.pay.link));
+      const actBtn = hasLink ? `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Lanjut bayar')} ${rp(o.total)}</button>`
+        : (qr || va) ? '' : `<button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Bayar sekarang')} ${rp(o.total)}</button>`;
+      const qrBox = qr ? `<div style="display:flex;justify-content:center;margin:2px 0 12px"><div style="background:#fff;border:1.5px solid var(--line-2);border-radius:16px;padding:12px;line-height:0">${qrSvg(String(qr), 186, 1)}</div></div>
+  <div class="tipb" style="margin-bottom:12px">${ico('qr', 19, 2.1)}<span>${L('Scan QR ini pakai QRIS di aplikasi bank, GoPay, DANA, OVO, atau ShopeePay. Nominal sudah sesuai, tinggal bayar.')}</span></div>` : '';
+      const vaBox = (!qr && va) ? `<div class="kv"><div><small>${L('Kode Pembayaran')}</small><b style="font-size:17px;letter-spacing:.4px">${esc(va)}</b></div><button class="copyb" onclick="copyCode('${vaSafe}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>` : '';
       el.innerHTML = `<div class="hg-c">${ico('wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
   <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
-  <button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L(o.pay && (o.pay.token || o.pay.link) ? 'Lanjut bayar' : 'Bayar sekarang')} ${rp(o.total)}</button>
-  <span class="scanp"><i></i>${va ? esc(L('Kode bayar') + ': ' + va) : L('Menunggu pembayaranmu masuk')}</span>
-  <div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>
+  ${qrBox}${actBtn}${vaBox}
+  <span class="scanp"><i></i>${esc((qr || va) ? L('Kode aktif sampai 2 jam') : L('Menunggu pembayaranmu masuk'))}</span>
+  ${vaBox ? '' : `<div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>`}
   <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Begitu pembayaran masuk, tiket langsung terbit dan halaman ini membuka tiketmu otomatis. Batas waktu bayar 2 jam.')}</span></div>
   <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>`;
     }

@@ -43,20 +43,39 @@ const TP_CH = {
 const TP_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewallet', GOPAY: 'ewallet' };
 const tpFam = code => TP_FAM[code] || (String(code || '').endsWith('VA') || code === 'BNUM' ? 'bank' : 'qris');
 const CASH_CH = 'tunai';
+/* ---------- gateway pembayaran: Xendit (test mode = demo tanpa saldo nyata) ---------- */
+const XE_KEY = String(process.env.XENDIT_SECRET_KEY || '').trim();
+const XE_CB = String(process.env.XENDIT_CALLBACK_TOKEN || '').trim();
+const XE_MODE = /^live_/.test(XE_KEY) ? 'live' : 'test';
+const XE_BASE = 'https://api.xendit.co';
+const XE_API_V = '2024-11-11';
+const XE_ON = !!XE_KEY;
+/* key = id kanal dari browser (disamakan dengan Tripay supaya UI tidak dua versi), value = channel_code Xendit */
+const XE_CH = {
+  qris: 'QRIS', dana: 'DANA', ovo: 'OVO', shopeepay: 'SHOPEEPAY', gopay: 'GOPAY', linkaja: 'LINKAJA',
+  bcava: 'BCA_VIRTUAL_ACCOUNT', briva: 'BRI_VIRTUAL_ACCOUNT', bniva: 'BNI_VIRTUAL_ACCOUNT',
+  mandiriva: 'MANDIRI_VIRTUAL_ACCOUNT', permatava: 'PERMATA_VIRTUAL_ACCOUNT', cimbva: 'CIMB_VIRTUAL_ACCOUNT', bsiva: 'BSI_VIRTUAL_ACCOUNT',
+};
+const XE_FAM = { QRIS: 'qris', DANA: 'ewallet', OVO: 'ewallet', SHOPEEPAY: 'ewallet', GOPAY: 'ewallet', LINKAJA: 'ewallet' };
+const xeFam = code => XE_FAM[code] || (String(code || '').endsWith('_VIRTUAL_ACCOUNT') ? 'bank' : 'qris');
 /* provider aktif: PAY_PROVIDER memaksa satu gerbang, selain itu pakai gerbang yang kuncinya ada */
 const PAY_PROVIDER = (function () {
   const w = String(process.env.PAY_PROVIDER || 'auto').trim().toLowerCase();
   if (w === 'none' || w === 'off') return '';
   if (w === 'tripay') return TP_ON ? 'tripay' : '';
   if (w === 'midtrans') return MT_SERVER_KEY ? 'midtrans' : '';
-  return TP_ON ? 'tripay' : MT_SERVER_KEY ? 'midtrans' : '';
+  if (w === 'xendit') return XE_ON ? 'xendit' : '';
+  return XE_ON ? 'xendit' : TP_ON ? 'tripay' : MT_SERVER_KEY ? 'midtrans' : '';
 })();
 const GW_ON = PAY_PROVIDER !== '';
-const GW_USERS = { midtrans: { id: 'midtrans', name: 'Pembayaran Online' }, tripay: { id: 'tripay', name: 'Pembayaran Online' } };
-const GW_IDS = ['midtrans', 'tripay'];
-const chAccept = c => PAY_PROVIDER === 'tripay' ? !!TP_CH[c] : Object.prototype.hasOwnProperty.call(GW_CH, c);
+const GW_USERS = {
+  midtrans: { id: 'midtrans', name: 'Pembayaran Online' }, tripay: { id: 'tripay', name: 'Pembayaran Online' },
+  xendit: { id: 'xendit', name: 'Pembayaran Online' }
+};
+const GW_IDS = ['midtrans', 'tripay', 'xendit'];
+const chAccept = c => PAY_PROVIDER === 'tripay' ? !!TP_CH[c] : PAY_PROVIDER === 'xendit' ? !!XE_CH[c] : Object.prototype.hasOwnProperty.call(GW_CH, c);
 /* method disimpan sebagai keluarga (qris/ewallet/bank/tunai) supaya laporan tetap seragam lintas gerbang */
-const famOf = c => c === CASH_CH ? CASH_CH : PAY_PROVIDER === 'tripay' ? tpFam(TP_CH[c]) : c;
+const famOf = c => c === CASH_CH ? CASH_CH : PAY_PROVIDER === 'tripay' ? tpFam(TP_CH[c]) : PAY_PROVIDER === 'xendit' ? xeFam(XE_CH[c]) : c;
 
 /* ---------- katalog ---------- */
 const WAHANA = [
@@ -208,7 +227,7 @@ function pubOrder(o, withTickets = true) {
     id: o.id, code: o.code, nota: o.nota, nama: o.nama, method: o.method, items: o.items, subtotal: o.subtotal, fee: o.fee, total: o.total,
     status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
   };
-  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null) };
+  if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, qr: o.pay.qr || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null) };
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
   if (withTickets && o.pay) { r.pay = r.pay || {}; r.pay.token = o.pay.token || null; r.pay.link = o.pay.link || null }
   return r;
@@ -272,6 +291,7 @@ async function gwCharge(o, origin) {
   o.pay = o.pay || { channel: o.method };
   if (o.pay.channel === CASH_CH) return o.pay;
   if (PAY_PROVIDER === 'tripay') return tpCharge(o, origin);
+  if (PAY_PROVIDER === 'xendit') return xeCharge(o, origin);
   if (o.pay.token) return o.pay;
   if (!GW_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
   const ch = Object.prototype.hasOwnProperty.call(GW_CH, o.pay.channel) ? o.pay.channel : 'qris';
@@ -350,9 +370,11 @@ async function gwSync(o) {
   if (!o.pay) o.pay = { channel: o.method };
   if (o.pay.channel === CASH_CH) return;
   if (PAY_PROVIDER === 'tripay' && !o.pay.txId) return;
+  if (PAY_PROVIDER === 'xendit' && !o.pay.txId) return;
   if (Date.now() - (o.pay.syncAt || 0) < 20000) return;
   o.pay.syncAt = Date.now();
   if (PAY_PROVIDER === 'tripay') return tpSync(o);
+  if (PAY_PROVIDER === 'xendit') return xeSync(o);
   let j;
   try {
     const r = await fetch(`https://${MT_HOST}/v2/${encodeURIComponent(o.code)}/status`, { headers: { Accept: 'application/json', Authorization: GW_BASIC() } });
@@ -449,6 +471,123 @@ async function tpSync(o) {
   if (!d || !d.status) return;
   console.log('Sinkron status Tripay:', o.code, d.status);
   await applyTp(o, d);
+}
+/* ---------- Xendit: charge + webhook + sinkron + simulasi demo ---------- */
+const XE_BASIC = () => 'Basic ' + Buffer.from(XE_KEY + ':').toString('base64');
+const xeHdr = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', Authorization: XE_BASIC(), 'api-version': XE_API_V });
+const xePick = (j, type, desc) => {
+  const a = (Array.isArray(j.actions) ? j.actions : []).find(x => x.type === type && (!desc || x.descriptor === desc));
+  return a && a.value ? String(a.value) : null;
+};
+/* jumlah yang benar-benar tertangkap hanya ada di payload webhook, hasil polling dianggap sesuai tagihan */
+const xeAmount = d => Math.round((Array.isArray(d.captures) ? d.captures.reduce((s, x) => s + (+x.capture_amount || 0), 0) : 0) || +d.amount || 0);
+async function xeCharge(o, origin) {
+  if (o.pay.provider === 'xendit' && o.pay.txId) return o.pay;
+  if (!XE_ON) throw err(503, 'Pembayaran online belum diaktifkan. Hubungi admin.');
+  const code = XE_CH[o.pay.channel] || 'QRIS';
+  const endAt = Math.min(o.createdAt + PENDING_TTL, Date.now() + GW_TTL * 1000);
+  const cp = {
+    success_return_url: origin + '/#/tiket?id=' + o.id + '&key=' + o.key,
+    failure_return_url: origin + '/#/tunggu?id=' + o.id + '&key=' + o.key,
+    expires_at: new Date(endAt).toISOString()
+  };
+  if (code === 'QRIS') cp.qr_string_type = 'DYNAMIC';
+  const body = {
+    reference_id: o.code, type: 'PAY', country: 'ID', currency: 'IDR',
+    request_amount: Math.round(o.total), capture_method: 'AUTOMATIC', channel_code: code,
+    channel_properties: cp,
+    description: 'Tiket Wisata Lembah Pandawa ' + o.code,
+    customer: {
+      type: 'INDIVIDUAL', reference_id: o.code,
+      individual_detail: { given_names: (o.nama || 'Pelanggan').slice(0, 50) }
+    },
+    metadata: { order_code: o.code }
+  };
+  const r = await fetch(XE_BASE + '/v3/payment_requests', { method: 'POST', headers: xeHdr(), body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.payment_request_id) {
+    console.error('Xendit charge gagal:', r.status, String(JSON.stringify(j)).slice(0, 300));
+    throw err(502, 'Pembayaran tidak dapat dibuat saat ini. Coba lagi sebentar ya.');
+  }
+  Object.assign(o.pay, {
+    provider: 'xendit', txId: j.payment_request_id, link: xePick(j, 'REDIRECT_CUSTOMER', 'WEB_URL'),
+    qr: xePick(j, 'PRESENT_TO_CUSTOMER', 'QR_STRING'),
+    va: xePick(j, 'PRESENT_TO_CUSTOMER', 'VIRTUAL_ACCOUNT_NUMBER') || xePick(j, 'PRESENT_TO_CUSTOMER', 'PAYMENT_CODE'),
+    type: j.channel_code || code, status: String(j.status || 'pending').toLowerCase(), at: Date.now()
+  });
+  save();
+  return o.pay;
+}
+async function applyXe(o, d) {
+  const st = String(d.status || '').toUpperCase();
+  o.pay = o.pay || { channel: o.method };
+  Object.assign(o.pay, {
+    provider: 'xendit', channel: o.pay.channel || o.method, status: st.toLowerCase() || o.pay.status,
+    type: d.channel_code || o.pay.type || null, txId: d.payment_request_id || o.pay.txId || null,
+    pyId: d.payment_id || o.pay.pyId || null, failCode: d.failure_code || o.pay.failCode || null,
+    paidAt: (Array.isArray(d.captures) && d.captures[0] && d.captures[0].capture_timestamp) || o.pay.paidAt || null,
+    fraud: null, at: Date.now()
+  });
+  const got = xeAmount(d);
+  if (got && got !== Math.round(o.total)) o.pay.flag = 'amount';
+  else if (got) o.pay.flag = null;
+  const cocok = !got || got === Math.round(o.total);
+  if (cocok && st === 'SUCCEEDED') {
+    if (o.status === 'expired') o.status = 'pending';
+    if (o.status === 'pending') { try { await confirmOrder(o, GW_USERS.xendit) } catch (e) { if (e.status !== 409) throw e } }
+  } else if (st === 'EXPIRED') { if (o.status === 'pending') o.status = 'expired' }
+  else if (st === 'FAILED' || st === 'CANCELED') { if (o.status === 'pending') o.status = 'failed' }
+  save();
+  emit(c => c.kind === 'staff', 'order', { id: o.id });
+  emit(c => c.kind === 'order' && c.orderId === o.id, 'order', pubOrder(o));
+}
+async function xeNotify(req, res) {
+  if (!XE_ON) throw err(503, 'Pembayaran online belum diaktifkan.');
+  const raw = await readRaw(req);
+  const tok = String(req.headers['x-callback-token'] || '');
+  if (!XE_CB) { console.warn('Webhook Xendit masuk tapi XENDIT_CALLBACK_TOKEN belum diisi, status diambil lewat polling.'); return send(res, 200, { ok: false, reason: 'token_not_configured' }) }
+  if (!same(tok, XE_CB)) { console.warn('Webhook Xendit ditolak: callback token tidak cocok'); throw err(403, 'Token tidak valid') }
+  let b; try { b = raw ? JSON.parse(raw) : {} } catch (e) { throw err(400, 'Body tidak valid') }
+  const ev = String(b.event || '');
+  if (!/^payment/.test(ev)) return send(res, 200, { ok: true, ignored: ev });
+  const d = b.data || {};
+  const o = findOrderByCode(d.reference_id || '') ||
+    db.orders.find(x => x.pay && x.pay.txId && (x.pay.txId === d.payment_request_id || x.pay.txId === d.payment_id));
+  if (!o) return send(res, 200, { ok: false, reason: 'order_not_found' });
+  await applyXe(o, d);
+  return send(res, 200, { ok: true, order_id: o.code, status: o.status });
+}
+async function xeSync(o) {
+  let j;
+  try {
+    const r = await fetch(XE_BASE + '/v3/payment_requests/' + encodeURIComponent(o.pay.txId), {
+      headers: { Accept: 'application/json', Authorization: XE_BASIC(), 'api-version': XE_API_V }
+    });
+    if (!r.ok) return;
+    j = await r.json();
+  } catch (e) { return }
+  if (!j || !j.status) return;
+  console.log('Sinkron status Xendit:', o.code, j.status);
+  await applyXe(o, j);
+}
+/* mode test Xendit punya endpoint simulate: bukti bayar tanpa saldo nyata, untuk demo & uji */
+async function xeSimulate(o) {
+  if (!XE_ON) throw err(503, 'Pembayaran online belum diaktifkan.');
+  if (XE_MODE !== 'test') throw err(403, 'Simulasi hanya tersedia saat Xendit mode test.');
+  if (!o.pay || !o.pay.txId) throw err(409, 'Pesanan ini belum punya tagihan Xendit.');
+  const r = await fetch(XE_BASE + '/v3/payment_requests/' + encodeURIComponent(o.pay.txId) + '/simulate', {
+    method: 'POST', headers: xeHdr(), body: JSON.stringify({ amount: Math.round(o.total) })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    console.error('Xendit simulate gagal:', r.status, String(JSON.stringify(j)).slice(0, 300));
+    throw err(502, 'Simulasi pembayaran gagal. Cek kunci API Xendit.');
+  }
+  for (let i = 0; i < 6 && o.status === 'pending'; i++) {
+    await new Promise(ok => setTimeout(ok, 1200));
+    await xeSync(o);
+  }
+  return o;
 }
 function redeem(p, rawCode, ip) {
   const c = String(rawCode || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -574,12 +713,13 @@ const pubPetugas = p => {
 async function api(req, res, u) {
   const m = req.method, p = u.pathname;
   const ip = req.socket.remoteAddress;
-  if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: { gateway: GW_ON, provider: PAY_PROVIDER, mode: PAY_PROVIDER === 'tripay' ? TP_MODE : MT_MODE, clientKey: PAY_PROVIDER === 'midtrans' ? MT_CLIENT_KEY : '', channels: PAY_PROVIDER === 'tripay' ? Object.keys(TP_CH) : Object.keys(GW_CH), cash: true } });
+  if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: { gateway: GW_ON, provider: PAY_PROVIDER, mode: PAY_PROVIDER === 'tripay' ? TP_MODE : PAY_PROVIDER === 'xendit' ? XE_MODE : MT_MODE, clientKey: PAY_PROVIDER === 'midtrans' ? MT_CLIENT_KEY : '', channels: PAY_PROVIDER === 'tripay' ? Object.keys(TP_CH) : PAY_PROVIDER === 'xendit' ? Object.keys(XE_CH) : Object.keys(GW_CH), cash: true } });
   if (m === 'GET' && p === '/api/popularity') { const r = u.searchParams.get('range'); return send(res, 200, popularity(['hari', '7d', 'semua'].includes(r) ? r : '7d')); }
 
   /* notifikasi gateway (body urlencoded, tanpa session) */
   if (m === 'POST' && p === '/api/payments/midtrans/webhook') { limit('gw' + ip, 300, 60e3); return gwNotify(req, res) }
   if (m === 'POST' && p === '/api/payments/tripay/callback') { limit('gw' + ip, 300, 60e3); return tpNotify(req, res) }
+  if (m === 'POST' && p === '/api/payments/xendit/webhook') { limit('gw' + ip, 300, 60e3); return xeNotify(req, res) }
 
   /* pelanggan */
   if (m === 'POST' && p === '/api/orders') {
@@ -609,7 +749,13 @@ async function api(req, res, u) {
     const o = db.orders.find(x => x.id === mm[1]);
     if (!o || !same(o.key, u.searchParams.get('key') || '')) throw err(404, 'Pesanan tidak ditemukan.');
     if (mm[2]) {
-      sse(res); const c = { res, kind: 'order', orderId: o.id }; clients.add(c); req.on('close', () => clients.delete(c));
+      sse(res); const c = { res, kind: 'order', orderId: o.id }; clients.add(c);
+      /* penjaga: halaman tunggu tetap final walau webhook gateway belum terpasang */
+      const tick = setInterval(() => {
+        if (o.status !== 'pending') return clearInterval(tick);
+        gwSync(o).catch(() => { });
+      }, 12000);
+      req.on('close', () => { clearInterval(tick); clients.delete(c) });
       res.write(`event: order\ndata: ${JSON.stringify(pubOrder(o))}\n\n`); return;
     }
     await gwSync(o);
@@ -715,6 +861,16 @@ async function api(req, res, u) {
     /* kasir hanya boleh menandai lunas pesanan tunai; pembayaran online terbit otomatis dari gerbang */
     if (o.method !== CASH_CH && usr.role !== 'admin') throw err(403, 'Pembayaran online terbit otomatis, tidak perlu ditandai manual.');
     await confirmOrder(o, usr); return send(res, 200, pubOrder(o));
+  }
+  /* demo mode test Xendit: bukti bayar lewat endpoint simulate resmi, tanpa saldo nyata */
+  if (p === '/api/admin/gw-simulate' && m === 'POST') {
+    need(req, '__admin__');
+    const o = findOrderByCode((await readBody(req)).code);
+    if (!o) throw err(404, 'Kode pesanan tidak ditemukan.');
+    if (!o.pay || o.pay.provider !== 'xendit') throw err(409, 'Simulasi hanya untuk pesanan dengan gerbang Xendit.');
+    if (o.status !== 'pending') throw err(409, 'Pesanan ini sudah ' + o.status + '.');
+    await xeSimulate(o);
+    return send(res, 200, pubOrder(o));
   }
   if (p === '/api/kasir/history' && m === 'GET') {
     const usr = need(req, 'kasir'); expireOrders();
@@ -849,7 +1005,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x'); let p = decodeURIComponent(u.pathname);
     if (p.startsWith('/api/')) {
-      if (req.method !== 'GET' && !String(req.headers['content-type'] || '').includes('json') && req.method !== 'DELETE' && p !== '/api/payments/midtrans/webhook' && p !== '/api/payments/tripay/callback') throw err(415, 'Content-Type harus JSON');
+      if (req.method !== 'GET' && !String(req.headers['content-type'] || '').includes('json') && req.method !== 'DELETE' && p !== '/api/payments/midtrans/webhook' && p !== '/api/payments/tripay/callback' && p !== '/api/payments/xendit/webhook') throw err(415, 'Content-Type harus JSON');
       return await api(req, res, u);
     }
     let file = PAGES[p.replace(/\/$/, '') || '/'];
