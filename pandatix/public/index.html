@@ -4770,7 +4770,7 @@
       embed: 'https://maps.google.com/maps?q=-7.6703198%2C112.6810375&z=16&hl=id&output=embed'
     };
     /* ---------- state ---------- */
-    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'qris', payNama = '', tab = 'tiket', cur = null, pinSel = null;
+    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'qris', payNama = '', payHp = '', tab = 'tiket', cur = null, pinSel = null;
     let ORDERS = [], WSET = [], PSET = [], TK = [], WT = null;
     let undoBuf = null, undoTimer = null, modalOpen = null;
     const pkQty = {}, wQty = {};
@@ -5408,6 +5408,8 @@
     const chLabel = k => TP_LBL[k] || CH_LEGACY[k] || chOf(k)[1];
     const payLabel = o => (o && o.pay && GWTYPE[String(o.pay.type || '').toLowerCase()]) || chLabel(o && o.method);
     const gwoff = () => !payInfo().gateway;
+    /* metode yang butuh identitas ponsel: tagihan tidak akan terbit tanpa nomor HP */
+    const HPCH = { ovo: 1, linkaja: 1 };
     const selCh = k => { const s = tpSubs(k); payChannel = s.length ? s[0][0] : k; drawPay() };
     const selSub = k => { payChannel = k; drawPay() };
     const calc = () => { const sub = cart.reduce((s, c) => s + ref(c.type, c.id).harga * c.qty, 0); return { sub, fee: cart.length ? CAT.fee : 0, total: sub + (cart.length ? CAT.fee : 0) } };
@@ -5418,12 +5420,13 @@
   <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
     <section class="card box"><h3 class="sh">${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button><div id="pickBox" hidden></div></section>
-    <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div></section>
+    <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="hp">${L('Nomor HP')} <span style="font-size:12px;font-weight:600;color:#64748B">${L('wajib untuk OVO & LinkAja')}</span></label><input class="inp" id="hp" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payHp)}"><span class="errtxt" id="hpE" hidden>${L('Nomor HP wajib diisi untuk metode ini.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
     <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div class="nm"><span>${L('Draf pemesanan')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
     <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button>
   </div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
+      $('#hp').addEventListener('input', e => { payHp = e.target.value; e.target.classList.remove('err'); $('#hpE').hidden = true });
       drawPay();
     }
     let pickOpen = false;
@@ -5522,9 +5525,12 @@
       const cash = isCash(payChannel);
       if (gwoff() && !cash) { toast(L('Pembayaran online belum diaktifkan.'), true); return }
       const nm = $('#nm'); if (nm.value.trim().length < 2) { nm.classList.add('err'); $('#nmE').hidden = false; nm.focus(); nm.style.animation = 'shake .4s'; setTimeout(() => nm.style.animation = '', 450); return }
+      const hpe = $('#hp'), hp = String(hpe.value || '').replace(/\D/g, '');
+      if (HPCH[payChannel] && hp.length < 9) { hpe.classList.add('err'); $('#hpE').hidden = false; hpe.focus(); hpe.style.animation = 'shake .4s'; setTimeout(() => hpe.style.animation = '', 450); return }
+      if (hp && (hp.length < 9 || hp.length > 15)) { hpe.classList.add('err'); $('#hpE').hidden = false; $('#hpE').textContent = L('Nomor HP tidak valid, pakai format 08xxxxxxxxxx.'); hpe.focus(); return }
       const b = $('#pay'); b.disabled = true; b.innerHTML = `<span class="spin" ></span> ${ L('Memproses…') } `;
       try {
-        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), channel: payChannel, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
+        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), hp, channel: payChannel, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
         order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); ordAdd(o); cart = []; saveCart(); payNama = ''; undoBuf = null; cur = o; go('/tunggu');
         openSnap(o);
       }

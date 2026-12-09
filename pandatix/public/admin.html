@@ -78,7 +78,21 @@ function drawGw(){
   const uji=GP.provider==='test'||GP.simulate;
   el.innerHTML=`<span class="tag ${GP.gateway?'':'off'}">${GP.gateway?(uji?'MODE UJI':'LIVE'):'NONAKTIF'}</span>
   <div class="t"><b>Gerbang pembayaran: ${esc(PRN[GP.provider]||GP.provider)}${GP.mode==='test'&&GP.provider!=='test'?' · mode sandbox':''}</b><small>${GP.cash?'Tunai di loket aktif · ':''}${GP.gateway?GP.channels.length+' kanal siap dipakai':'Nyalakan gerbang uji supaya semua kanal bisa dites tanpa uang nyata'}</small></div>
-  ${canSwitch?`<button class="btn ${GP.simulate?'btn-out':''}" id="gwT" onclick="togGw(this)">${GP.simulate?'Matikan Mode Uji':'Aktifkan Mode Uji'}</button>`:''}`;
+  ${canSwitch?`<button class="btn ${GP.simulate?'btn-out':''}" id="gwT" onclick="togGw(this)">${GP.simulate?'Matikan Mode Uji':'Aktifkan Mode Uji'}</button>`:''}
+  <button class="btn-w" id="wipeB" onclick="askWipe(this)">Bersihkan Pesanan</button>`;
+}
+/* ruang berbahaya: ketik kata kuncinya, tidak ada tombol buta */
+function askWipe(b){
+  const el=$('#gw');const n=(D&&D.stats?D.stats.orders:0),tk=(D&&D.stats?D.stats.tickets:0);
+  el.innerHTML=`<div class="t"><b>Kosongkan ${n} pesanan &amp; ${tk} tiket?</b><small>Riwayat keuangan di tab Laporan tetap bisa diunduh. Namanya tidak ikut tersimpan.</small></div>
+  <input class="inp" id="wipeT" placeholder="Ketik HAPUS SEMUA" style="max-width:180px" autocomplete="off">
+  <button class="btn btn-out" onclick="drawGw()">Batal</button><button class="btn" style="background:#DC2626;border-color:#DC2626" id="wipeGo" onclick="doWipe()">Hapus</button>`;
+  $('#wipeT').focus();
+}
+async function doWipe(){
+  const b=$('#wipeGo');if(b)b.disabled=true;
+  try{const r=await api('/api/admin/wipe',{method:'POST',body:{konfirmasi:$('#wipeT').value}});toast(r.removed? r.removed+' pesanan & tiket dibersihkan.':'Tidak ada pesanan yang perlu dibersihkan.');D=await api('/api/admin/overview');draw();drawGw()}
+  catch(e){toast(e.message,true);if(b)b.disabled=false}
 }
 async function togGw(b){
   if(b)b.disabled=true;
@@ -188,7 +202,7 @@ async function delP(id,n){if(!confirm('Hapus petugas '+n+'? Akun ini tidak akan 
 function vStaf(){
   return `<form class="card frm u" onsubmit="addU(event)"><div class="field"><label>Nama</label><input class="inp" id="un" required placeholder="Nama lengkap"></div><div class="field"><label>Username</label><input class="inp" id="uu" required placeholder="kasir02" autocapitalize="none"></div>
   <div class="field"><label>Kata sandi</label><input class="inp" id="up" type="text" required minlength="6" placeholder="min. 6 karakter"></div><div class="field"><label>Peran</label><select class="inp sel" id="ur"><option value="kasir">Kasir</option><option value="keuangan">Staff Keuangan</option></select></div><button class="btn">${ico('plus',18,2.4)} Tambah</button></form>
-  <div class="ul">${D.users.length?D.users.map(u=>`<div class="card ur"><span class="av">${esc(u.name.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())}</span><div class="i"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></div><span class="chip ${u.role==='kasir'?'':'brown'}">${u.role==='kasir'?'Kasir':'Keuangan'}</span><span class="chip ${u.active?'':'red'}">${u.active?'Aktif':'Nonaktif'}</span>
+  <div class="ul">${D.users.length?D.users.map(u=>`<div class="card ur"><span class="av">${esc(u.name.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())}</span><div class="i"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></div><span class="chip ${u.role==='kasir'?'':'brown'}">${u.role==='kasir'?'Kasir':'Keuangan'}</span><span class="chip ${u.active?'':'red'}">${u.active?'Aktif':'Nonaktif'}</span>${u.defPw?'<span class="chip red">Sandi bawaan — ganti sekarang</span>':''}
   <div class="acts"><button class="btn-w" onclick="pwU('${u.id}')">Ganti sandi</button><button class="btn-w" onclick="togU('${u.id}')">${u.active?'Nonaktifkan':'Aktifkan'}</button><button class="btn-w red" onclick="delU('${u.id}')">${ico('trash',14,2)}</button></div></div>`).join(''):'<div class="empty">Belum ada akun.</div>'}</div><p class="hint" style="margin-top:14px">Kasir &amp; staff keuangan masuk melalui <b>/login</b> — cukup username &amp; kata sandi, role terdeteksi otomatis.</p>`;
 }
 async function addU(e){e.preventDefault();try{await api('/api/admin/users',{method:'POST',body:{name:$('#un').value,username:$('#uu').value,password:$('#up').value,role:$('#ur').value}});toast('Akun dibuat');load()}catch(x){toast(x.message,true)}}
