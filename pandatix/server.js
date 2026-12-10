@@ -124,7 +124,7 @@ function canSimulate() {
 }
 /* pengaturan yang diedit dari halaman developer: daftar rekening toko + gambar QRIS statis
    (disimpan di baris state sendiri supaya tidak membebani pembacaan database) */
-let cfg = { bankList: [], qrisImg: null };
+let cfg = { bankList: [], qrisImg: null, waToko: '' };
 const rekOn = () => Array.isArray(cfg.bankList) && cfg.bankList.length > 0;
 /* semua kanal yang disediakan gerbang dibuka untuk pembeli: QRIS, virtual account bank,
    transfer ke rekening toko kalau nomornya sudah diisi, plus tunai di loket */
@@ -221,7 +221,7 @@ async function cfgRead() {
     const r = await fetch(cfgRowUrl(), { headers: sbHeaders() });
     const rows = await r.json().catch(() => []);
     const d = (rows[0] && rows[0].data && rows[0].data.cfg) || null;
-    if (d) cfg = { bankList: Array.isArray(d.bankList) ? d.bankList : [], qrisImg: d.qrisImg || null };
+    if (d) cfg = { bankList: Array.isArray(d.bankList) ? d.bankList : [], qrisImg: d.qrisImg || null, waToko: String(d.waToko || '') };
     cfgAt = Date.now();
   } catch (e) { }
 }
@@ -259,6 +259,129 @@ function rekClean(list) {
     out.push({ bank, no, nama });
   }
   return out;
+}
+/* ---------- WhatsApp: nomor pembeli + pengirim nota ----------
+   nomor dinormalisasi sama seperti Jayanti: 08.. / 8.. / 62.. / +62.. semuanya jadi 62.. */
+function waNorm(s) {
+  let d = String(s || '').replace(/[^\d]/g, '').replace(/^0+/, '');
+  if (!d) return '';
+  if (d.startsWith('62')) d = d.slice(2);
+  if (!/^8\d{7,12}$/.test(d)) return '';
+  return '62' + d;
+}
+const waOn = () => !!(process.env.FONNTE_TOKEN || (process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID));
+/* alamat pengirim bisa diganti lewat env untuk uji; bawaannya milik penyedia aslinya */
+const WA_FONNTE_URL = String(process.env.FONNTE_URL || 'https://api.fonnte.com/send').trim();
+const WA_GRAPH_URL = String(process.env.WHATSAPP_GRAPH_URL || 'https://graph.facebook.com/v20.0').trim().replace(/\/+$/, '');
+const rpIdr = n => 'Rp' + String(Math.max(0, Math.round(+n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function payWayLabel(o) {
+  const ch = String((o.pay && o.pay.channel) || o.method || '');
+  if (ch === CASH_CH) return 'Tunai di loket';
+  if (ch === REK_CH) return 'Transfer rekening toko';
+  if (ch === 'qris' || o.method === 'qris') return 'QRIS';
+  if (o.pay && o.pay.va) return 'Virtual account ' + String(ch).toUpperCase();
+  return 'Transfer bank';
+}
+/* tautan tiket milik pembeli: id + kunci kepemilikan, sama seperti yang dipakai halaman #/tiket.
+   tk dipakai supaya satu tautan membuka satu tiket tertentu, tetap bisa dibuka dari perangkat lain */
+function waTautanTiket(o, origin, tk) {
+  const u = String(origin || '').replace(/\/+$/, '');
+  if (!u) return '';
+  return `${u}/#/tiket?id=${encodeURIComponent(o.id)}&key=${encodeURIComponent(o.key)}&code=${encodeURIComponent(o.code)}`
+    + (tk ? '&tk=' + encodeURIComponent(tk) : '');
+}
+/* teks nota: judul tebal, isi pesanan, lalu satu baris + satu tautan untuk setiap tiket.
+   pesanan rombongan besar diringkas supaya pesan tetap di bawah batas teks WhatsApp */
+const WA_MAKS_TAUTAN = 20;
+function waNotaTeks(o, tickets, origin) {
+  const isi = o.items.slice(0, 6).map(i => `${i.qty}× ${i.name}`).join(', ')
+    + (o.items.length > 6 ? `, +${o.items.length - 6} item lain` : '');
+  const tt = tickets || [];
+  const kepala = ['*NOTA PANDATIX — Wisata Lembah Pandawa*', '',
+    `${o.nota || o.code} · ${o.nama}`,
+    `Total ${rpIdr(o.total)} · ${payWayLabel(o)}`,
+    `Kode pesanan: ${o.code}`, '', `Isi: ${isi}`, ''];
+  const toko = cfg.waToko ? ['Butuh bantuan? Chat toko: wa.me/' + cfg.waToko] : [];
+  const baris = kepala.concat(['Tiket sudah aktif. Tautan di bawah membuka tiket yang dimaksud dari perangkat mana pun:', '']);
+  for (const t of tt.slice(0, WA_MAKS_TAUTAN)) baris.push(`*Tiket ${t.no} — ${t.name}*`, waTautanTiket(o, origin, t.code), '');
+  if (tt.length > WA_MAKS_TAUTAN) baris.push(`Sisanya ${tt.length - WA_MAKS_TAUTAN} tiket ada di daftar tiket pesanan ini:`, waTautanTiket(o, origin), '');
+  baris.push('Pindai QR tiket di pintu masuk wahana.', '', ...toko);
+  const teks = baris.join('\n');
+  /* batas teks WhatsApp 4096 karakter: kalau masih lewat, kirim versi ringkas dengan satu tautan daftar tiket */
+  if (teks.length > 3900) return kepala.concat(['Tiket sudah aktif. Buka daftar tiket lewat tautan ini:', waTautanTiket(o, origin), '', 'Pindai QR tiket di pintu masuk wahana.', '', ...toko]).join('\n');
+  return teks;
+}
+function waAlertTeks(o, tickets, origin) {
+  const isi = o.items.slice(0, 6).map(i => `${i.qty}× ${i.name}`).join(', ')
+    + (o.items.length > 6 ? `, +${o.items.length - 6} item lain` : '');
+  const u = String(origin || '').replace(/\/+$/, '');
+  /* daftar tiket dipotong: pesanan besar tidak boleh melewati batas teks WhatsApp */
+  const kt = tickets || [];
+  return [
+    '*PEMBAYARAN MASUK — PANDATIX*', '',
+    `${o.nota || '-'} · ${o.nama}`,
+    `WA pembeli: ${o.wa || 'tidak diisi'}`,
+    `${rpIdr(o.total)} · ${payWayLabel(o)}`, '',
+    `Isi: ${isi}`,
+    `Tiket: ${kt.length ? (kt.slice(0, WA_MAKS_TAUTAN).map(t => t.code).join(', ') + (kt.length > WA_MAKS_TAUTAN ? ` +${kt.length - WA_MAKS_TAUTAN} lainnya` : '')) : '-'}`, '',
+    u ? `Cek di panel: ${u}/admin (cari ${o.code})` : `Cari ${o.code} di panel admin.`
+  ].join('\n');
+}
+async function waKirim(no, teks) {
+  if (!no) throw new Error('Nomor tujuan kosong');
+  if (process.env.FONNTE_TOKEN) {
+    const res = await fetch(WA_FONNTE_URL, {
+      method: 'POST',
+      headers: { Authorization: String(process.env.FONNTE_TOKEN), 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ target: no, message: teks, delay: '1' }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) throw new Error(`Fonnte ${res.status}`);
+    const j = await res.json().catch(() => null);
+    if (j && j.status === false) throw new Error(j.reason || 'Fonnte menolak pesan');
+    return 'fonnte';
+  }
+  if (process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
+    const res = await fetch(`${WA_GRAPH_URL}/${encodeURIComponent(process.env.WHATSAPP_PHONE_NUMBER_ID)}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messaging_product: 'whatsapp', to: no, type: 'text', text: { preview_url: true, body: teks } }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) throw new Error(`WhatsApp Cloud API ${res.status}`);
+    return 'cloud';
+  }
+  throw new Error('Token WhatsApp belum diisi');
+}
+/* nota dikirim setelah tiket terbit; kegagalan WhatsApp tidak boleh mengganggu pembayaran */
+async function waKirimNota(o, origin) {
+  try {
+    if (!origin) origin = /^[\w.-]+:\d+$|^localhost|^127\./.test(String(o.host || '')) ? `http://${o.host}` : o.host ? `https://${o.host}` : '';
+    if (!o.wa) { o.waStat = 'kosong'; return { terkirim: false, alasan: 'Nomor WhatsApp tidak diisi.' } }
+    if (!waOn()) { o.waStat = 'tanpa-token'; return { terkirim: false, alasan: 'Token WhatsApp belum diisi.' } }
+    const tickets = ordTickets(o);
+    let err1 = null;
+    const mulai = Date.now();
+    try { await waKirim(o.wa, waNotaTeks(o, tickets, origin)); } catch (e) { err1 = e }
+    /* function hosting punya plafun waktu: alarm ke toko dilewati kalau pengiriman nota sudah lama berjalan */
+    if (cfg.waToko && cfg.waToko !== o.wa && Date.now() - mulai < 4500) {
+      try { await waKirim(cfg.waToko, waAlertTeks(o, tickets, origin)) } catch (e) { err1 = err1 || e }
+    }
+    o.waStat = err1 ? 'gagal' : 'ok'; o.waAt = Date.now();
+    if (err1) console.error('[pandatix] Gagal mengirim nota WhatsApp:', err1.message);
+    return { terkirim: !err1, alasan: err1 ? err1.message : undefined };
+  } catch (e) {
+    console.error('[pandatix] Pengirim nota WhatsApp error:', e);
+    o.waStat = 'gagal'; o.waAt = Date.now();
+    return { terkirim: false, alasan: 'Gagal mengirim nota.' };
+  }
+}
+function waInput(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  const n = waNorm(s);
+  if (!n) throw err(400, 'Nomor WhatsApp tidak valid, contoh 081234567890.');
+  return n;
 }
 async function loadDatabase() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error('SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib diatur.');
@@ -575,6 +698,9 @@ function pubOrder(o, withTickets = true, staff = false) {
     status: o.status, createdAt: o.createdAt, confirmedAt: o.confirmedAt || null, confirmedByName: o.confirmedByName || null
   };
   if (o.pay) r.pay = { channel: o.pay.channel || o.method, status: o.pay.status || null, type: o.pay.type || null, va: o.pay.va || null, qr: o.pay.qr || null, rek: o.pay.rek || null, fraud: o.pay.fraud || null, at: o.pay.at || null, flag: o.pay.flag || null, provider: o.pay.provider || (o.pay.token ? 'midtrans' : null), sandbox: o.pay.sandbox || null, err: staff ? (o.pay.err || null) : null };
+  /* status pengiriman saja yang boleh dibaca pembeli; nomornya cuma untuk layar staf */
+  r.waStat = o.waStat || null;
+  if (staff) { r.wa = o.wa || null; r.waAt = o.waAt || null }
   if (withTickets && o.status === 'confirmed') r.tickets = ordTickets(o).map(pubTicket);
   if (withTickets && o.pay) { r.pay = r.pay || {}; r.pay.token = o.pay.token || null; r.pay.link = o.pay.link || null }
   return r;
@@ -582,6 +708,8 @@ function pubOrder(o, withTickets = true, staff = false) {
 function createOrder(body, host) {
   const nama = String(body.nama || '').trim().slice(0, 60);
   if (nama.length < 2) throw err(400, 'Nama lengkap wajib diisi.');
+  const wa = waInput(body.wa);
+  if (!wa) throw err(400, 'Nomor WhatsApp wajib diisi supaya nota bisa dikirim.');
   const channel = String(body.channel || '').trim().toLowerCase();
   const known = TP_CH[channel] || XE_CH[channel] || TEST_CH[channel];
   if (channel !== CASH_CH && !chAccept(channel)) throw err(400, (known || xeBroken.has(channel)) ? 'Metode ini sedang tidak tersedia, pilih yang lain ya.' : 'Pilih metode pembayaran.');
@@ -599,7 +727,7 @@ function createOrder(body, host) {
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   let c; do { const n = String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); c = `PTX-${n.slice(0, 4)}-${n.slice(4)}` } while (db.orders.some(o => o.code === c));
   const o = {
-    id: rnd(9), key: rnd(18), code: c, nama, host: String(host || '').slice(0, 120),
+    id: rnd(9), key: rnd(18), code: c, nama, wa, host: String(host || '').slice(0, 120),
     method: famOf(channel), items, subtotal, fee: ADMIN_FEE, total: subtotal + ADMIN_FEE,
     status: 'pending', createdAt: Date.now(),
     /* transfer ke rekening toko menyimpan salinan daftar rekening saat itu: instruksi tidak berubah di tengah jalan */
@@ -670,6 +798,12 @@ async function confirmOrder(o, user, revived) {
       db.tickets.push({ code: c, orderId: o.id, no, total, type: it.type, refId: it.refId, name: it.name, price: it.price, rides, usage: {}, validDate: dayKey(now) });
     }
   }
+  save();
+  emit(c => c.kind === 'staff', 'order', { id: o.id });
+  emit(c => c.kind === 'order' && c.orderId === o.id, 'order', pubOrder(o));
+  /* nota dikirim ke WhatsApp pembeli setelah tiket terbit dan ditunggu: di fungsi serverless proses bisa
+     dibekukan begitu respons keluar, jadi kiriman yang tidak ditunggu berisiko hilang. hasilnya baru disimpan */
+  await waKirimNota(o);
   save();
   emit(c => c.kind === 'staff', 'order', { id: o.id });
   emit(c => c.kind === 'order' && c.orderId === o.id, 'order', pubOrder(o));
@@ -1622,7 +1756,8 @@ async function api(req, res, u) {
       aktif: db.orders.filter(o => ['pending', 'failed', 'expired'].includes(o.status)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 14)
         .map(o => ({ code: o.code, nama: o.nama, total: o.total, kanal: (o.pay && o.pay.channel) || o.method, status: o.status, menit: Math.max(0, Math.round((Date.now() - (o.createdAt || 0)) / 60000)), tiket: ordTickets(o).length })),
       tickets: db.tickets.length, scans: db.scans.length, archive: (db.archive || []).length,
-      bankList: cfg.bankList, qris: cfg.qrisImg ? '/api/qris-qr.png' : null, qrisKB: cfg.qrisImg ? Math.round(cfg.qrisImg.length * 0.75 / 1024) : 0
+      bankList: cfg.bankList, qris: cfg.qrisImg ? '/api/qris-qr.png' : null, qrisKB: cfg.qrisImg ? Math.round(cfg.qrisImg.length * 0.75 / 1024) : 0,
+      waToko: cfg.waToko || '', waOn: waOn(), notaOk: db.orders.filter(o => o.waStat === 'ok').length, notaGagal: db.orders.filter(o => o.waStat === 'gagal').length
     });
   }
   if (m === 'POST' && p === '/api/dev/mode-uji') {
@@ -1669,6 +1804,25 @@ async function api(req, res, u) {
     await cfgWrite();
     emit(c => c.kind === 'staff', 'paycfg', { bank: cfg.bankList.length });
     return send(res, 200, { bankList: cfg.bankList, channels: offerList(gateNow()) });
+  }
+  /* nomor WhatsApp toko: dipakai untuk pemberitahuan pembayaran masuk + sapaan bantuan di nota pembeli */
+  if (m === 'POST' && p === '/api/dev/wa') {
+    const b = await readBody(req);
+    const v = String(b.wa || '').trim();
+    cfg.waToko = v ? waInput(v) : '';
+    await cfgWrite();
+    return send(res, 200, { waToko: cfg.waToko, waOn: waOn() });
+  }
+  /* uji kirim: membuktikan token WhatsApp benar tanpa harus menunggu pesanan nyata */
+  if (m === 'POST' && p === '/api/dev/wa-test') {
+    limit('dewatest' + ip, 5, 60e3);
+    const b = await readBody(req);
+    const no = waInput(b.wa);
+    if (!no) throw err(400, 'Isi nomor WhatsApp tujuan dulu.');
+    if (!waOn()) throw err(503, 'Token WhatsApp belum diisi: isi FONNTE_TOKEN atau WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID di environment hosting.');
+    try { await waKirim(no, '*PANDATIX*\n\nPengiriman WhatsApp sudah tersambung. Nota pesanan akan masuk otomatis ke nomor pembeli setelah pembayaran lunas.') }
+    catch (e) { throw err(502, 'Pengirim menolak pesan: ' + String(e.message || e).slice(0, 160)) }
+    return send(res, 200, { ok: true });
   }
   if (m === 'POST' && p === '/api/dev/qris-img') {
     /* gambar QRIS asli berukuran ratusan KB: badan permintaan boleh lebih besar dari batas umum */

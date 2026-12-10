@@ -3433,6 +3433,24 @@
           letter-spacing: -.02em
         }
 
+        .wasent {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          margin-top: 12px;
+          padding: 12px 14px;
+          border-radius: 14px;
+          background: var(--p-cont);
+          color: var(--p-dark);
+          font-size: 13.5px;
+          font-weight: 600;
+          line-height: 1.45
+        }
+
+        .wasent svg {
+          flex: 0 0 auto
+        }
+
         .chip.blue {
           background: #E3F1F6;
           color: var(--ocean)
@@ -3997,6 +4015,19 @@
           flex-direction: column;
           gap: 15px;
           animation: fadeUp .5s both
+        }
+
+        /* tiket yang dituju lewat tautan nota: dibingkai hijau + denyut singkat supaya langsung ketemu */
+        .tk.hit {
+          outline: 2px solid var(--p);
+          outline-offset: 3px;
+          animation: fadeUp .5s both, tkHit 1.15s ease-out 2
+        }
+
+        @keyframes tkHit {
+          0% { box-shadow: 0 0 0 0 rgba(27, 107, 68, .42) }
+          60% { box-shadow: 0 0 0 12px rgba(27, 107, 68, 0) }
+          100% { box-shadow: 0 0 0 0 rgba(27, 107, 68, 0) }
         }
 
         .tk .top {
@@ -5008,7 +5039,7 @@
     </div>
   </div>
   <script src="/vendor/qrcode.js"></script>
-  <script src="/common.js?v=glass4"></script>
+  <script src="/common.js?v=glass5"></script>
   <script src="/peta.js"></script>
   <script>
     /* ---------- tempat ---------- */
@@ -5022,7 +5053,7 @@
       embed: 'https://maps.google.com/maps?q=-7.6703198%2C112.6810375&z=16&hl=id&output=embed'
     };
     /* ---------- state ---------- */
-    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'qris', payNama = '', tab = 'tiket', cur = null, pinSel = null;
+    let CAT = null, cart = [], order = null, ES = null, curCat = 'all', payChannel = 'qris', payNama = '', payWa = '', tab = 'tiket', cur = null, pinSel = null, tkFocus = '', tkGeser = false, tkPadamT = null;
     let ORDERS = [], WSET = [], PSET = [], TK = [], WT = null;
     let undoBuf = null, undoTimer = null, modalOpen = null;
     const pkQty = {}, wQty = {};
@@ -5679,17 +5710,19 @@
     const calc = () => { const sub = cart.reduce((s, c) => s + ref(c.type, c.id).harga * c.qty, 0); return { sub, fee: cart.length ? CAT.fee : 0, total: sub + (cart.length ? CAT.fee : 0) } };
     function pgBayar() {
       cart = cart.filter(c => ref(c.type, c.id)); saveCart();
+      if (!payWa) payWa = ls.get('ptx_wa') || '';
       if (!cart.length && !undoBuf) { toast(L('Keranjang masih kosong. Pilih wahana dulu.'), true); return go('/') }
       app.innerHTML = `<div class="page narrow"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
     <section class="card box"><h3 class="sh">${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button><div id="pickBox" hidden></div></section>
-    <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span><p class="hint">${L('Cukup nama — kami tidak meminta nomor telepon.')} ${L('Kode pesanan jadi bukti bayar di loket.')}</p></div></section>
+    <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span><p class="hint">${L('Nomornya dipakai untuk mengirim nota dan tiketmu otomatis begitu pembayaran lunas.')} ${L('Kode pesanan jadi bukti bayar di loket.')}</p></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
     <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div class="nm"><span>${L('Draf pemesanan')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
     <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button>
   </div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
+      $('#wa').addEventListener('input', e => { const c = e.target; c.value = c.value.replace(/[^\d+\s-]/g, ''); payWa = c.value; c.classList.remove('err'); $('#waE').hidden = true });
       drawPay();
     }
     let pickOpen = false;
@@ -5789,15 +5822,19 @@
       if (!$('#ols')) { go('/bayar'); return }
       drawPay(); toast(L('Item dikembalikan ke pesanan.'));
     }
+    /* aturan nomor yang sama dipakai browser dan server: 08.. / 8.. / 62.. / +62.. semuanya jadi 62.. */
+    function waNorm(s) { let d = String(s || '').replace(/\D/g, '').replace(/^0+/, ''); if (d.startsWith('62')) d = d.slice(2); return /^8\d{7,12}$/.test(d) ? '62' + d : '' }
     async function bayar() {
       if (!cart.length) return;
       const cash = isCash(payChannel);
       if (gwoff() && !cash) { toast(L('Pembayaran online belum diaktifkan.'), true); return }
       const nm = $('#nm'); if (nm.value.trim().length < 2) { nm.classList.add('err'); $('#nmE').hidden = false; nm.focus(); nm.style.animation = 'shake .4s'; setTimeout(() => nm.style.animation = '', 450); return }
+      const wa = $('#wa'), noWa = waNorm(wa.value);
+      if (!noWa) { $('#waE').textContent = wa.value.replace(/\D/g, '') ? L('Nomor WhatsApp tidak valid, contoh 081234567890.') : L('Nomor WhatsApp wajib diisi, contoh 081234567890.'); wa.classList.add('err'); $('#waE').hidden = false; wa.focus(); wa.style.animation = 'shake .4s'; setTimeout(() => wa.style.animation = '', 450); return }
       const b = $('#pay'); b.disabled = true; b.innerHTML = `<span class="spin" ></span> ${ L('Memproses…') } `;
       try {
-        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), channel: payChannel, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
-        order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); ordAdd(o); cart = []; saveCart(); payNama = ''; undoBuf = null; cur = o; go('/tunggu');
+        const o = await api('/api/orders', { method: 'POST', body: { nama: nm.value.trim(), wa: noWa, channel: payChannel, items: cart.map(c => ({ type: c.type, id: c.id, qty: c.qty })) } });
+        order = { id: o.id, key: o.key, code: o.code }; ls.set('ptx_order', order); ls.set('ptx_wa', noWa); ordAdd(o); cart = []; saveCart(); payNama = ''; payWa = noWa; undoBuf = null; cur = o; go('/tunggu');
         openSnap(o);
       }
       catch (e) { toast(e.message, true); b.disabled = false; b.innerHTML = L('Bayar sekarang') + ' ' + ico('right', 18, 2.6) }
@@ -6126,6 +6163,8 @@
         const id = qp.get('id'), key = qp.get('key');
         if (id && key) { order = { id, key, code: qp.get('code') || null }; ls.set('ptx_order', order); ordAdd(order) }
       }
+      /* tautan per tiket dari nota: halaman ini dibuka lalu kartu tiket yang dimaksud disorot */
+      if (qp && qp.get('tk')) { tkFocus = String(qp.get('tk')).slice(0, 24); tkGeser = false; tkPadam(12000) }
       /* cari dulu di dalam mesin: pesanan lunas yang masih punya tiket selalu tampil */
       if (!order) {
         stopES();
@@ -6146,7 +6185,7 @@
         await loadWallet();
         if (cur.status !== 'confirmed') { stopES(); return go('/tunggu') }
       }
-      tab = 'tiket'; pinSel = null; mergeTK(); drawTiket(true);
+      tab = 'tiket'; pinSel = null; mergeTK(); drawTiket(true); fokTk(10);
       subscribe(o => { if (o.status === 'confirmed') { cur = o; mergeTK(); drawTiket(false); if (tab === 'peta') drawTab(false) } });
       /* pesanan lain dipakai di HP/staf berbeda: segarkan dompet berkala saat halamannya terbuka */
       WT = setInterval(async () => {
@@ -6178,9 +6217,28 @@
     }
     const vdate = d => fDate(Date.parse(d + 'T12:00:00Z'), true);
     const rideTxt = t => { const u = t.rides.filter(r => r.used).length; return u === 0 ? [L('Siap Pakai'), ''] : u === t.rides.length ? [L('Terpakai'), 'brown'] : [L(`${u}/${t.rides.length} Terpakai`), 'brown'] };
+    /* sorot tiket yang dituju tautan nota. Kartu bisa digambar ulang beberapa kali saat dompet termuat,
+       jadi sorotan dipasang lewat tkHTML (bukan classList) dan dipadamkan setelah jeda tertentu */
+    function tkPadam(ms) {
+      clearTimeout(tkPadamT);
+      tkPadamT = setTimeout(() => {
+        tkFocus = ''; tkGeser = false;
+        const x = document.querySelector('.tk.hit'); if (x) x.classList.remove('hit');
+      }, ms);
+    }
+    function fokTk(kiri) {
+      if (!tkFocus) return;
+      const el = document.querySelector('.tk[data-tk="' + (window.CSS && CSS.escape ? CSS.escape(tkFocus) : tkFocus) + '"]');
+      if (el) {
+        if (!tkGeser) { tkGeser = true; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200) }
+        tkPadam(4200);
+        return;
+      }
+      if (kiri > 0) setTimeout(() => fokTk(kiri - 1), 420);
+    }
     function tkHTML(t, i) {
       const [st, cl] = rideTxt(t), all = t.rides.length > 0 && t.rides.every(r => r.used);
-      return `<article class="card tk ${all ? 'used' : ''}" style="animation-delay:${i * 90}ms"><div class="top"><span>${L('TIKET')} #${t.no} · PANDATIX</span><span class="chip ${cl}">${st}</span></div>
+      return `<article class="card tk ${all ? 'used' : ''}${tkFocus && tkFocus === t.code ? ' hit' : ''}" data-tk="${esc(t.code)}" style="animation-delay:${i * 90}ms"><div class="top"><span>${L('TIKET')} #${t.no} · PANDATIX</span><span class="chip ${cl}">${st}</span></div>
   <div><h3>${esc(txName(t.name))}</h3><div class="vd">${L('Berlaku untuk 1 orang')} · ${vdate(t.validDate)}</div></div>
   <div class="row"><div><small>${L('Pemesan')}</small><b>${esc(t.pemesan || cur.nama)}</b></div><div><small>${L('Tiket ke-')}</small><b>${t.no} ${L('dari')} ${t.total}</b></div><div style="text-align:right"><small>${L('Harga')}</small><b class="pr">${rp(t.price)}</b></div></div>
   ${t.rides.length > 1 ? `<div class="rides">${t.rides.map(r => `<span class="rd ${r.used ? 'u' : ''}">${r.used ? ico('check', 12, 3) : ''}${esc(rowName(r))}</span>`).join('')}</div>` : ''}
@@ -6255,6 +6313,8 @@
     ${o.items.map(i => `<div class="nr"><span>${esc(txName(i.name))} × ${i.qty}</span><b>${rp(i.price * i.qty)}</b></div>`).join('')}
     <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(payLabel(o))}</span></div>
     <div class="nt"><span>${L('Total dibayar')}</span><b>${rp(o.total)}</b></div></div>
+    ${o.waStat === 'ok' ? `<div class="wasent">${ico('check', 16, 2.6)}<span>${L('Nota sudah dikirim otomatis ke nomor WhatsApp pesanan ini.')}</span></div>`
+      : waNorm(ls.get('ptx_wa') || '') ? `<button class="btn block again" onclick="waShare(this)">${ico('chat', 17, 2.2)} ${L('Kirim nota ke WhatsApp')}</button>` : ''}
     <button class="btn btn-out block again" onclick="dlNota(this)">${ico('dl', 17, 2.2)} ${L('Download nota (JPG)')}</button>
     <button class="btn btn-out block again" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Pesan tiket lagi')}</button>`
       }
@@ -6338,6 +6398,30 @@
       btn.disabled = true; const h = btn.innerHTML;
       btn.innerHTML = `<span class="spin" style="border-color:var(--p-200);border-top-color:var(--p)"></span> ${L('Mengunduh…')}`;
       try { save(await notaBlob(cur), `NOTA-${cur.nota || cur.code}.jpg`) } catch (e) { toast(L('Gagal mengunduh nota.'), true) } finally { btn.disabled = false; btn.innerHTML = h }
+    }
+    /* salinan nota yang sama dengan yang dikirim server — dipakai tombol berbagi saat kirim otomatis belum berhasil */
+    function waNotaTeks(o) {
+      const isi = o.items.slice(0, 6).map(i => `${i.qty}× ${txName(i.name)}`).join(', ') + (o.items.length > 6 ? `, +${o.items.length - 6} item lain` : '');
+      const tt = TK.length ? TK : (o.tickets || []);
+      const base = location.origin + '/#/tiket?id=' + encodeURIComponent(o.id) + '&key=' + encodeURIComponent(o.key) + '&code=' + encodeURIComponent(o.code);
+      const baris = ['*NOTA PANDATIX — Wisata Lembah Pandawa*', '', `${o.nota || o.code} · ${o.nama}`,
+        `Total ${rp(o.total)} · ${payLabel(o)}`, `Kode pesanan: ${o.code}`, '', `Isi: ${isi}`, '',
+        'Tiket sudah aktif. Tautan di bawah membuka tiket yang dimaksud dari perangkat mana pun:', ''];
+      for (const t of tt.slice(0, 20)) baris.push(`*Tiket ${t.no} — ${txName(t.name)}*`, base + '&tk=' + encodeURIComponent(t.code), '');
+      if (tt.length > 20) baris.push(`Sisanya ${tt.length - 20} tiket ada di daftar tiket pesanan ini:`, base, '');
+      baris.push('Pindai QR tiket di pintu masuk wahana.');
+      const teks = baris.join('\n');
+      /* batas panjang teks WhatsApp + URL wa.me: pesanan sangat besar pakai satu tautan daftar tiket */
+      if (teks.length > 3000) return ['*NOTA PANDATIX — Wisata Lembah Pandawa*', '', `${o.nota || o.code} · ${o.nama}`,
+        `Total ${rp(o.total)} · ${payLabel(o)}`, `Kode pesanan: ${o.code}`, '', `Isi: ${isi}`, '',
+        'Tiket sudah aktif. Buka daftar tiket lewat tautan ini:', base].join('\n');
+      return teks;
+    }
+    function waShare(btn) {
+      const no = waNorm(ls.get('ptx_wa') || '');
+      const u = 'https://wa.me/' + (no || '') + '?text=' + encodeURIComponent(waNotaTeks(cur));
+      try { window.open(u, '_blank', 'noopener') } catch (e) { }
+      if (btn) { const h = btn.innerHTML; btn.innerHTML = ico('check', 17, 2.4) + ' ' + L('Nota dibuka di WhatsApp'); setTimeout(() => { btn.innerHTML = h }, 2600) }
     }
     const mqPark = matchMedia('(max-width:719px)');
     mqPark.addEventListener('change', () => { const m = $('#parkModal'); if (m && m.classList.contains('show')) fillParkModal(); else if (tab === 'peta' && $('#tbody')) drawTab(false) });

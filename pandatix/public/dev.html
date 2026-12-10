@@ -200,7 +200,7 @@ function draw(){
   shell(false);
   $('#outB').hidden=false;
   $('#main').innerHTML=`<div class="ttl"><div><h1>Kontrol Developer</h1><p>Semua pengaturan pembayaran dan kebersihan data ada di sini. Tombol yang menghapus data selalu meminta Anda mengetik ulang kata konfirmasinya.</p></div></div>
-  <div class="dev">${barS()}${duoS()}${pnKon()}${pnTiket()}${pnQris()}${pnRek()}${pnReset()}${pnGw()}</div>`;
+  <div class="dev">${barS()}${duoS()}${pnKon()}${pnTiket()}${pnQris()}${pnWa()}${pnRek()}${pnReset()}${pnGw()}</div>`;
   wire();
 }
 function barS(){
@@ -276,6 +276,18 @@ function pnQris(){
       </div>
     </div>
     <div class="note">${ico('info',15,2.2)}<span>Ukuran tersimpan: <b>${S.qris?n(S.qrisKB)+' KB':'belum ada'}</b>. Gambar ini tampil di layar <b>Transfer Bank &rarr; Rekening Toko</b> milik pembeli, sebagai jalan lain selain transfer manual. Pakai potongan QRIS asli dari bank atau aggregator Anda, jangan tangkapan layar yang terpotong.</span></div>
+  </section>`;
+}
+/* ===== G2. WhatsApp: nomor toko + uji kirim nota ===== */
+function pnWa(){
+  return `<section class="card pnl"><div class="pnl-h"><div><h3>WhatsApp Nota</h3><p>Nomor toko dan uji kirim nota otomatis ke pembeli.</p></div></div>
+    <div class="field"><label for="waToko">Nomor WhatsApp toko</label><input class="inp" id="waToko" inputmode="tel" maxlength="16" placeholder="cth. 081234567890" value="${esc(S.waToko||'')}">
+      <div class="fnmx">Dipakai untuk pemberitahuan "pembayaran masuk" dan tertulis di nota pembeli sebagai kontak bantuan. Kosongkan untuk mematikan keduanya.</div></div>
+    <div class="field"><label for="waUji">Nomor untuk pesan uji</label><input class="inp" id="waUji" inputmode="tel" maxlength="16" placeholder="cth. 081234567890">
+      <div class="fnmx">Isi nomor HP Anda sendiri, lalu tekan Uji Kirim untuk memastikan pengirimnya bekerja.</div></div>
+    <div class="rekacts"><button class="btn" id="waSave">${ico('check',18,2.4)}Simpan nomor</button>
+      <button class="btn btn-out" id="waTest">${ico('chat',18,2.4)}Uji Kirim</button></div>
+    <div class="note">${ico('info',15,2.2)}<span>Pengirim: <b>${S.waOn?'sudah terhubung (Fonnte / WhatsApp Cloud API)':'belum ada token'}</b>. Nota terkirim <b>${n(S.notaOk||0)}</b>, gagal <b>${n(S.notaGagal||0)}</b>. Token diisi di environment hosting (<b>FONNTE_TOKEN</b> atau <b>WHATSAPP_TOKEN</b> + <b>WHATSAPP_PHONE_NUMBER_ID</b>), tidak lewat halaman ini. Nomor pembeli tersimpan aman: hanya tampil di layar staf, tidak pernah di halaman publik.</span></div>
   </section>`;
 }
 /* ===== G. rekening transfer toko ===== */
@@ -455,6 +467,25 @@ async function runQrDel(){
   }catch(e){ if(!e.handled) toast(e.message,true) }
   const b2=$('#qrDel'); if(b2){b2.disabled=false;b2.innerHTML=ico('trash',18,2.2)+'Hapus gambar'}
 }
+async function runWaSave(){
+  const b=$('#waSave'), i=$('#waToko'); if(!b||!i)return;
+  const h=b.innerHTML, no=i.value.trim(); b.disabled=true; b.innerHTML='Menyimpan…';
+  try{
+    const r=await dev('/api/dev/wa',{method:'POST',body:{wa:no}});
+    S.waToko=r.waToko; S.waOn=r.waOn;
+    toast(r.waToko?'Nomor toko tersimpan: '+r.waToko+'.':'Nomor toko dikosongkan, pemberitahuan ke toko dimatikan.');
+    await loadState();
+  }catch(e){ if(!e.handled) toast(e.message,true) }
+  const x=$('#waSave'); if(x){x.disabled=false;x.innerHTML=h}
+}
+async function runWaTest(){
+  const b=$('#waTest'), i=$('#waUji'); if(!b||!i)return;
+  const no=i.value.trim(); if(!no){toast('Isi nomor untuk pesan uji dulu.',true);return}
+  const h=b.innerHTML; b.disabled=true; b.innerHTML='Mengirim…';
+  try{ await dev('/api/dev/wa-test',{method:'POST',body:{wa:no}}); toast('Pesan uji terkirim ke '+no+'.') }
+  catch(e){ if(!e.handled) toast(e.message,true) }
+  const x=$('#waTest'); if(x){x.disabled=false;x.innerHTML=h}
+}
 function wire(){
   $('#rfB').onclick=async e=>{ const b=$('#rfB'); if(b){b.disabled=true;b.innerHTML=ico('refresh',16,2)+'Memuat…'}; await loadState(); const x=$('#rfB'); if(x){x.disabled=false;x.innerHTML=ico('refresh',16,2)+'Muat Ulang'} };
   $('#swUji').onclick=togUji;
@@ -469,6 +500,8 @@ function wire(){
   $('#gwB').onclick=doProbe;
   $('#qrUp').onclick=runQrUp;
   $('#qrDel').onclick=runQrDel;
+  $('#waSave').onclick=runWaSave;
+  $('#waTest').onclick=runWaTest;
   $('#qrF').onchange=()=>{ const f=qrFile(); $('#qrFn').textContent=f?(f.name+' · '+Math.round(f.size/1024)+' KB · '+(f.type||'gambar')):'Format PNG, JPG, atau WEBP. Maksimal 2 MB.' };
   $('#rekAdd').onclick=()=>{
     if(REKS.length>=12){ toast('Maksimal 12 rekening.',true); return }

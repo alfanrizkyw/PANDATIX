@@ -44,7 +44,8 @@ leaf:'<path d="M11 20A7 7 0 0 1 4 13c0-6 7-10 16-10 0 9-4 16-9 17z"/><path d="M4
 globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.4 3 14.6 0 18M12 3c-3 3.4-3 14.6 0 18"/>',
 bank:'<path d="M3 21h18"/><path d="M6 21v-8M10 21v-8M14 21v-8M18 21v-8"/><path d="M12 3 20 8H4z"/>',
 store:'<path d="M3 6l1.4-3h15.2L21 6"/><path d="M4.5 6v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V6"/><path d="M3 6h18"/><path d="M9.5 20v-6h5v6"/>',
-chevd:'<path d="m6 9 6 6 6-6"/>'
+chevd:'<path d="m6 9 6 6 6-6"/>',
+chat:'<path d="M21 14.5a2.5 2.5 0 0 1-2.5 2.5H8l-4 4V5.5A2.5 2.5 0 0 1 6.5 3h12A2.5 2.5 0 0 1 21 5.5z"/>'
 };
 const ico=(n,s=18,sw=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${IC[n]||''}</svg>`;
 const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
