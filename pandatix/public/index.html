@@ -6404,17 +6404,18 @@
       const isi = o.items.slice(0, 6).map(i => `${i.qty}× ${txName(i.name)}`).join(', ') + (o.items.length > 6 ? `, +${o.items.length - 6} item lain` : '');
       const tt = TK.length ? TK : (o.tickets || []);
       const base = location.origin + '/#/tiket?id=' + encodeURIComponent(o.id) + '&key=' + encodeURIComponent(o.key) + '&code=' + encodeURIComponent(o.code);
-      const baris = ['*NOTA PANDATIX — Wisata Lembah Pandawa*', '', `${o.nota || o.code} · ${o.nama}`,
-        `Total ${rp(o.total)} · ${payLabel(o)}`, `Kode pesanan: ${o.code}`, '', `Isi: ${isi}`, '',
-        'Tiket sudah aktif. Tautan di bawah membuka tiket yang dimaksud dari perangkat mana pun:', ''];
+      const kepala = ['*E-TIKET PANDATIX — Wisata Lembah Pandawa*', 'Pembayaran Berhasil ✅', '',
+        `Terima kasih, *${o.nama}*, atas pembayarannya. E-tiket sudah aktif dan siap digunakan.`, '',
+        `- *No. Nota:* ${o.nota || o.code}`, `- *Kode Pesanan:* ${o.code}`,
+        `- *Total Bayar:* ${rp(o.total)} (${payLabel(o)})`, `- *Rincian:* ${isi}`, '', '*Akses E-Tiket Anda:*', ''];
+      const ekor = ['_Instruksi: Buka tautan di atas (dapat diakses dari perangkat mana pun) dan tunjukkan kode QR kepada petugas di pintu masuk wahana. Selamat berwisata, dan ditunggu pemesanan tiket selanjutnya ya!_'];
+      const baris = kepala.slice();
       for (const t of tt.slice(0, 20)) baris.push(`*Tiket ${t.no} — ${txName(t.name)}*`, base + '&tk=' + encodeURIComponent(t.code), '');
-      if (tt.length > 20) baris.push(`Sisanya ${tt.length - 20} tiket ada di daftar tiket pesanan ini:`, base, '');
-      baris.push('Pindai QR tiket di pintu masuk wahana.');
+      if (tt.length > 20) baris.push(`_Sisanya ${tt.length - 20} tiket ada di daftar tiket pesanan ini:_`, base, '');
+      baris.push(...ekor);
       const teks = baris.join('\n');
       /* batas panjang teks WhatsApp + URL wa.me: pesanan sangat besar pakai satu tautan daftar tiket */
-      if (teks.length > 3000) return ['*NOTA PANDATIX — Wisata Lembah Pandawa*', '', `${o.nota || o.code} · ${o.nama}`,
-        `Total ${rp(o.total)} · ${payLabel(o)}`, `Kode pesanan: ${o.code}`, '', `Isi: ${isi}`, '',
-        'Tiket sudah aktif. Buka daftar tiket lewat tautan ini:', base].join('\n');
+      if (teks.length > 3000) return kepala.concat([base, '', ...ekor]).join('\n');
       return teks;
     }
     function waShare(btn) {

@@ -297,18 +297,20 @@ function waNotaTeks(o, tickets, origin) {
   const isi = o.items.slice(0, 6).map(i => `${i.qty}× ${i.name}`).join(', ')
     + (o.items.length > 6 ? `, +${o.items.length - 6} item lain` : '');
   const tt = tickets || [];
-  const kepala = ['*NOTA PANDATIX — Wisata Lembah Pandawa*', '',
-    `${o.nota || o.code} · ${o.nama}`,
-    `Total ${rpIdr(o.total)} · ${payWayLabel(o)}`,
-    `Kode pesanan: ${o.code}`, '', `Isi: ${isi}`, ''];
-  const toko = cfg.waToko ? ['Butuh bantuan? Chat toko: wa.me/' + cfg.waToko] : [];
-  const baris = kepala.concat(['Tiket sudah aktif. Tautan di bawah membuka tiket yang dimaksud dari perangkat mana pun:', '']);
+  const kepala = ['*E-TIKET PANDATIX — Wisata Lembah Pandawa*', 'Pembayaran Berhasil ✅', '',
+    `Terima kasih, *${o.nama}*, atas pembayarannya. E-tiket sudah aktif dan siap digunakan.`, '',
+    `- *No. Nota:* ${o.nota || o.code}`,
+    `- *Kode Pesanan:* ${o.code}`,
+    `- *Total Bayar:* ${rpIdr(o.total)} (${payWayLabel(o)})`,
+    `- *Rincian:* ${isi}`, '', '*Akses E-Tiket Anda:*', ''];
+  const ekor = ['_Instruksi: Buka tautan di atas (dapat diakses dari perangkat mana pun) dan tunjukkan kode QR kepada petugas di pintu masuk wahana. Selamat berwisata, dan ditunggu pemesanan tiket selanjutnya ya!_'];
+  const baris = kepala.slice();
   for (const t of tt.slice(0, WA_MAKS_TAUTAN)) baris.push(`*Tiket ${t.no} — ${t.name}*`, waTautanTiket(o, origin, t.code), '');
-  if (tt.length > WA_MAKS_TAUTAN) baris.push(`Sisanya ${tt.length - WA_MAKS_TAUTAN} tiket ada di daftar tiket pesanan ini:`, waTautanTiket(o, origin), '');
-  baris.push('Pindai QR tiket di pintu masuk wahana.', '', ...toko);
+  if (tt.length > WA_MAKS_TAUTAN) baris.push(`_Sisanya ${tt.length - WA_MAKS_TAUTAN} tiket ada di daftar tiket pesanan ini:_`, waTautanTiket(o, origin), '');
+  baris.push(...ekor);
   const teks = baris.join('\n');
   /* batas teks WhatsApp 4096 karakter: kalau masih lewat, kirim versi ringkas dengan satu tautan daftar tiket */
-  if (teks.length > 3900) return kepala.concat(['Tiket sudah aktif. Buka daftar tiket lewat tautan ini:', waTautanTiket(o, origin), '', 'Pindai QR tiket di pintu masuk wahana.', '', ...toko]).join('\n');
+  if (teks.length > 3900) return kepala.concat([waTautanTiket(o, origin), '', ...ekor]).join('\n');
   return teks;
 }
 function waAlertTeks(o, tickets, origin) {
@@ -355,14 +357,14 @@ function waQrUrl(o, t, origin) {
 const WA_MAKS_FOTO = 3;
 function waSesiTeks(o, origin) {
   const sesi = waTautanSesi(o, origin);
-  const baris = ['*PANDATIX — Wisata Lembah Pandawa*', '',
-    `${o.nota || o.code} · ${o.nama}`, `Total ${rpIdr(o.total)} · ${payWayLabel(o)}`,
-    `Kode pesanan: ${o.code}`, '',
-    'Lanjutkan pembayaran lewat tautan ini. Kalau browser atau HP-mu tidak menyimpan sesi, tautan ini tetap membuka pesanan yang sama:',
-    sesi, '',
-    'Status pembayaran di halaman itu ikut berubah sendiri begitu uangnya masuk, dan tiketnya terkirim ke nomor ini.', ''];
-  if (cfg.waToko) baris.push('Butuh bantuan? Chat toko: wa.me/' + cfg.waToko);
-  return baris.filter(x => x !== undefined).join('\n').slice(0, 3500);
+  return ['*PANDATIX — Wisata Lembah Pandawa*', 'Menunggu Pembayaran ⏳', '',
+    `Halo *${o.nama}*, terima kasih telah melakukan pemesanan. Pembayarannya ditunggu segera yaa agar pesanan dapat langsung diproses. Silakan selesaikan pembayaran sesuai rincian berikut:`, '',
+    `- *Kode Pesanan:* ${o.code}`,
+    `- *Total Tagihan:* ${rpIdr(o.total)}`,
+    `- *Metode:* ${payWayLabel(o)}`, '',
+    '*Tautan Pembayaran:*', sesi, '',
+    '_Catatan: Tautan ini dapat diakses kembali dari perangkat mana pun. Status pembayaran akan diperbarui secara otomatis setelah transaksi berhasil, dan e-tiket akan langsung dikirimkan ke nomor WhatsApp ini._'
+  ].join('\n').slice(0, 3500);
 }
 async function waKirimSesi(o, origin) {
   const hn = () => ordNow(o);
