@@ -6306,7 +6306,7 @@
       app.innerHTML = `<div class="page narrow tiket-page">
   <h1 class="tk-title">${L('Tiket kamu sudah terbit')}</h1>
   <p class="tk-sub">${L('Setiap tiket punya QR sendiri. Klik Download untuk mengunduh kartu tiket lengkap.')}</p>
-  <button class="btn block dlall" id="dlall" onclick="dlAll()">${ico('dl', 18, 2.2)} ${L('Download semua tiket (JPG)')}</button>
+  <button class="btn block dlall" id="dlall" onclick="dlAll()">${ico('dl', 18, 2.2)} ${L('Download semua tiket')}</button>
   <div class="seg2" data-t="${tab}" role="tablist"><span class="knob"></span>
     <button role="tab" data-tab="tiket" class="${tab === 'tiket' ? 'on' : ''}" onclick="setTab('tiket')">${L('Tiket')}</button>
     <button role="tab" data-tab="nota" class="${tab === 'nota' ? 'on' : ''}" onclick="setTab('nota')">${L('Nota')}</button></div>
@@ -6361,13 +6361,12 @@
       }
       else if (tab === 'nota') {
         const M = chOf(o.method);
-        b.innerHTML = `<div class="card pnota"><div class="h"><h3>${L('Nota Pemesanan')}</h3><span class="chip">${L('Lunas')}</span></div>
+        b.innerHTML = `<div class="card pnota"><div class="h"><h3>${L('Nota Pemesanan')}</h3></div>
     <div class="meta"><div><small>${L('Nomor Pesanan')}</small><b>${o.nota}</b></div><div style="text-align:right"><small>${L('Waktu Transaksi')}</small><span>${fDate(o.confirmedAt)}, ${fTime(o.confirmedAt).replace('.', ':')}</span></div></div>
     ${o.items.map(i => `<div class="nr"><span>${esc(txName(i.name))} × ${i.qty}</span><b>${rp(i.price * i.qty)}</b></div>`).join('')}
     <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(payLabel(o))}</span></div>
     <div class="nt"><span>${L('Total dibayar')}</span><b>${rp(o.total)}</b></div></div>
-    ${o.waStat === 'ok' ? `<div class="wasent">${ico('check', 16, 2.6)}<span>${L('Nota sudah dikirim otomatis ke nomor WhatsApp pesanan ini.')}</span></div>`
-      : waNorm(ls.get('ptx_wa') || '') ? `<button class="btn block again" onclick="waShare(this)">${ico('chat', 17, 2.2)} ${L('Kirim nota ke WhatsApp')}</button>` : ''}
+    ${o.waStat !== 'ok' && waNorm(ls.get('ptx_wa') || '') ? `<button class="btn block again" onclick="waShare(this)">${ico('chat', 17, 2.2)} ${L('Kirim nota ke WhatsApp')}</button>` : ''}
     <button class="btn btn-out block again" onclick="dlNota(this)">${ico('dl', 17, 2.2)} ${L('Download nota (JPG)')}</button>
     <button class="btn btn-out block again" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Pesan tiket lagi')}</button>`
       }
