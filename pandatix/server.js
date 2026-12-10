@@ -327,38 +327,94 @@ function waAlertTeks(o, tickets, origin) {
     u ? `Cek di panel: ${u}/admin (cari ${o.code})` : `Cari ${o.code} di panel admin.`
   ].join('\n');
 }
-async function waKirim(no, teks) {
+/* tautan sesi pembayaran: pembeli yang browsernya tidak menyimpan sesi tetap bisa membuka layar bayar
+   dan statusnya. halaman #/tunggu mengambil ulang pesanan dari server, jadi statusnya mengikuti keadaan asli */
+function waTautanSesi(o, origin) {
+  const u = String(origin || '').replace(/\/+$/, '');
+  if (!u) return '';
+  return `${u}/#/tunggu?id=${encodeURIComponent(o.id)}&key=${encodeURIComponent(o.key)}&code=${encodeURIComponent(o.code)}`;
+}
+/* gambar QR tiket: kodenya sama yang dipindai di pintu masuk, dibuat server supaya bisa dikirim sebagai foto */
+const QR_CACHE = new Map();
+async function qrPng(text) {
+  const hit = QR_CACHE.get(text); if (hit) return hit;
+  let QR = null;
+  try { QR = require('qrcode') } catch (e) { return null }
+  try {
+    const buf = await QR.toBuffer(String(text), { margin: 1, width: 420, errorCorrectionLevel: 'M' });
+    if (QR_CACHE.size > 80) QR_CACHE.clear();
+    QR_CACHE.set(text, buf);
+    return buf;
+  } catch (e) { return null }
+}
+function waQrUrl(o, t, origin) {
+  const u = String(origin || '').replace(/\/+$/, '');
+  if (!u) return '';
+  return `${u}/api/qr/${encodeURIComponent(t.code)}?key=${encodeURIComponent(o.key)}`;
+}
+const WA_MAKS_FOTO = 3;
+function waSesiTeks(o, origin) {
+  const sesi = waTautanSesi(o, origin);
+  const baris = ['*PANDATIX — Wisata Lembah Pandawa*', '',
+    `${o.nota || o.code} · ${o.nama}`, `Total ${rpIdr(o.total)} · ${payWayLabel(o)}`,
+    `Kode pesanan: ${o.code}`, '',
+    'Lanjutkan pembayaran lewat tautan ini. Kalau browser atau HP-mu tidak menyimpan sesi, tautan ini tetap membuka pesanan yang sama:',
+    sesi, '',
+    'Status pembayaran di halaman itu ikut berubah sendiri begitu uangnya masuk, dan tiketnya terkirim ke nomor ini.', ''];
+  if (cfg.waToko) baris.push('Butuh bantuan? Chat toko: wa.me/' + cfg.waToko);
+  return baris.filter(x => x !== undefined).join('\n').slice(0, 3500);
+}
+async function waKirimSesi(o, origin) {
+  const hn = () => ordNow(o);
+  try {
+    if (!waOn()) { hn().waSesi = 'tanpa-token'; return }
+    if (!o.wa || !waTautanSesi(o, origin)) { hn().waSesi = o.wa ? 'tanpa-origin' : 'kosong'; return }
+    await waKirim(o.wa, waSesiTeks(o, origin), '', 2600);
+    hn().waSesi = 'ok'; save();
+  } catch (e) {
+    hn().waSesi = 'gagal'; save();
+    console.error('[pandatix] Gagal mengirim tautan bayar:', e && e.message);
+  }
+}
+async function waKirim(no, teks, att, ms) {
   if (!no) throw new Error('Nomor tujuan kosong');
   if (process.env.FONNTE_TOKEN) {
+    const badan = { target: no, message: teks, delay: '1' };
+    if (att) badan.url = att;
     const res = await fetch(WA_FONNTE_URL, {
       method: 'POST',
       headers: { Authorization: String(process.env.FONNTE_TOKEN), 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ target: no, message: teks, delay: '1' }),
-      signal: AbortSignal.timeout(6000),
+      body: new URLSearchParams(badan),
+      signal: AbortSignal.timeout(ms || 6000),
     });
     if (!res.ok) throw new Error(`Fonnte ${res.status}`);
     const j = await res.json().catch(() => null);
     if (j && j.status === false) throw new Error(j.reason || 'Fonnte menolak pesan');
     return 'fonnte';
   }
-  if (process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
-    const res = await fetch(`${WA_GRAPH_URL}/${encodeURIComponent(process.env.WHATSAPP_PHONE_NUMBER_ID)}/messages`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messaging_product: 'whatsapp', to: no, type: 'text', text: { preview_url: true, body: teks } }),
-      signal: AbortSignal.timeout(6000),
-    });
+    if (process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
+      const msg = att
+        ? { type: 'image', image: { link: att, caption: teks } }
+        : { type: 'text', text: { preview_url: true, body: teks } };
+      const res = await fetch(`${WA_GRAPH_URL}/${encodeURIComponent(process.env.WHATSAPP_PHONE_NUMBER_ID)}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messaging_product: 'whatsapp', to: no, ...msg }),
+        signal: AbortSignal.timeout(ms || 6000),
+      });
     if (!res.ok) throw new Error(`WhatsApp Cloud API ${res.status}`);
     return 'cloud';
   }
   throw new Error('Token WhatsApp belum diisi');
 }
+/* status WhatsApp disimpan ke objek pesanan yang sedang dipakai: salinan lama bisa tertukar saat state disatukan */
+function ordNow(o) { return db.orders.find(x => x && x.id === o.id) || o }
 /* nota dikirim setelah tiket terbit; kegagalan WhatsApp tidak boleh mengganggu pembayaran */
 async function waKirimNota(o, origin) {
   try {
     if (!origin) origin = /^[\w.-]+:\d+$|^localhost|^127\./.test(String(o.host || '')) ? `http://${o.host}` : o.host ? `https://${o.host}` : '';
-    if (!o.wa) { o.waStat = 'kosong'; return { terkirim: false, alasan: 'Nomor WhatsApp tidak diisi.' } }
-    if (!waOn()) { o.waStat = 'tanpa-token'; return { terkirim: false, alasan: 'Token WhatsApp belum diisi.' } }
+    if (!o.wa) { ordNow(o).waStat = 'kosong'; return { terkirim: false, alasan: 'Nomor WhatsApp tidak diisi.' } }
+    if (!waOn()) { ordNow(o).waStat = 'tanpa-token'; return { terkirim: false, alasan: 'Token WhatsApp belum diisi.' } }
     const tickets = ordTickets(o);
     let err1 = null;
     const mulai = Date.now();
@@ -367,12 +423,24 @@ async function waKirimNota(o, origin) {
     if (cfg.waToko && cfg.waToko !== o.wa && Date.now() - mulai < 4500) {
       try { await waKirim(cfg.waToko, waAlertTeks(o, tickets, origin)) } catch (e) { err1 = err1 || e }
     }
-    o.waStat = err1 ? 'gagal' : 'ok'; o.waAt = Date.now();
+    /* foto QR per tiket dikirim terakhir: paket WhatsApp yang menolak lampiran tidak boleh membuat nota teks hilang */
+    let imgErr = null;
+    for (const t of tickets.slice(0, WA_MAKS_FOTO)) {
+      if (Date.now() - mulai > 9000) { imgErr = imgErr || 'waktu pengiriman habis'; break }
+      const url = waQrUrl(o, t, origin);
+      if (!url || !(await qrPng(t.code))) { imgErr = imgErr || 'gambar QR tidak tersedia'; break }
+      const teks = `*QR TIKET ${t.no} — ${t.name}*\nKode: ${t.code}\nBuka tiket: ${waTautanTiket(o, origin, t.code)}`;
+      try { await waKirim(o.wa, teks, url, 4000) } catch (e) { imgErr = e.message; break }
+    }
+    const hn = ordNow(o);
+    hn.waQr = imgErr ? 'gagal' : 'ok';
+    hn.waStat = err1 ? 'gagal' : 'ok'; hn.waAt = Date.now();
     if (err1) console.error('[pandatix] Gagal mengirim nota WhatsApp:', err1.message);
     return { terkirim: !err1, alasan: err1 ? err1.message : undefined };
   } catch (e) {
     console.error('[pandatix] Pengirim nota WhatsApp error:', e);
-    o.waStat = 'gagal'; o.waAt = Date.now();
+    const hn = ordNow(o);
+    hn.waStat = 'gagal'; hn.waAt = Date.now();
     return { terkirim: false, alasan: 'Gagal mengirim nota.' };
   }
 }
@@ -1535,8 +1603,23 @@ async function api(req, res, u) {
       markPayFail(o, e);
       return send(res, 201, { ...pubOrder(o), key: o.key });
     }
+    /* tautan sesi pembayaran dikirim begitu tagihan terbit: pembeli yang browsernya tidak menyimpan sesi tetap bisa lanjut */
+    await waKirimSesi(o, originOf(req));
     emit(c => c.kind === 'staff', 'order', { id: o.id });
     return send(res, 201, { ...pubOrder(o), key: o.key });
+  }
+  /* gambar QR tiket untuk lampiran WhatsApp: sama seperti tautan tiket, kunci pesanan wajib ikut */
+  const mq = p.match(/^\/api\/qr\/([\w-]{4,24})$/);
+  if (mq) {
+    if (m !== 'GET') throw err(404, 'Tidak ditemukan');
+    limit('qr' + ip, 240, 60e3);
+    const tk = db.tickets.find(x => x.code === mq[1] && tkSah(x));
+    const oq = tk ? db.orders.find(x => x.id === tk.orderId) : null;
+    if (!oq || !same(oq.key, u.searchParams.get('key') || '')) throw err(404, 'Tiket tidak ditemukan.');
+    const buf = await qrPng(tk.code);
+    if (!buf) throw err(500, 'Gambar QR tidak bisa dibuat.');
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Length': buf.length });
+    return res.end(buf);
   }
   /* tombol "sudah bayar" di halaman tunggu: menyelesaikan pesanan tanpa uang nyata, hanya saat mode uji */
   let mm = p.match(/^\/api\/orders\/([\w-]+)\/simulate$/);
