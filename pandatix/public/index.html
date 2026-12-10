@@ -2835,65 +2835,89 @@
         }
 
         .ol {
-          display: grid;
-          grid-template-columns: 48px 1fr auto;
-          grid-template-rows: auto auto;
-          column-gap: 12px;
-          row-gap: 10px;
+          display: flex;
           align-items: center;
-          padding: 12px 14px;
-          border: 1.5px solid var(--line);
-          border-radius: 16px;
-          background: #FAFDFB
+          gap: 12px;
+          padding: 6px 0;
+        }
+
+        .ol + .ol {
+          margin-top: 8px;
+          padding-top: 14px;
+          border-top: 1px solid var(--line);
         }
 
         .ol .th {
-          grid-column: 1;
-          grid-row: 1;
           width: 48px;
           height: 48px;
           border-radius: 12px;
           background-color: var(--p-cont);
           background-size: cover;
-          background-position: center
+          background-position: center;
+          flex-shrink: 0;
         }
 
         .ol .i {
-          grid-column: 2;
-          grid-row: 1;
-          min-width: 0
+          flex: 1;
+          min-width: 0;
         }
 
         .ol b {
           display: block;
           font-size: 14.5px;
-          line-height: 1.25
+          font-weight: 700;
+          line-height: 1.25;
+          color: var(--ink);
         }
 
         .ol span {
-          font-size: 12px;
-          color: var(--ink-2)
-        }
-
-        .ol .a {
-          grid-column: 3;
-          grid-row: 1;
-          text-align: right;
-          font-weight: 800;
-          font-size: 15px;
-          color: var(--ink);
-          white-space: nowrap
+          display: block;
+          font-size: 12.5px;
+          color: var(--ink-3);
+          margin-top: 2px;
         }
 
         .ol .q {
-          grid-column: 1 / -1;
-          grid-row: 2;
           display: flex;
           align-items: center;
-          justify-content: flex-end;
-          gap: 8px;
-          padding-top: 8px;
-          border-top: 1px solid var(--line)
+          flex-shrink: 0;
+        }
+
+        .ol .stepper {
+          background: #EEF6F0;
+          border-color: #DFECE3;
+        }
+
+        .pk-more-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin-top: 14px;
+          padding-top: 14px;
+          border-top: 1px solid var(--line);
+        }
+
+        .pk-more-row b {
+          display: block;
+          font-size: 14.5px;
+          font-weight: 700;
+          color: var(--ink);
+          line-height: 1.25;
+        }
+
+        .pk-more-row span {
+          display: block;
+          font-size: 12.5px;
+          color: var(--ink-3);
+          margin-top: 2px;
+        }
+
+        .pk-more-row .btn-sm {
+          min-height: 36px;
+          padding: 0 18px;
+          font-size: 13px;
+          flex-shrink: 0;
         }
 
         .del.del-ic {
@@ -3169,16 +3193,16 @@
 
         .mo {
           display: grid;
-          grid-template-columns: 48px minmax(0, 1fr) 22px;
+          grid-template-columns: 44px minmax(0, 1fr) 22px;
           align-items: center;
           gap: 14px;
-          min-height: 76px;
-          padding: 13px 15px 13px 13px;
+          min-height: 74px;
+          padding: 14px 16px;
           border-radius: 16px;
-          border: 1.5px solid var(--line-2);
-          background: var(--bg);
+          border: 1px solid #E2EBE4;
+          background: #fff;
           text-align: left;
-          transition: border-color .16s, background .16s, box-shadow .16s;
+          transition: border-color .16s, background .16s;
           width: 100%
         }
 
@@ -3187,21 +3211,21 @@
         }
 
         .mo .mi {
-          width: 48px;
-          height: 48px;
-          border-radius: 13px;
-          background: var(--p-cont);
+          width: 44px;
+          height: 44px;
+          border-radius: 50%;
+          background: #EBF5EE;
           color: var(--p);
           display: grid;
           place-items: center;
           flex-shrink: 0;
-          transition: background .16s
+          transition: background .16s, box-shadow .16s
         }
 
         .mo .tx {
           display: flex;
           flex-direction: column;
-          gap: 3px;
+          gap: 2px;
           min-width: 0
         }
 
@@ -3213,15 +3237,17 @@
         }
 
         .mo b {
-          font-size: 14.5px;
+          font-size: 15px;
           font-weight: 700;
-          line-height: 1.2;
-          white-space: nowrap
+          line-height: 1.25;
+          color: var(--ink);
+          white-space: nowrap;
+          transition: color .16s
         }
 
         .mo .sb {
           font-size: 12.5px;
-          color: var(--ink-2);
+          color: var(--ink-3);
           line-height: 1.35;
           overflow-wrap: anywhere
         }
@@ -3231,33 +3257,42 @@
           width: 22px;
           height: 22px;
           border-radius: 50%;
-          border: 2px solid var(--line-2);
+          border: 1.5px solid #CFD8D2;
+          background: #fff;
           flex-shrink: 0;
           transition: border-color .16s, background .16s
         }
 
         .mo.on {
-          border-color: var(--p);
-          box-shadow: 0 0 0 1px var(--p) inset;
-          background: linear-gradient(180deg, #fff, var(--p-cont))
+          border: 1.5px solid var(--p);
+          background: #F4FAF6
         }
 
         .mo.on .mi {
           background: #fff;
-          color: var(--p-dark)
+          color: var(--p);
+          box-shadow: 0 1px 3px rgba(18, 72, 46, .08)
+        }
+
+        .mo.on b {
+          color: var(--p)
+        }
+
+        .mo.on .sb {
+          color: var(--ink-2)
         }
 
         .mo.on .rd {
           border-color: var(--p);
-          background: var(--p)
+          background: #fff
         }
 
         .mo.on .rd::after {
           content: "";
           position: absolute;
-          inset: 3px;
+          inset: 4px;
           border-radius: 50%;
-          background: #fff
+          background: var(--p)
         }
 
         .subs {
@@ -3374,7 +3409,16 @@
         .nota .nh {
           display: flex;
           justify-content: space-between;
-          align-items: center
+          align-items: center;
+          padding-bottom: 12px;
+          border-bottom: 1px solid var(--line);
+          margin-bottom: 12px
+        }
+
+        .nota .nh span {
+          font-size: 12.5px;
+          color: var(--ink-3);
+          font-weight: 500
         }
 
         .nota h3 {
@@ -3966,9 +4010,9 @@
           box-shadow: none;
         }
 
-        .seg2 {
+        .seg3 {
           display: grid;
-          grid-template-columns: repeat(2, 1fr);
+          grid-template-columns: repeat(3, 1fr);
           background: #fff;
           border: 1px solid var(--line);
           border-radius: 999px;
@@ -3979,7 +4023,7 @@
           height: 42px;
         }
 
-        .seg2 button {
+        .seg3 button {
           height: 100%;
           border-radius: 999px;
           font-weight: 700;
@@ -3994,23 +4038,27 @@
           gap: 6px;
         }
 
-        .seg2 button.on {
+        .seg3 button.on {
           color: #fff;
         }
 
-        .seg2 .knob {
+        .seg3 .knob {
           position: absolute;
           top: 0;
           bottom: 0;
           left: 0;
-          width: 50%;
+          width: 33.3333%;
           border-radius: 999px;
           background: #175A39;
           transition: transform .32s cubic-bezier(.4, 1.25, .5, 1);
         }
 
-        .seg2[data-t="nota"] .knob {
+        .seg3[data-t="nota"] .knob {
           transform: translateX(100%);
+        }
+
+        .seg3[data-t="peta"] .knob {
+          transform: translateX(200%);
         }
 
         .tkts {
@@ -5768,10 +5816,10 @@
       app.innerHTML = `<div class="page narrow"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
-    <section class="card box"><h3 class="sh">${L('Ringkasan pesanan')}</h3><div id="ols"></div><button class="btn btn-out block" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${ico('plusc', 17, 2.2)} ${L('Pilih wahana lain')}</button><div id="pickBox" hidden></div></section>
-    <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span><p class="hint">${L('Nomornya dipakai untuk mengirim nota dan tiketmu otomatis begitu pembayaran lunas.')} ${L('Kode pesanan jadi bukti bayar di loket.')}</p></div></section>
+    <section class="card box"><h3 class="sh">${L('Ringkasan pesanan')}</h3><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="togglePick()" aria-expanded="false" aria-controls="pickBox">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
+    <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
-    <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div class="nm"><span>${L('Draf pemesanan')}</span><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
+    <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
     <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button>
   </div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
@@ -5785,7 +5833,7 @@
       const b = $('#pickBtn'), box = $('#pickBox');
       if (!b || !box) return;
       b.setAttribute('aria-expanded', String(pickOpen));
-      b.innerHTML = pickOpen ? ico('xc', 17, 2.2) + ' ' + L('Tutup pilihan wahana') : ico('plusc', 17, 2.2) + ' ' + L('Pilih wahana lain');
+      b.innerHTML = pickOpen ? L('Tutup') : L('Tambah');
       box.hidden = !pickOpen;
       if (pickOpen && !box.dataset.ready) { box.dataset.ready = '1'; renderPick() }
     }
@@ -5814,7 +5862,7 @@
       const empty = !cart.length;
       $('#ols').innerHTML = empty ? `<p class="ecart">${L('Keranjang kosong. Tambahkan wahana atau urungkan penghapusan.')}</p>` : cart.map((c, i) => {
         const r = ref(c.type, c.id), nm = itemName(r);
-        return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)} / tiket</span></div><div class="q"><button type="button" class="del del-ic" onclick="rmCart(${i})" aria-label="${L('Hapus ' + nm + ' dari pesanan')}">${ico('trash', 15, 2.2)}</button>${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><div class="a">${rp(r.harga * c.qty)}</div></div>`
+        return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)}</span></div><div class="q">${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div></div>`
       }).join('');
       const off = gwoff(), fams = famsOn();
       /* kanal yang tidak disediakan gerbang tidak ditampilkan sama sekali; pilihan lama dipindah ke kanal pertama yang ada */
@@ -5828,8 +5876,7 @@
         const sb = s.length ? (c[0] === 'bank' ? [va.length ? 'Virtual Account: ' + va.join(' · ') : '', rek ? 'Rekening toko' : ''].filter(Boolean).join(' + ') : s.map(x => x[1]).join(' · ')) : c[2];
         return `<button class="mo ${on ? 'on' : ''}" ${lock ? 'disabled' : ''} onclick="selCh('${c[0]}')" aria-pressed="${on}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(sb)}</span></span><span class="rd" aria-hidden="true"></span></button>` + (on ? chips(c[0]) + (payChannel === 'rekening' ? '<div id="rekPrev" class="rekbox rekprev" hidden></div>' : '') : '');
       }).join('')
-        + (off ? `<div class="gwnote">${ico('info', 16, 2.2)} <span>${L('Pembayaran online belum diaktifkan. Kamu tetap bisa pesan dan bayar tunai di loket.')}</span></div>`
-            : `<div class="gwnote">${ico('shield', 16, 2.2)} <span>${L('Pembayaran diproses aman dan otomatis. Begitu uang masuk, tiket langsung terbit — tidak perlu antre di loket.')}</span></div>`);
+        + (off ? `<div class="gwnote">${ico('info', 16, 2.2)} <span>${L('Pembayaran online belum diaktifkan. Kamu tetap bisa pesan dan bayar tunai di loket.')}</span></div>` : '');
       if (payChannel === 'rekening') fillRek();
       drawTotals();
     }
@@ -5845,16 +5892,13 @@
     }
     function cartQty(d, el, i) {
       const c = cart[i]; if (!c) return;
+      if (d === -1 && c.qty <= 1) return rmCart(i);
       const empty = el && el.value === '';
       c.qty = empty ? c.qty : (el ? clampQ(el.value) : clampQ(c.qty + d));
       if (empty) return;
       const inp = $('#cq_' + i + ' input'); if (inp) inp.value = c.qty;
       if (d) bump('cq_' + i);
       saveCart();
-      const row = $$('#ols .ol')[i], r = ref(c.type, c.id);
-      if (row) {
-        row.querySelector('.a').textContent = rp(r.harga * c.qty);
-      }
       drawTotals();
     }
     function rmCart(i) {
@@ -6302,18 +6346,19 @@
     }
     function drawTiket(first) {
       const sc = window.scrollY;
-      if (tab !== 'tiket' && tab !== 'nota') tab = 'tiket';
+      if (tab !== 'tiket' && tab !== 'nota' && tab !== 'peta') tab = 'tiket';
       app.innerHTML = `<div class="page narrow tiket-page">
   <h1 class="tk-title">${L('Tiket kamu sudah terbit')}</h1>
   <p class="tk-sub">${L('Setiap tiket punya QR sendiri. Klik Download untuk mengunduh kartu tiket lengkap.')}</p>
   <button class="btn block dlall" id="dlall" onclick="dlAll()">${ico('dl', 18, 2.2)} ${L('Download semua tiket')}</button>
-  <div class="seg2" data-t="${tab}" role="tablist"><span class="knob"></span>
+  <div class="seg3" data-t="${tab}" role="tablist"><span class="knob"></span>
     <button role="tab" data-tab="tiket" class="${tab === 'tiket' ? 'on' : ''}" onclick="setTab('tiket')">${L('Tiket')}</button>
-    <button role="tab" data-tab="nota" class="${tab === 'nota' ? 'on' : ''}" onclick="setTab('nota')">${L('Nota')}</button></div>
+    <button role="tab" data-tab="nota" class="${tab === 'nota' ? 'on' : ''}" onclick="setTab('nota')">${L('Nota')}</button>
+    <button role="tab" data-tab="peta" class="${tab === 'peta' ? 'on' : ''}" onclick="setTab('peta')">${L('Peta')}</button></div>
   <div id="tbody"></div></div>`;
       drawTab(first); window.scrollTo({ top: sc, behavior: 'instant' });
     }
-    function setTab(t) { tab = t; const s = $('.seg2'); if (!s) return; s.dataset.t = t; $$('button', s).forEach(b => b.classList.toggle('on', b.dataset.tab === t)); drawTab(true) }
+    function setTab(t) { tab = t; const s = $('.seg3'); if (!s) return; s.dataset.t = t; $$('button', s).forEach(b => b.classList.toggle('on', b.dataset.tab === t)); drawTab(true) }
     function myRides() {
       const mine = new Set(), used = new Set();
       const src = TK.length ? TK : (cur && cur.tickets) || [];
