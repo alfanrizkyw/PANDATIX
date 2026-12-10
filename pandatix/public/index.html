@@ -3924,104 +3924,117 @@
         }
 
         /* tiket */
-        .ok-e {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: var(--p);
-          font-weight: 800;
-          font-size: 12.5px;
-          letter-spacing: .06em;
-          text-transform: uppercase;
-          margin-top: 8px
+        .tiket-page {
+          max-width: 520px;
+          padding-top: 22px;
+          padding-bottom: 44px;
         }
 
-        .ok-e svg {
-          animation: pop .6s both
+        .tk-title {
+          font-size: 28px;
+          line-height: 1.15;
+          font-weight: 800;
+          letter-spacing: -.03em;
+          color: var(--ink);
+          margin: 0 0 8px;
+        }
+
+        .tk-sub {
+          color: var(--ink-2);
+          font-size: 13.5px;
+          line-height: 1.45;
+          margin: 0 0 18px;
         }
 
         .dlall {
-          margin: 16px 0 14px
+          margin: 0 0 14px;
+          min-height: 46px;
+          background: #175A39;
+          box-shadow: none;
+          font-size: 14px;
+          font-weight: 700;
         }
 
-        .cnt {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: var(--p);
-          font-weight: 800;
-          font-size: 13px;
-          margin-bottom: 20px
+        .dlall:hover {
+          background: #1B6B44;
+          box-shadow: none;
         }
 
-        .seg3 {
+        .dlall:active {
+          background: #12482E;
+          transform: translateY(1px);
+          box-shadow: none;
+        }
+
+        .seg2 {
           display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          background: var(--bg);
-          border: 1.5px solid var(--line);
+          grid-template-columns: repeat(2, 1fr);
+          background: #fff;
+          border: 1px solid var(--line);
           border-radius: 999px;
-          padding: 4px;
-          margin-bottom: 20px;
-          position: relative
+          padding: 0;
+          margin-bottom: 18px;
+          position: relative;
+          overflow: hidden;
+          height: 42px;
         }
 
-        .seg3 button {
-          height: 44px;
+        .seg2 button {
+          height: 100%;
           border-radius: 999px;
-          font-weight: 800;
+          font-weight: 700;
           font-size: 13.5px;
-          color: var(--ink-2);
+          color: var(--ink-3);
           position: relative;
           z-index: 1;
-          transition: color .25s;
+          transition: color .22s ease;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 6px
+          gap: 6px;
         }
 
-        .seg3 button.on {
-          color: #fff
+        .seg2 button.on {
+          color: #fff;
         }
 
-        .seg3 .knob {
+        .seg2 .knob {
           position: absolute;
-          top: 4px;
-          bottom: 4px;
-          left: 4px;
-          width: calc(33.333% - 4px);
+          top: 0;
+          bottom: 0;
+          left: 0;
+          width: 50%;
           border-radius: 999px;
-          background: linear-gradient(180deg, #1F7449, #165A38);
-          transition: transform .35s cubic-bezier(.4, 1.3, .5, 1);
-          box-shadow: 0 3px 0 #0F3F28
+          background: #175A39;
+          transition: transform .32s cubic-bezier(.4, 1.25, .5, 1);
         }
 
-        .seg3[data-t="nota"] .knob {
-          transform: translateX(100%)
-        }
-
-        .seg3[data-t="peta"] .knob {
-          transform: translateX(200%)
+        .seg2[data-t="nota"] .knob {
+          transform: translateX(100%);
         }
 
         .tkts {
           display: grid;
-          gap: 16px
+          gap: 16px;
         }
 
         .tk {
-          padding: 20px 22px;
+          padding: 18px 20px 20px;
           display: flex;
           flex-direction: column;
-          gap: 15px;
-          animation: fadeUp .5s both
+          gap: 14px;
+          border-radius: 20px;
+          border: 1px solid #E2EBE4;
+          background: #fff;
+          box-shadow: 0 2px 10px -4px rgba(18, 72, 46, .06);
+          animation: fadeUp .45s both;
         }
 
         /* tiket yang dituju lewat tautan nota: dibingkai hijau + denyut singkat supaya langsung ketemu */
         .tk.hit {
           outline: 2px solid var(--p);
           outline-offset: 3px;
-          animation: fadeUp .5s both, tkHit 1.15s ease-out 2
+          animation: fadeUp .5s both, tkHit 1.15s ease-out 2;
         }
 
         @keyframes tkHit {
@@ -4030,105 +4043,145 @@
           100% { box-shadow: 0 0 0 0 rgba(27, 107, 68, 0) }
         }
 
+        .tk-head {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        }
+
         .tk .top {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          font-size: 11.5px;
-          font-weight: 800;
+          font-size: 11px;
+          font-weight: 600;
           letter-spacing: .04em;
-          color: var(--ink-2)
+          color: var(--ink-3);
+          text-transform: uppercase;
         }
 
         .tk h3 {
-          font-size: 25px;
-          line-height: 1.1;
-          margin-bottom: 4px
-        }
-
-        .tk .vd {
-          font-size: 13.5px;
-          color: var(--ink-2)
+          font-size: 21px;
+          font-weight: 800;
+          line-height: 1.18;
+          letter-spacing: -.02em;
+          color: var(--ink);
+          margin: 0;
         }
 
         .tk .row {
           display: flex;
           justify-content: space-between;
-          gap: 10px;
-          border-top: 1px solid var(--line);
-          padding-top: 14px
+          align-items: flex-end;
+          gap: 12px;
+          border-top: 1px solid #EAEFEB;
+          padding-top: 14px;
         }
 
         .tk .row small {
           display: block;
-          font-size: 12px;
-          color: var(--ink-2);
-          margin-bottom: 3px
+          font-size: 11.5px;
+          font-weight: 500;
+          color: var(--ink-3);
+          margin-bottom: 2px;
         }
 
         .tk .row b {
-          font-size: 15px
+          font-size: 14.5px;
+          font-weight: 700;
+          color: var(--ink);
         }
 
         .tk .row .pr {
           color: var(--p);
-          font-size: 18px
+          font-size: 16.5px;
+          font-weight: 800;
         }
 
         .tk .bt {
           display: flex;
           align-items: center;
-          gap: 13px
+          gap: 12px;
+          padding-top: 2px;
         }
 
-        .tk .bt .btn-sm {
+        .tk-dl {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          height: 36px;
+          padding: 0 16px;
+          border-radius: 999px;
+          border: 1.5px solid var(--p);
+          background: #fff;
+          color: var(--p);
+          font-size: 13px;
+          font-weight: 700;
           flex-shrink: 0;
-          white-space: nowrap
+          white-space: nowrap;
+          transition: background .15s, transform .12s;
+        }
+
+        .tk-dl:hover {
+          background: var(--p-cont);
+        }
+
+        .tk-dl:active {
+          transform: scale(.97);
+        }
+
+        .tk-dl:disabled {
+          opacity: .6;
+          cursor: not-allowed;
         }
 
         .qrs {
-          width: 74px;
-          height: 74px;
-          border: 1.5px solid var(--line);
-          border-radius: 13px;
-          padding: 7px;
+          width: 66px;
+          height: 66px;
+          border: 1.5px solid #DCE5DF;
+          border-radius: 12px;
+          padding: 6px;
           background: #fff;
           flex-shrink: 0;
           position: relative;
           cursor: zoom-in;
-          transition: .15s
+          transition: border-color .15s, transform .15s;
         }
 
         .qrs:hover {
           border-color: var(--p);
-          transform: scale(1.04)
+          transform: scale(1.03);
         }
 
         .qrs svg {
           width: 100%;
-          height: 100%
+          height: 100%;
         }
 
         .tk .kd {
           flex: 1;
-          min-width: 0
+          min-width: 0;
         }
 
         .tk .kd small {
           display: block;
-          font-size: 11.5px;
-          color: var(--ink-2)
+          font-size: 11px;
+          font-weight: 500;
+          color: var(--ink-3);
         }
 
         .tk .kd b {
           display: block;
-          font-size: 17px;
+          font-size: 15px;
+          font-weight: 800;
           letter-spacing: .04em;
-          margin: 2px 0
+          color: var(--ink);
+          margin-top: 2px;
         }
 
         .tk.used .qrs svg {
-          opacity: .18
+          opacity: .18;
         }
 
         .tk.used .qrs::after {
@@ -4140,11 +4193,11 @@
           font-size: 9px;
           font-weight: 800;
           color: var(--s-dark);
-          letter-spacing: .05em
+          letter-spacing: .05em;
         }
 
         html[lang="en"] .tk.used .qrs::after {
-          content: "USED"
+          content: "USED";
         }
 
         .rides {
@@ -4152,7 +4205,7 @@
           flex-wrap: wrap;
           gap: 6px;
           border-top: 1px dashed var(--line-2);
-          padding-top: 13px
+          padding-top: 12px;
         }
 
         .rd {
@@ -4165,13 +4218,13 @@
           background: var(--p-cont);
           color: var(--p-dark);
           font-size: 12px;
-          font-weight: 700
+          font-weight: 700;
         }
 
         .rd.u {
           background: var(--s-cont);
           color: var(--s);
-          text-decoration: line-through
+          text-decoration: line-through;
         }
 
         .petunjuk {
@@ -6237,27 +6290,30 @@
       if (kiri > 0) setTimeout(() => fokTk(kiri - 1), 420);
     }
     function tkHTML(t, i) {
-      const [st, cl] = rideTxt(t), all = t.rides.length > 0 && t.rides.every(r => r.used);
-      return `<article class="card tk ${all ? 'used' : ''}${tkFocus && tkFocus === t.code ? ' hit' : ''}" data-tk="${esc(t.code)}" style="animation-delay:${i * 90}ms"><div class="top"><span>${L('TIKET')} #${t.no} · PANDATIX</span><span class="chip ${cl}">${st}</span></div>
-  <div><h3>${esc(txName(t.name))}</h3><div class="vd">${L('Berlaku untuk 1 orang')} · ${vdate(t.validDate)}</div></div>
-  <div class="row"><div><small>${L('Pemesan')}</small><b>${esc(t.pemesan || cur.nama)}</b></div><div><small>${L('Tiket ke-')}</small><b>${t.no} ${L('dari')} ${t.total}</b></div><div style="text-align:right"><small>${L('Harga')}</small><b class="pr">${rp(t.price)}</b></div></div>
+      const [st, cl] = rideTxt(t), usedAny = t.rides.some(r => r.used), all = t.rides.length > 0 && t.rides.every(r => r.used);
+      return `<article class="card tk ${all ? 'used' : ''}${tkFocus && tkFocus === t.code ? ' hit' : ''}" data-tk="${esc(t.code)}" style="animation-delay:${i * 90}ms">
+  <div class="tk-head">
+    <div class="top"><span>${L('TIKET')} #${t.no} · PANDATIX</span>${usedAny ? `<span class="chip ${cl}">${st}</span>` : ''}</div>
+    <h3>${esc(txName(t.name))}</h3>
+  </div>
+  <div class="row"><div><small>${L('Pemesan')}</small><b>${esc(t.pemesan || cur.nama)}</b></div><div style="text-align:right"><small>${L('Harga')}</small><b class="pr">${rp(t.price)}</b></div></div>
   ${t.rides.length > 1 ? `<div class="rides">${t.rides.map(r => `<span class="rd ${r.used ? 'u' : ''}">${r.used ? ico('check', 12, 3) : ''}${esc(rowName(r))}</span>`).join('')}</div>` : ''}
-  <div class="bt"><button class="qrs" onclick="bigQr('${t.code}')" aria-label="${L('Perbesar QR tiket ' + t.code)}">${qrSvg(t.code, 64, 0)}</button><div class="kd"><small>${L('Kode Verifikasi')}</small><b>${t.code}</b><small>${L('Ketuk QR untuk memperbesar')}</small></div><button class="btn btn-out btn-sm" onclick="dlOne(${i},this)">${ico('dl', 16, 2.2)} ${L('Download')}</button></div></article>`;
+  <div class="bt"><button class="qrs" onclick="bigQr('${t.code}')" aria-label="${L('Perbesar QR tiket ' + t.code)}">${qrSvg(t.code, 64, 0)}</button><div class="kd"><small>${L('Kode Verifikasi')}</small><b>${t.code}</b></div><button class="tk-dl" onclick="dlOne(${i},this)">${ico('dl', 15, 2.2)} ${L('JPG')}</button></div></article>`;
     }
     function drawTiket(first) {
-      const o = cur, list = TK.length ? TK : (o.tickets || []), sc = window.scrollY;
-      app.innerHTML = `<div class="page narrow"><div class="ok-e">${ico('checkc', 19, 2.3)} ${L('Transaksi berhasil')}</div>
-  <h1 class="h1">${L('Tiket kamu sudah terbit')}</h1><p class="sub1" style="margin-bottom:0">${L('Setiap tiket punya QR sendiri. Klik Download JPG untuk mengunduh kartu tiket lengkap.')}</p>
-  <button class="btn block dlall" id="dlall" onclick="dlAll()">${ico('dl', 19, 2.2)} ${L('Download semua tiket (JPG)')}</button>
-  <div class="cnt">${ico('ticket', 17, 2.1)} ${L(list.length + ' tiket ' + (list.length > 1 ? 'aktif' : 'terbit'))} · ${esc(o.nama)}</div>
-  <div class="seg3" data-t="${tab}" role="tablist"><span class="knob"></span>
+      const sc = window.scrollY;
+      if (tab !== 'tiket' && tab !== 'nota') tab = 'tiket';
+      app.innerHTML = `<div class="page narrow tiket-page">
+  <h1 class="tk-title">${L('Tiket kamu sudah terbit')}</h1>
+  <p class="tk-sub">${L('Setiap tiket punya QR sendiri. Klik Download untuk mengunduh kartu tiket lengkap.')}</p>
+  <button class="btn block dlall" id="dlall" onclick="dlAll()">${ico('dl', 18, 2.2)} ${L('Download semua tiket (JPG)')}</button>
+  <div class="seg2" data-t="${tab}" role="tablist"><span class="knob"></span>
     <button role="tab" data-tab="tiket" class="${tab === 'tiket' ? 'on' : ''}" onclick="setTab('tiket')">${L('Tiket')}</button>
-    <button role="tab" data-tab="nota" class="${tab === 'nota' ? 'on' : ''}" onclick="setTab('nota')">${L('Nota')}</button>
-    <button role="tab" data-tab="peta" class="${tab === 'peta' ? 'on' : ''}" onclick="setTab('peta')">${L('Peta')}</button></div>
+    <button role="tab" data-tab="nota" class="${tab === 'nota' ? 'on' : ''}" onclick="setTab('nota')">${L('Nota')}</button></div>
   <div id="tbody"></div></div>`;
       drawTab(first); window.scrollTo({ top: sc, behavior: 'instant' });
     }
-    function setTab(t) { tab = t; const s = $('.seg3'); if (!s) return; s.dataset.t = t; $$('button', s).forEach(b => b.classList.toggle('on', b.dataset.tab === t)); drawTab(true) }
+    function setTab(t) { tab = t; const s = $('.seg2'); if (!s) return; s.dataset.t = t; $$('button', s).forEach(b => b.classList.toggle('on', b.dataset.tab === t)); drawTab(true) }
     function myRides() {
       const mine = new Set(), used = new Set();
       const src = TK.length ? TK : (cur && cur.tickets) || [];
@@ -6301,10 +6357,7 @@
     function drawTab(anim) {
       const o = cur, b = $('#tbody'); if (!b) return;
       if (tab === 'tiket') {
-        b.innerHTML = `<div class="tkts">${(TK.length ? TK : o.tickets || []).map((t, i) => tkHTML(t, anim ? i : 0)).join('')}</div>
-    <div class="petunjuk">${ico('pin', 24, 2)}<div><b>${L('Petunjuk Masuk Wahana')}</b><p>${L('Pindai QR langsung dari layar handphone pada pintu putar otomatis (Turnstile) zona wahana yang dituju. Pastikan kecerahan layar maksimal saat scan.')}</p></div></div>
-    <button class="btn block again" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Beli tiket lagi')}</button>
-    <button class="btn btn-out block again" onclick="openPark()">${ico('map', 17, 2.2)} ${L('Buka peta kawasan')}</button>`
+        b.innerHTML = `<div class="tkts">${(TK.length ? TK : o.tickets || []).map((t, i) => tkHTML(t, anim ? i : 0)).join('')}</div>`
       }
       else if (tab === 'nota') {
         const M = chOf(o.method);
