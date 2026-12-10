@@ -1307,6 +1307,7 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
+      border: 2px solid var(--pk-line, #E3EAE5);
       background: #142A1E;
       box-shadow: 0 18px 36px -18px rgba(0, 0, 0, .55);
     }
@@ -1410,7 +1411,7 @@
       display: flex;
       flex-direction: column;
       padding: 18px 20px;
-      border: 1px solid #E3EAE5;
+      border: 2px solid var(--pk-line, #E3EAE5);
       background: #fff;
       box-shadow: 0 18px 36px -18px rgba(10, 34, 20, .38);
     }
@@ -1457,7 +1458,7 @@
           --pk-bg2: #FBF3DC;
           --pk-bg3: #F2E0A8;
           --pk-bg4: #FFF9EA;
-          --pk-line: #E3C878;
+          --pk-line: #E8BC4A;
           --pk-line-2: #D0A93F;
           --pk-title: #5C3D06;
           --pk-txt: #6B532B;
@@ -1468,26 +1469,33 @@
           --pk-orn: rgba(224, 184, 94, .42);
         }
 
-        .fav .pk[data-pk] .pk-back::before {
-          content: "";
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 4px;
-          background: linear-gradient(90deg, var(--pk-line-2), rgba(255, 255, 255, 0) 88%);
-          pointer-events: none;
+        @keyframes premiumGlow {
+          0%, 100% {
+            box-shadow:
+              0 0 0 1px rgba(250, 214, 102, .45),
+              0 0 22px rgba(245, 192, 66, .42),
+              0 18px 36px -18px rgba(120, 82, 14, .45);
+          }
+          50% {
+            box-shadow:
+              0 0 0 1.5px rgba(255, 224, 125, .65),
+              0 0 32px rgba(245, 198, 72, .68),
+              0 18px 38px -16px rgba(140, 96, 18, .55);
+          }
         }
 
-        .fav .pk .pk-orn {
-          position: absolute;
-          top: -40px;
-          right: -40px;
-          width: 108px;
-          height: 108px;
-          border-radius: 50%;
-          background: radial-gradient(circle at 50% 50%, var(--pk-orn), rgba(255, 255, 255, 0) 66%);
-          pointer-events: none;
+        .fav .pk[data-pk="paket-mahal"] .pk-front,
+        .fav .pk[data-pk="paket-mahal"] .pk-back {
+          border-color: #E8BC4A;
+          animation: premiumGlow 3s ease-in-out infinite;
+        }
+
+        .fav .pk[data-pk="paket-mahal"]:hover .pk-front,
+        .fav .pk[data-pk="paket-mahal"]:hover .pk-back {
+          box-shadow:
+            0 0 0 2px rgba(255, 224, 125, .72),
+            0 0 36px rgba(245, 198, 72, .72),
+            0 20px 42px -16px rgba(140, 96, 18, .58);
         }
 
         .fav .pk[data-pk] .ptitle h3 {
@@ -4413,6 +4421,208 @@
           text-decoration: line-through;
         }
 
+        /* daftar pesanan / riwayat tiket */
+        .ord-list {
+          display: grid;
+          gap: 14px;
+        }
+
+        .ord-card {
+          background: #fff;
+          border: 1px solid #E2EBE4;
+          border-radius: 20px;
+          padding: 18px 20px;
+          box-shadow: 0 2px 10px -4px rgba(18, 72, 46, .06);
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          animation: fadeUp .4s both;
+        }
+
+        .ord-card.is-clickable {
+          cursor: pointer;
+          transition: border-color .16s, box-shadow .16s;
+        }
+
+        .ord-card.is-clickable:hover {
+          border-color: var(--p-300);
+          box-shadow: 0 8px 22px -12px rgba(18, 72, 46, .2);
+        }
+
+        .ord-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .ord-id-wrap {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+        }
+
+        .ord-ic {
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
+          background: #EBF5EE;
+          color: var(--p);
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
+
+        .ord-ic.muted {
+          background: #F1F4F2;
+          color: var(--ink-3);
+        }
+
+        .ord-id-wrap b {
+          display: block;
+          font-size: 14.5px;
+          font-weight: 800;
+          color: var(--ink);
+          line-height: 1.2;
+        }
+
+        .ord-id-wrap small {
+          display: block;
+          font-size: 12px;
+          color: var(--ink-3);
+          margin-top: 2px;
+        }
+
+        .ord-badge {
+          display: inline-flex;
+          align-items: center;
+          height: 24px;
+          padding: 0 11px;
+          border-radius: 999px;
+          font-size: 11.5px;
+          font-weight: 700;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+
+        .ord-badge.ok {
+          background: #E5F5EB;
+          color: var(--p);
+        }
+
+        .ord-badge.used {
+          background: #EFF2F0;
+          color: var(--ink-2);
+        }
+
+        .ord-badge.pend {
+          background: #FEF3C7;
+          color: #92400E;
+        }
+
+        .ord-badge.bad {
+          background: #FEE2E2;
+          color: #B91C1C;
+        }
+
+        .ord-mid {
+          border-top: 1px solid #EAEFEB;
+          padding-top: 12px;
+        }
+
+        .ord-mid b {
+          display: block;
+          font-size: 15.5px;
+          font-weight: 700;
+          color: var(--ink);
+          line-height: 1.3;
+        }
+
+        .ord-mid small {
+          display: block;
+          font-size: 12.5px;
+          color: var(--ink-3);
+          margin-top: 3px;
+        }
+
+        .ord-bot {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 12px;
+        }
+
+        .ord-tot small {
+          display: block;
+          font-size: 11.5px;
+          color: var(--ink-3);
+          margin-bottom: 2px;
+        }
+
+        .ord-tot b {
+          font-size: 17px;
+          font-weight: 800;
+          color: var(--ink);
+        }
+
+        .ord-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          height: 36px;
+          padding: 0 18px;
+          border-radius: 999px;
+          font-size: 13px;
+          font-weight: 700;
+          white-space: nowrap;
+          flex-shrink: 0;
+          transition: background .15s, border-color .15s, transform .12s;
+        }
+
+        .ord-btn:active {
+          transform: scale(.97);
+        }
+
+        .ord-btn.solid {
+          background: #175A39;
+          color: #fff;
+        }
+
+        .ord-btn.solid:hover {
+          background: #1B6B44;
+        }
+
+        .ord-btn.out {
+          border: 1.5px solid var(--p);
+          color: var(--p);
+          background: #fff;
+        }
+
+        .ord-btn.out:hover {
+          background: var(--p-cont);
+        }
+
+        .ord-btn.muted {
+          border: 1.5px solid var(--line-2);
+          color: var(--ink);
+          background: #fff;
+        }
+
+        .ord-btn.muted:hover {
+          background: #F4F7F5;
+        }
+
+        .ord-pay-note {
+          background: #FFFBEB;
+          border: 1px solid #FDE68A;
+          border-radius: 12px;
+          padding: 10px 14px;
+          font-size: 12.5px;
+          font-weight: 600;
+          color: #92400E;
+        }
+
         .petunjuk {
           display: flex;
           gap: 13px;
@@ -5457,7 +5667,7 @@
       <button type="button" class="hdr-btn" onclick="openSearchModal()" aria-label="Cari wahana" title="Cari wahana">
         ${ico('search', 23, 2.1)}
       </button>
-      <button type="button" class="hdr-btn" onclick="go('/tiket')" aria-label="Tiket Saya" title="Tiket Saya">
+      <button type="button" class="hdr-btn" onclick="go('/pesanan')" aria-label="Tiket Saya" title="Tiket Saya">
         ${ico('ticket', 23, 2.1)}
       </button>
       <button type="button" class="hdr-btn" onclick="go('/bayar')" aria-label="Keranjang & Pembayaran" title="Keranjang & Pembayaran">
@@ -5562,6 +5772,7 @@
       else if (m = h.match(/^\/w\/([\w-]+)$/)) out = pgDetail(m[1]);
       else if (h === '/bayar') out = pgBayar();
       else if (h === '/tunggu') out = pgTunggu(q);
+      else if (h === '/pesanan') out = pgPesanan();
       else if (h === '/tiket') out = pgTiket(q);
       else return go('/');
       lastRoute = h;
@@ -5881,7 +6092,7 @@
     }
     let wLimit = 4;
     let wAll = false;
-    function renderTabs() { const cats = [['all', L('Semua')], ['fav', L('Favorit')], ...[...new Set(CAT.wahana.map(w => w.kategori))].map(c => [c, ct(c)])]; $('#tabs').innerHTML = cats.map(([k, label]) => `<button class="tb2 ${k === curCat ? 'on' : ''}" onclick = "curCat='${k}';wAll=false;wLimit=4;renderTabs();renderGrid()" > ${ k === 'fav' ? ico('star', 13, 2) + ' ' : '' }${ esc(label) }</button> `).join('') }
+    function renderTabs() { const cats = [['all', L('Semua')], ['fav', L('Favorit')], ...[...new Set(CAT.wahana.map(w => w.kategori))].map(c => [c, ct(c)])]; $('#tabs').innerHTML = cats.map(([k, label]) => `<button class="tb2 ${k === curCat ? 'on' : ''}" onclick="curCat='${k}';wAll=false;wLimit=4;renderTabs();renderGrid()">${esc(label)}</button>`).join('') }
     function renderGrid() {
       const l = CAT.wahana.filter(w => curCat === 'all' || (curCat === 'fav' ? w.favorit : w.kategori === curCat));
       const visible = wAll ? l : l.slice(0, wLimit);
@@ -6278,15 +6489,11 @@
       PSET = list.filter(o => o.status === 'pending');
       return WSET.length;
     }
-    /* gabung tiket semua pesanan aktif: nomor urut dihitung ulang, kode duplikat dibuang */
+    /* tampilkan tiket milik pesanan yang sedang dibuka saja */
     function mergeTK() {
-      const src = [cur].concat(WSET), seen = new Set(), tk = [];
-      for (const o of src) {
-        if (!o || o.status !== 'confirmed' || !Array.isArray(o.tickets)) continue;
-        for (const t of o.tickets) { if (!t || !t.code || seen.has(t.code)) continue; seen.add(t.code); tk.push(Object.assign({}, t, { pemesan: o.nama, ordCode: o.code, no: tk.length + 1 })) }
-      }
-      tk.forEach(t => t.total = tk.length);
-      TK = tk; return tk;
+      if (!cur || cur.status !== 'confirmed' || !Array.isArray(cur.tickets)) { TK = []; return []; }
+      TK = cur.tickets.map((t, idx) => Object.assign({}, t, { pemesan: cur.nama, ordCode: cur.code, no: t.no || (idx + 1), total: cur.tickets.length }));
+      return TK;
     }
     /* ---------- TUNGGU ---------- */
     async function pgTunggu(qp) {
@@ -6432,6 +6639,101 @@
       const c = document.createElement('div'); c.className = 'conf'; const cols = ['#1B6B44', '#4F9C74', '#8FC8A9', '#8B5E3C', '#D2B196'];
       for (let i = 0; i < 46; i++) { const e = document.createElement('i'); e.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % 5]};--x:${(Math.random() - .5) * 200}px;animation-delay:${Math.random() * .5}s;animation-duration:${1.4 + Math.random()}s`; c.appendChild(e) }
       document.body.appendChild(c); setTimeout(() => c.remove(), 3200)
+    }
+    /* ---------- PESANAN (TIKET ICON) ---------- */
+    const ORD_CACHE = new Map();
+    async function loadAllOrders() {
+      const refs = ORDERS.filter(s => s && s.id && s.key).slice(0, 10);
+      if (!refs.length) return [];
+      let list = [];
+      try {
+        const r = await api('/api/wallet?k=' + encodeURIComponent(refs.map(s => s.id + ':' + s.key).join(',')));
+        list = (r && r.orders) || [];
+      } catch (e) { list = []; }
+      const byId = new Map(list.map(o => [o.id, o]));
+      const missing = refs.filter(s => !byId.has(s.id));
+      if (missing.length) {
+        await Promise.all(missing.map(async s => {
+          try {
+            const o = await api(`/api/orders/${s.id}?key=${encodeURIComponent(s.key)}`);
+            if (o && o.id) byId.set(o.id, o);
+          } catch (e) {
+            if (e.status === 404 || e.status === 403) ordDel(s.id);
+          }
+        }));
+      }
+      const out = [];
+      for (const s of refs) {
+        const o = byId.get(s.id);
+        if (o) { ORD_CACHE.set(o.id, o); out.push(o); }
+      }
+      WSET = out.filter(o => o.status === 'confirmed');
+      PSET = out.filter(o => o.status === 'pending');
+      return out;
+    }
+    function openOrderTickets(id) {
+      const s = ORDERS.find(x => x && x.id === id);
+      if (!s || !s.key) { toast(L('Pesanan tidak ditemukan.'), true); return; }
+      order = { id: s.id, key: s.key, code: s.code };
+      ls.set('ptx_order', order);
+      cur = ORD_CACHE.get(id) || null;
+      go('/tiket');
+    }
+    function reOrder(id) {
+      const o = ORD_CACHE.get(id);
+      if (!o || !Array.isArray(o.items) || !o.items.length) { go('/'); return; }
+      cart = [];
+      for (const it of o.items) {
+        const r = ref(it.type, it.refId || it.id);
+        if (r) cart.push({ type: it.type, id: it.refId || it.id, qty: clampQ(it.qty) });
+      }
+      saveCart();
+      go(cart.length ? '/bayar' : '/');
+    }
+    function ordCardHTML(o, i) {
+      const items = o.items || [];
+      const title = items.map(it => txName(it.name)).join(', ') || L('Pesanan Tiket');
+      const qtySum = items.reduce((s, it) => s + (it.qty || 1), 0);
+      const tickets = o.tickets || [];
+      const tkCount = tickets.length || qtySum;
+      const sub = items.length === 1 && items[0].type === 'paket'
+        ? `${qtySum} ${L('paket')}`
+        : items.length > 1
+          ? `${items.length} ${L('wahana')} · ${tkCount} ${L('tiket')}`
+          : `${tkCount} ${L('tiket')}`;
+      const dt = fDate(o.confirmedAt || o.createdAt, true);
+      if (o.status === 'confirmed') {
+        const allUsed = tickets.length > 0 && tickets.every(t => (t.rides || []).length > 0 && t.rides.every(r => r.used));
+        if (allUsed) {
+          return `<article class="ord-card is-clickable" style="animation-delay:${i * 60}ms" onclick="openOrderTickets('${o.id}')">
+  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic">${ico('ticket', 19, 2)}</span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge used">${L('Sudah Digunakan')}</span></div>
+  <div class="ord-mid"><b>${esc(title)}</b><small>${sub}</small></div>
+  <div class="ord-bot"><div class="ord-tot"><small>${L('Total Pesanan')}</small><b>${rp(o.total)}</b></div><button type="button" class="ord-btn out" onclick="event.stopPropagation();reOrder('${o.id}')">${L('Beli Lagi')}</button></div></article>`;
+        }
+        return `<article class="ord-card is-clickable" style="animation-delay:${i * 60}ms" onclick="openOrderTickets('${o.id}')">
+  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic">${ico('ticket', 19, 2)}</span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge ok">${L('Selesai')}</span></div>
+  <div class="ord-mid"><b>${esc(title)}</b><small>${sub}</small></div>
+  <div class="ord-bot"><div class="ord-tot"><small>${L('Total Pesanan')}</small><b>${rp(o.total)}</b></div><button type="button" class="ord-btn solid" onclick="event.stopPropagation();openOrderTickets('${o.id}')">${L('Lihat E-Tiket')}</button></div></article>`;
+      }
+      if (o.status === 'pending') {
+        const exp = o.expiresAt ? fTime(o.expiresAt).replace('.', ':') + ' WIB' : '';
+        return `<article class="ord-card is-clickable" style="animation-delay:${i * 60}ms" onclick="resumeOrder('${o.id}')">
+  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic">${ico('ticket', 19, 2)}</span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge pend">${L('Menunggu Pembayaran')}</span></div>
+  <div class="ord-mid"><b>${esc(title)}</b><small>${sub}</small></div>
+  <div class="ord-bot"><div class="ord-tot"><small>${L('Total Pesanan')}</small><b>${rp(o.total)}</b></div><button type="button" class="ord-btn solid" onclick="event.stopPropagation();resumeOrder('${o.id}')">${L('Bayar Sekarang')}</button></div>
+  ${exp ? `<div class="ord-pay-note">${esc(chLabel(o.method))} · ${L('Bayar sebelum')} ${exp}</div>` : ''}</article>`;
+      }
+      return `<article class="ord-card" style="animation-delay:${i * 60}ms">
+  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic muted">${ico('ticket', 19, 2)}</span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge bad">${L('Dibatalkan')}</span></div>
+  <div class="ord-mid"><b>${esc(title)}</b><small>${sub}</small></div>
+  <div class="ord-bot"><div class="ord-tot"><small>${L('Total Pesanan')}</small><b>${rp(o.total)}</b></div><button type="button" class="ord-btn muted" onclick="reOrder('${o.id}')">${L('Pesan Ulang')}</button></div></article>`;
+    }
+    async function pgPesanan() {
+      stopES();
+      app.innerHTML = `<div class="page narrow tiket-page"><div class="card wait"><div style="height:240px;display:grid;place-items:center"><span class="spin" style="border-color:var(--p-200);border-top-color:var(--p);width:30px;height:30px"></span></div></div></div>`;
+      const list = await loadAllOrders();
+      if (!list.length) return walletEmpty();
+      app.innerHTML = `<div class="page narrow tiket-page"><div class="ord-list">${list.map(ordCardHTML).join('')}</div></div>`;
     }
     /* ---------- TIKET ---------- */
     async function pgTiket(qp) {
