@@ -2084,19 +2084,29 @@
           padding: 0 16px;
         }
 
-        .promo-card {
+        .promo-slider {
+          display: flex;
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          scrollbar-width: none;
+          scroll-behavior: smooth;
           border-radius: 20px;
-          overflow: hidden;
           box-shadow: 0 16px 34px -22px rgba(18, 72, 46, .3);
-          transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .promo-slider::-webkit-scrollbar {
+          display: none;
+        }
+
+        .promo-card {
+          flex: 0 0 100%;
+          width: 100%;
+          scroll-snap-align: center;
+          scroll-snap-stop: always;
+          overflow: hidden;
           cursor: pointer;
           display: block;
           background: #185A43;
-        }
-
-        .promo-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 20px 40px -22px rgba(18, 72, 46, .36);
         }
 
         .promo-img {
@@ -2105,6 +2115,28 @@
           display: block;
           aspect-ratio: 16 / 7.2;
           object-fit: cover;
+        }
+
+        .promo-dots {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 12px 0 0;
+        }
+
+        .promo-dots .s-dot {
+          background: rgba(27, 107, 68, .24);
+        }
+
+        .promo-dots .s-dot:hover {
+          background: rgba(27, 107, 68, .5);
+        }
+
+        .promo-dots .s-dot.on {
+          width: 22px;
+          background: var(--p);
+          box-shadow: none;
         }
 
         /* favorit dark band - floating & rounded */
@@ -3254,13 +3286,34 @@
 
         .mo .rd {
           position: relative;
+          display: block;
           width: 22px;
           height: 22px;
+          padding: 0;
           border-radius: 50%;
           border: 1.5px solid #CFD8D2;
           background: #fff;
           flex-shrink: 0;
           transition: border-color .16s, background .16s
+        }
+
+        #pay {
+          min-height: 48px;
+          background: #175A39;
+          box-shadow: none;
+          font-size: 14.5px;
+          font-weight: 700;
+        }
+
+        #pay:hover:not(:disabled) {
+          background: #1B6B44;
+          box-shadow: none;
+        }
+
+        #pay:active:not(:disabled) {
+          background: #12482E;
+          transform: translateY(1px);
+          box-shadow: none;
         }
 
         .mo.on {
@@ -5498,8 +5551,17 @@
     </div>
     <div class="hero-curve">${heroCurveSVG()}</div></section>
   <div class="promo-banner">
-    <div class="promo-card" onclick="go('#tabs')">
-      <img src="/img/promo-banner.jpg" alt="Eksplorasi Wahana Seru" class="promo-img" loading="lazy" decoding="async" />
+    <div class="promo-slider" id="promoSlider">
+      <div class="promo-card" onclick="go('#tabs')">
+        <img src="/img/promo-banner.jpg" alt="Eksplorasi Wahana Seru" class="promo-img" loading="lazy" decoding="async" />
+      </div>
+      <div class="promo-card" onclick="go('#tabs')">
+        <img src="/img/promo-banner-2.png" alt="Promo Spesial" class="promo-img" loading="lazy" decoding="async" />
+      </div>
+    </div>
+    <div class="promo-dots" id="promoDots">
+      <button type="button" class="s-dot on" onclick="promoGo(0)" aria-label="Banner 1"></button>
+      <button type="button" class="s-dot" onclick="promoGo(1)" aria-label="Banner 2"></button>
     </div>
   </div>
   <section class="favband">
@@ -5520,7 +5582,7 @@
   </div>`;
       const hi = $('#heroImg');
       if (hi && hi.complete) hi.classList.add('is-ready');
-      renderTabs(); renderGrid(); initPaketSliders(); initFavSlider();
+      renderTabs(); renderGrid(); initPaketSliders(); initFavSlider(); initPromoSlider();
     }
 
     function canAutoScroll(slider) {
@@ -5576,6 +5638,42 @@
           pauseManual(6000);
         }
       }, { passive: true });
+    }
+
+    function promoGo(idx) {
+      const s = $('#promoSlider');
+      if (!s) return;
+      const cards = s.querySelectorAll('.promo-card');
+      if (!cards[idx]) return;
+      s.scrollTo({ left: cards[idx].offsetLeft - s.offsetLeft, behavior: 'smooth' });
+      $$('#promoDots .s-dot').forEach((d, i) => d.classList.toggle('on', i === idx));
+    }
+    window.promoGo = promoGo;
+
+    function initPromoSlider() {
+      const s = $('#promoSlider');
+      if (!s) return;
+      if (window.__promoTimer) clearInterval(window.__promoTimer);
+      attachManualScrollTracker(s);
+      const cards = Array.from(s.querySelectorAll('.promo-card'));
+      if (cards.length <= 1) return;
+      const getIdx = () => {
+        const sl = s.scrollLeft;
+        let best = 0, dist = Infinity;
+        cards.forEach((c, i) => {
+          const d = Math.abs((c.offsetLeft - s.offsetLeft) - sl);
+          if (d < dist) { dist = d; best = i; }
+        });
+        return best;
+      };
+      s.addEventListener('scroll', () => {
+        const idx = getIdx();
+        $$('#promoDots .s-dot').forEach((d, i) => d.classList.toggle('on', i === idx));
+      }, { passive: true });
+      window.__promoTimer = setInterval(() => {
+        if (!canAutoScroll(s)) return;
+        promoGo((getIdx() + 1) % cards.length);
+      }, 4800);
     }
 
     function favGo(idx) {
@@ -5887,7 +5985,7 @@
         + `<div class="nr" ><span>${L('Biaya admin')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(chLabel(payChannel))}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
       const b = $('#pay'); if (b) {
         b.disabled = empty || (!cash && gwoff());
-        b.innerHTML = (empty ? L('Bayar sekarang') : cash ? L('Pesan & bayar di loket') : L('Bayar') + ' ' + rp(t.total)) + ' ' + ico('right', 18, 2.6);
+        b.innerHTML = L('Bayar sekarang') + ' ' + ico('right', 18, 2.6);
       }
     }
     function cartQty(d, el, i) {
