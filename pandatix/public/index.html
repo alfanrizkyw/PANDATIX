@@ -3013,6 +3013,46 @@
           border-color: #DFECE3;
         }
 
+        .ol-rm {
+          display: inline-flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 3px;
+          min-width: 64px;
+          padding: 10px 12px;
+          border: 0;
+          border-radius: 16px;
+          background: #E5484D;
+          color: #fff;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: .15s;
+          box-shadow: 0 6px 14px rgba(229, 72, 77, .25)
+        }
+
+        .ol-rm span {
+          font-size: 12px;
+          font-weight: 700;
+          color: #fff;
+          margin-top: 0
+        }
+
+        .ol-rm:hover {
+          background: #D93A40
+        }
+
+        .ol-rm:active {
+          transform: scale(.95)
+        }
+
+        @media(max-width:420px) {
+          .ol-rm {
+            min-width: 56px;
+            padding: 8px 10px
+          }
+        }
+
         .pk-more-row {
           display: flex;
           align-items: center;
@@ -6253,7 +6293,7 @@
       const empty = !cart.length;
       $('#ols').innerHTML = empty ? `<p class="ecart">${L('Keranjang kosong. Tambahkan wahana atau urungkan penghapusan.')}</p>` : cart.map((c, i) => {
         const r = ref(c.type, c.id), nm = itemName(r);
-        return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)}</span></div><div class="q">${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div></div>`
+        return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)}</span></div><div class="q">${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><button type="button" class="ol-rm" onclick="rmCart(${i})" aria-label="${L('Hapus dari pesanan')}">${ico('trash', 20, 2)}<span>${L('Hapus')}</span></button></div>`
       }).join('');
       const off = gwoff(), fams = famsOn();
       /* kanal yang tidak disediakan gerbang tidak ditampilkan sama sekali; pilihan lama dipindah ke kanal pertama yang ada */
