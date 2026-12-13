@@ -4507,6 +4507,74 @@
           height: 16px;
         }
 
+        /* ===== halaman bayar: kartu tiket ===== */
+        .pw { display: grid; gap: 12px; }
+        .pw-card { background: #fff; border: 1px solid #E2EBE4; border-radius: 22px; overflow: hidden; box-shadow: 0 2px 12px -6px rgba(18, 72, 46, .1); animation: fadeUp .4s both; }
+        .pw-top { padding: 24px 18px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .pw-k { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+        .pw-amt { font-size: 30px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); line-height: 1.15; }
+        .pw-due { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); margin-bottom: 8px; }
+        .pw-due svg { color: var(--p); flex-shrink: 0; }
+        .pw-due b { color: var(--ink); font-weight: 700; }
+        .pw-qr { width: min(210px, 72%); aspect-ratio: 1; background: #fff; border: 1px solid #E2EBE4; border-radius: 18px; padding: 14px; display: grid; place-items: center; margin-bottom: 6px; }
+        .pw-qr svg { width: 100%; height: 100%; display: block; }
+        .pw-dl { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 18px; border-radius: 999px; background: var(--p-cont); border: 1px solid var(--p-200); color: var(--p); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; margin-top: 6px; transition: background .15s, transform .12s; }
+        .pw-dl:hover { background: var(--p-200); }
+        .pw-dl:active { transform: scale(.97); }
+        .pw-dl:disabled { opacity: .6; cursor: default; }
+        .pw-va { width: 100%; background: var(--p-cont); border: 1px solid var(--p-200); border-radius: 16px; padding: 14px 12px; display: grid; gap: 4px; margin-bottom: 4px; }
+        .pw-va small, .pw-sub { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+        .pw-va b { font-size: clamp(20px, 6vw, 26px); font-weight: 800; letter-spacing: .04em; color: var(--p-dark); word-break: break-all; font-variant-numeric: tabular-nums; }
+        .pw-cash { width: 100%; background: var(--p-cont); border: 1px solid var(--p-200); border-radius: 16px; padding: 18px 14px; display: grid; justify-items: center; gap: 4px; color: var(--p); margin-bottom: 4px; }
+        .pw-cash b { color: var(--ink); font-size: 15px; }
+        .pw-cash span { color: var(--ink-2); font-size: 12.5px; }
+        .pw-act { width: 100%; margin-top: 10px; }
+        .pw-reks { width: 100%; display: grid; gap: 8px; text-align: left; }
+        .pw-reks .pw-sub { text-align: center; margin-bottom: 2px; }
+        .pw-rek { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #E2EBE4; border-radius: 14px; padding: 10px 12px; background: #FBFCFB; }
+        .pw-rek > div { min-width: 0; display: grid; gap: 1px; }
+        .pw-rek b { font-size: 13px; font-weight: 800; color: var(--ink); }
+        .pw-rek .no { font-size: 17px; font-weight: 800; letter-spacing: .03em; color: var(--p-dark); font-variant-numeric: tabular-nums; word-break: break-all; }
+        .pw-rek em { font-style: normal; font-size: 11.5px; color: var(--ink-3); }
+        .pw-cp { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--p-cont); border: 1px solid var(--p-200); color: var(--p); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .pw-qrs { width: 100%; display: grid; justify-items: center; gap: 8px; margin-top: 10px; }
+        .pw-qrs[hidden] { display: none; }
+        .pw-qrs .qrb { max-width: 210px; }
+        .pw-qrs p { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+        .pw-top .tipb { width: 100%; text-align: left; margin-top: 8px; }
+        .pw-tear { position: relative; height: 22px; }
+        .pw-tear::before, .pw-tear::after { content: ""; position: absolute; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 1px solid #E2EBE4; box-sizing: border-box; }
+        .pw-tear::before { left: -12px; }
+        .pw-tear::after { right: -12px; }
+        .pw-tear i { position: absolute; left: 18px; right: 18px; top: 50%; border-top: 1.5px dashed #D3DDD6; }
+        .pw-bot { padding: 6px 18px 18px; display: grid; }
+        .pw-kode { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 14px; border-bottom: 1px solid #E7EEE9; }
+        .pw-bot small { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--ink-2); text-transform: uppercase; }
+        .pw-code { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 0; font: inherit; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 16px; font-weight: 800; letter-spacing: .02em; color: var(--ink); cursor: pointer; }
+        .pw-code svg { color: var(--ink-3); }
+        .pw-ins summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 2px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .pw-ins summary::-webkit-details-marker { display: none; }
+        .pw-ins summary span { display: grid; gap: 3px; }
+        .pw-ins summary b { font-size: 16px; font-weight: 800; color: var(--ink); }
+        .pw-ins summary svg { color: var(--ink-2); transition: transform .2s; flex-shrink: 0; }
+        .pw-ins[open] summary svg { transform: rotate(180deg); }
+        .pw-steps { padding-top: 8px; }
+        .pw-steps ol { margin: 0; padding: 0 0 0 18px; display: grid; gap: 8px; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+        .pw-steps ol b { color: var(--ink); }
+        .pw-steps .apps { margin-top: 12px; }
+        .pw-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border-radius: 14px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: background .15s, transform .12s; }
+        .pw-btn:active { transform: scale(.985); }
+        .pw-btn.solid { background: var(--p); color: #fff; border: 1px solid var(--p); box-shadow: 0 8px 18px -12px rgba(18, 72, 46, .8); }
+        .pw-btn.solid:hover { background: var(--p-dark); }
+        .pw-btn.out { background: #fff; color: var(--ink); border: 1px solid #D5DED8; }
+        .pw-btn.out:hover { background: var(--p-cont); }
+        .pw .scanp { justify-self: center; margin-top: 4px; }
+        .pw-top .scanp { height: 30px; padding: 0 14px; font-size: 12px; margin: 0 0 10px; }
+        .pw-act .btn { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.3; white-space: normal; text-align: center; }
+        .pw .scanp { background: var(--p-cont); border-color: var(--p-200); color: var(--p-dark); }
+        .pw .scanp i { background: var(--p); }
+        .pw-links { display: grid; gap: 0; }
+        .pw-note { margin: 0; text-align: center; font-size: 11.5px; line-height: 1.5; color: var(--ink-3); padding: 0 10px; }
         /* daftar pesanan / riwayat tiket */
         .ord-list {
           display: grid;
@@ -6462,14 +6530,14 @@
     /* pembeli tidak perlu menunggu polling: tombol ini menanyakan status ke server saat itu juga */
     async function checkNow() {
       if (!order) return go('/');
-      const b = $('#ckNow'); if (b) { b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Memeriksa…')}` }
+      const b = $('#ckNow'), h0 = b ? b.innerHTML : ''; if (b) { b.disabled = true; b.innerHTML = `<span class="spin"></span> ${L('Memeriksa…')}` }
       try {
         const o = await api(`/api/orders/${order.id}?key=${encodeURIComponent(order.key)}&sync=1`);
         cur = o; drawWait(o);
         if (o.status === 'confirmed') { stopES(); go('/tiket'); boom(); return }
         if (!(o.pay && ['settlement', 'capture', 'paid', 'succeeded', 'authorized'].includes(String(o.pay.status)))) toast(L('Belum ada pembayaran masuk. Selesaikan dulu di aplikasimu ya.'), 'info');
       }
-      catch (e) { if (b) { b.disabled = false; b.innerHTML = ico('refresh', 15, 2.4) + ' ' + L('Cek status sekarang') }; toast(e.message, true) }
+      catch (e) { if (b) { b.disabled = false; b.innerHTML = h0 || (ico('refresh', 15, 2.4) + ' ' + L('Cek status sekarang')) }; toast(e.message, true) }
     }
     function copyCode(c) {
       const done = () => toast(L('Kode pesanan disalin.'));
@@ -6601,38 +6669,48 @@
     }
     let PCFG = null;
     /* rekening toko dikirim saat pesanan dibuat, jadi daftarnya tidak berubah walau penjual menggantinya nanti */
+    let PW_OPEN = false;
+    /* batas bayar = waktu pesanan dibuat + 2 jam (sama dengan masa berlaku pesanan di server) */
+    const pwDeadline = o => { const t = Number(o && o.createdAt); return t ? t + 2 * 3600e3 : 0 };
+    /* satu kartu tiket untuk semua metode bayar: nominal, batas waktu, isi bayar, kode pesanan, lalu instruksi yang bisa dilipat */
+    function pwShell(o, p) {
+      const dl = pwDeadline(o);
+      const due = dl ? `<div class="pw-due">${ico('clock', 14, 2.2)}<span>${L('Selesaikan sebelum')} <b>${fDate(dl)}, ${fTime(dl).replace('.', ':')}</b></span></div>` : '';
+      const steps = (p.steps || []).map(x => `<li>${x}</li>`).join('');
+      return `<div class="pw-card">
+  <div class="pw-top"><div class="pw-k">${L('Pesanan Berhasil Dibuat')}</div><div class="pw-amt">${rp(o.total)}</div>${due}<span class="scanp"><i></i>${esc(p.wait || L('Menunggu pembayaranmu masuk'))}</span>${p.body || ''}${p.dl || ''}</div>
+  <div class="pw-tear"><i></i></div>
+  <div class="pw-bot">
+    <div class="pw-kode"><small>${L('Kode Pesanan')}</small><button type="button" class="pw-code" onclick="copyCode('${esc(o.code)}')" aria-label="${L('Salin kode pesanan')}">${esc(o.code)}${ico('copy', 14, 2.2)}</button></div>
+    <details class="pw-ins" id="pwIns" ${PW_OPEN ? 'open' : ''} ontoggle="PW_OPEN=this.open"><summary><span><small>${L('Instruksi Pembayaran')}</small><b>${esc(p.title || payLabel(o))}</b></span>${ico('chevd', 18, 2.4)}</summary>
+    <div class="pw-steps"><ol>${steps}</ol>${p.apps || ''}</div></details>
+  </div></div>
+  <button type="button" class="pw-btn solid" onclick="buyMore()">${ico('home', 17, 2.2)} ${L('Kembali ke Beranda')}</button>
+  <button type="button" class="pw-btn out" id="ckNow" onclick="checkNow()">${ico('refresh', 17, 2.2)} ${L('Cek Status Pembayaran')}</button>
+  <div class="pw-links"><button type="button" class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${p.cancel || L('Batalkan pembayaran')}</button></div>
+  <p class="pw-note">${L('Begitu pembayaran masuk, tiket terbit otomatis dan halaman ini membuka tiketmu sendiri.')}</p>`;
+    }
+    /* rekening toko dikirim saat pesanan dibuat, jadi daftarnya tidak berubah walau penjual menggantinya nanti */
     function rekWait(o) {
       const list = Array.isArray(o.pay.rek) ? o.pay.rek.filter(r => r && r.no) : [];
       const rows = list.map(r => {
         const no = String(r.no).replace(/[^0-9]/g, '');
-        return `<div class="rek"><div class="l"><div class="bk">${esc(r.bank || L('Bank'))}</div><div class="no">${esc(no)}</div><div class="nm">a.n. ${esc(r.nama || '—')}</div></div>
-  <button class="copyb" onclick="copyVal('${no}','${L('Nomor rekening disalin.')}')">${ico('copy', 15, 2.2)} ${L('Salin')}</button></div>`
+        return `<div class="pw-rek"><div><b>${esc(r.bank || L('Bank'))}</b><span class="no">${esc(no)}</span><em>a.n. ${esc(r.nama || '—')}</em></div>
+  <button type="button" class="pw-cp" onclick="copyVal('${no}','${L('Nomor rekening disalin.')}')">${ico('copy', 14, 2.2)} ${L('Salin')}</button></div>`
       }).join('');
-      const hd = L('Total') + ' <b style="color:var(--ink)">' + rp(o.total) + '</b> · ' + esc(payLabel(o));
-      if (!list.length) return `<div class="hg-c">${ico('bank', 28, 2)}</div><h2>${L('Transfer ke rekening toko')}</h2>
-  <p class="s">${hd}</p>
-  <div class="tipb">${ico('info', 19, 2.1)}<span>${L('Daftar rekening sedang diperbarui. Buka ulang halaman ini sebentar ya, atau pilih metode lain.')}</span></div>
-  <button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran')}</button>
-  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
-  <button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pembayaran')}</button>`;
-      return `<div class="hg-c">${ico('bank', 28, 2)}</div><h2>${L('Transfer ke rekening toko')}</h2>
-  <p class="s">${hd}</p>
-  <span class="scanp"><i></i>${L('Menunggu transfermu masuk · batas 2 jam')}</span>
-  <div class="rekbox"><div class="hd">${L('Pilih Salah Satu Rekening')}</div>${rows}</div>
-  <div class="vabox"><div><small>${L('Langkah Bayar')}</small><b style="font-size:clamp(17px,5vw,21px)">${L('Transfer, isi berita ' + esc(o.code))}</b></div>
-  <div class="vrow"><button class="copyb" onclick="copyCode('${esc(o.code)}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Nominal')} ${rp(o.total)}</span></div>
-  <ol><li>${L('Buka aplikasimu, pilih Transfer ke rekening bank tujuan di atas.')}</li>
-  <li>${L('Masukkan nominal persis ' + rp(o.total) + '.')}</li>
-  <li>${L('Isi berita transfer dengan kode pesanan: ')} <b style="color:var(--ink)">${esc(o.code)}</b>.</li>
-  <li>${L('Tiket terbit otomatis begitu transfernya kami cek.')}</li></ol>
-  ${appsRow(L('Bisa lewat'), ['m-banking', 'Internet banking', 'ATM'])}</div>
-  <div id="rekQr" hidden style="width:100%;display:grid;justify-content:center;gap:10px"><div class="qrb"></div>
-  <p class="s" style="margin:0;text-align:center">${L('Ribet transfer? Scan QRIS toko ini dari DANA, OVO, GoPay, ShopeePay, atau m-banking, nominalnya diketik ' + rp(o.total) + '.')}</p>
-  <button class="btn btn-out block" id="dlToko" onclick="dlTokoQr(this)">${ico('dl', 18, 2.4)} ${L('Download QRIS toko')}</button></div>
-  <button class="chg" id="ckNow" onclick="checkNow()">${ico('refresh', 15, 2.4)} ${L('Cek status sekarang')}</button>
-  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
-  <button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pembayaran')}</button>
-  <button class="chg" onclick="buyMore()">${ico('bag', 15, 2.4)} ${L('Beli paket lain tanpa menunggu')}</button>`;
+      const body = list.length
+        ? `<div class="pw-reks"><div class="pw-sub">${L('Pilih salah satu rekening')}</div>${rows}</div>
+  <div id="rekQr" hidden class="pw-qrs"><div class="qrb"></div>
+  <p>${L('Ribet transfer? Scan QRIS toko ini dari DANA, OVO, GoPay, ShopeePay, atau m-banking, nominalnya diketik ' + rp(o.total) + '.')}</p>
+  <button type="button" class="pw-dl" id="dlToko" onclick="dlTokoQr(this)">${ico('dl', 15, 2.4)} ${L('Download QRIS toko')}</button></div>`
+        : `<div class="tipb">${ico('info', 19, 2.1)}<span>${L('Daftar rekening sedang diperbarui. Buka ulang halaman ini sebentar ya, atau pilih metode lain.')}</span></div>`;
+      return pwShell(o, {
+        title: L('Transfer Bank'), body,
+        wait: list.length ? L('Menunggu transfermu masuk · batas 2 jam') : L('Menunggu rekening toko'),
+        steps: [L('Buka aplikasimu, pilih Transfer ke rekening bank tujuan di atas.'), L('Masukkan nominal persis ' + rp(o.total) + '.'),
+          L('Isi berita transfer dengan kode pesanan: ') + ' <b>' + esc(o.code) + '</b>.', L('Tiket terbit otomatis begitu transfernya kami cek.')],
+        apps: appsRow(L('Bisa lewat'), ['m-banking', 'Internet banking', 'ATM'])
+      });
     }
     /* daftar rekening + gambar QRIS toko dikelola penjual dari halaman Developer */
     async function payCfg() {
@@ -6656,6 +6734,7 @@
     }
     function drawWait(o) {
       const el = $('#wt'); if (!el) return;
+      el.className = 'card wait';
       if (o.status === 'cancelled') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran dibatalkan')}</h2><p class="s">${L('Pesanan ' + (o.code || '') + ' sudah ditutup. Tidak ada tiket terbit dan tidak ada uang yang ditarik — kamu bisa pesan lagi kapan saja.')}</p><button class="btn block" onclick="go('/')">${ico('bag', 18, 2.4)} ${L('Pesan ulang')}</button><button class="chg" onclick="go('/tiket')">${ico('left', 15, 2.4)} ${L('Lihat tiket saya yang lain')}</button>`; return }
       if (o.status === 'expired') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pesanan kedaluwarsa')}</h2><p class="s">${L('Pembayaran tidak selesai dalam batas waktu. Kalau kamu sudah terlanjur transfer, uangnya tetap kami cek dan tiketnya terbit otomatis — atau buat pesanan baru.')}</p><button class="btn block" onclick="go('/')">${ico('bag', 18, 2.4)} ${L('Pesan ulang')}</button><button class="chg" id="ckNow" onclick="checkNow()">${ico('refresh', 15, 2.4)} ${L('Cek status sekarang')}</button>`; return }
       if (o.status === 'failed') { el.innerHTML = `<div class="hg-c bad">${ico('xc', 28, 2)}</div><h2>${L('Pembayaran belum berhasil')}</h2><p class="s">${L('Uangmu tidak terpakai. Kode pesanan ini tetap berlaku, tinggal coba lagi atau ganti metode.')}</p><button class="btn block" id="payAgain" onclick="payAgain()">${ico('card', 18, 2.4)} ${L('Coba bayar lagi')} ${rp(o.total)}</button><button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Pilih metode lain')}</button><button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pembayaran')}</button><button class="chg" onclick="buyMore()">${ico('bag', 15, 2.4)} ${L('Beli paket lain tanpa menunggu')}</button>`; return }
@@ -6664,21 +6743,15 @@
         return;
       }
       if (o.pay && o.pay.channel === 'tunai') {
-        el.innerHTML = `<div class="hg-c">${ico('cash', 28, 2)}</div><h2>${L('Bayar tunai di loket')}</h2>
-  <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
-  <span class="scanp"><i></i>${L('Menunggu pembayaran di loket · batas 2 jam')}</span>
-  <div class="vabox"><div><small>${L('Kode Pesanan')}</small><b>${esc(o.code)}</b></div>
-  <div class="vrow"><button class="copyb" onclick="copyCode('${esc(o.code)}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Bayar di loket')} ${rp(o.total)}</span></div>
-  <ol><li>${L('Serahkan kode ini ke kasir di loket masuk.')}</li>
-  <li>${L('Bayar tunai sejumlah ' + rp(o.total) + '.')}</li>
-  <li>${L('Begitu kasir menandai lunas, tiket langsung terbit di halaman ini.')}</li></ol></div>
-  <button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran')}</button>
-  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
-  <button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pesanan')}</button>
-  <button class="chg" onclick="buyMore()">${ico('bag', 15, 2.4)} ${L('Beli paket lain tanpa menunggu')}</button>`;
+        el.className = 'pw';
+        el.innerHTML = pwShell(o, {
+          title: L('Tunai di Loket'), cancel: L('Batalkan pesanan'), wait: L('Menunggu pembayaran di loket · batas 2 jam'),
+          body: `<div class="pw-cash">${ico('cash', 30, 1.8)}<b>${L('Bayar tunai di loket')}</b><span>${L('Tunjukkan kode pesanan di bawah ke kasir.')}</span></div>`,
+          steps: [L('Serahkan kode ini ke kasir di loket masuk.'), L('Bayar tunai sejumlah ' + rp(o.total) + '.'), L('Begitu kasir menandai lunas, tiket langsung terbit di halaman ini.')]
+        });
         return;
       }
-      if (o.pay && o.pay.channel === 'rekening') { el.innerHTML = rekWait(o); rekQris(); return }
+      if (o.pay && o.pay.channel === 'rekening') { el.className = 'pw'; el.innerHTML = rekWait(o); rekQris(); return }
       const va = o.pay && o.pay.va, qrRaw = String((o.pay && o.pay.qr) || '');
       /* QR hanya ditampilkan kalau isinya payload QRIS sungguhan (000201…) — placeholder membuat pembeli digantung */
       const qr = /^000201/.test(qrRaw) && qrRaw.length > 120 ? qrRaw : '';
@@ -6691,35 +6764,29 @@
         : hasLink ? `<button class="btn block" id="payAgain" onclick="payAgain(1)">${ico('card', 18, 2.4)} ${L('Lanjut bayar')} ${rp(o.total)}</button>`
           : `<button class="btn block" id="payAgain" onclick="payAgain(1)">${ico('card', 18, 2.4)} ${L('Bayar sekarang')} ${rp(o.total)}</button>`;
       const vaKey = String((o.pay && o.pay.channel) || ''), vaInfo = VA_APP[vaKey];
-      /* QRIS bisa discan dari e-wallet maupun m-banking: keduanya ditulis supaya pembeli tidak menebak */
-      const qrBox = qr ? `<div class="qrb">${qrSvg(qr, 320, 1)}</div>
-  <div class="vabox"><div><small>${L('Langkah Bayar')}</small><b style="font-size:clamp(17px,5vw,21px)">${L('Scan, bayar, selesai')}</b></div>
-  <ol><li>${L('Buka aplikasinya, pilih menu Scan / QRIS.')}</li>
-  <li>${L('Arahkan kamera ke kode QR di atas. Kalau susah, unduh QR-nya dulu lalu pilih Galeri/Foto di aplikasinya.')}</li>
-  <li>${L('Nominal')} <b style="color:var(--ink)">${rp(o.total)}</b> ${L('sudah terisi otomatis — ketuk Bayar, lalu konfirmasi.')}</li></ol>
-  ${appsRow(L('E-wallet'), EW_APP)}${appsRow(L('M-banking'), MB_APP)}</div>` : '';
-      const vaBox = (!qr && va) ? `<div class="vabox"><div><small>${L('Kode Virtual Account')}</small><b>${esc(va)}</b></div>
-  <div class="vrow"><button class="copyb" onclick="copyCode('${vaSafe}')">${ico('copy', 15, 2.2)} ${L('Salin kode')}</button><span class="amt">${L('Nominal')} ${rp(o.total)}</span></div>
-  <ol><li>${L('Buka ' + (vaInfo ? vaInfo.app : 'aplikasi m-banking bank penerbit VA ini'))}.</li>
-  <li>${L('Pilih ' + (vaInfo ? vaInfo.menu : 'Transfer &rarr; Virtual Account'))}.</li>
-  <li>${L('Masukkan kode VA di atas, pastikan nominalnya ' + rp(o.total) + ', lalu selesaikan.')}</li></ol>
-  ${vaInfo ? appsRow(L('Bisa lewat'), vaInfo.alt) : ''}</div>` : '';
-      /* unduh QR jadi tombol utama: status dibayar/tidak dipantau otomatis, jadi pengecekan manual cukup jadi tautan kecil */
-      const dlBtn = qr ? `<button class="btn btn-out block" id="dlQrB" onclick="dlPayQr(this)">${ico('dl', 18, 2.4)} ${L('Download QR ke galeri')}</button>` : '';
-      const ckBtn = qr ? `<button class="chg" id="ckNow" onclick="checkNow()">${ico('refresh', 15, 2.4)} ${L('Cek status sekarang')}</button>`
-        : `<button class="btn btn-out block" id="ckNow" onclick="checkNow()">${ico('refresh', 18, 2.4)} ${L('Cek status pembayaran')}</button>`;
-      const moreBtn = `<button class="chg" onclick="buyMore()">${ico('bag', 15, 2.4)} ${L('Beli paket lain tanpa menunggu')}</button>`;
-      const cancelBtn = `<button class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${L('Batalkan pembayaran')}</button>`;
-      el.innerHTML = `<div class="hg-c">${ico(qr ? 'qr' : 'wallet', 28, 2)}</div><h2>${L('Selesaikan pembayaran')}</h2>
-  <p class="s">${L('Total')} <b style="color:var(--ink)">${rp(o.total)}</b> · ${esc(payLabel(o))}</p>
-  ${qrBox}${actBtn}${vaBox}
-  ${dlBtn}${ckBtn}
-  <span class="scanp"><i></i>${esc(L('Menunggu pembayaranmu masuk'))}</span>
-  ${vaBox ? '' : `<div class="kv"><div><small>${L('Kode Pesanan')}</small><b>${o.code}</b></div><button class="copyb" onclick="copyCode('${o.code}')">${ico('copy', 13, 2.2)} ${L('Salin')}</button></div>`}
-  ${pageOnly ? `<div class="tipb">${ico('shield', 19, 2.1)}<span>${L('Kamu tidak dialihkan otomatis. Tekan tombol di atas untuk membuka halaman pembayaran dari gerbang, lalu kembali ke halaman ini — tiketnya tetap di sini.')}</span></div>` : ''}
-  <div class="tipb">${ico('checkc', 19, 2.1)}<span>${L('Begitu pembayaran masuk, tiket langsung terbit otomatis dan halaman ini membuka tiketmu sendiri. Batas waktu bayar 2 jam.')}</span></div>
-  <button class="chg" onclick="go('/bayar')">${ico('left', 15, 2.4)} ${L('Ganti metode bayar')}</button>
-  ${cancelBtn}${moreBtn}`;
+      const p = { title: payLabel(o) };
+      if (qr) {
+        /* QRIS bisa discan dari e-wallet maupun m-banking: keduanya ditulis supaya pembeli tidak menebak */
+        p.title = L('QRIS');
+        p.body = `<div class="pw-qr">${qrSvg(qr, 320, 1)}</div>`;
+        p.dl = `<button type="button" class="pw-dl" id="dlQrB" onclick="dlPayQr(this)">${ico('dl', 15, 2.4)} ${L('Download QR')}</button>`;
+        p.steps = [L('Buka e-wallet atau mobile banking, lalu pilih menu Scan QRIS.'), L('Scan kode QR di atas atau unggah gambar QR yang telah diunduh.'),
+          L('Konfirmasi pembayaran') + ' <b>' + rp(o.total) + '</b>' + L(', tiket otomatis terbit setelah berhasil.')];
+        p.apps = appsRow(L('E-wallet'), EW_APP) + appsRow(L('M-banking'), MB_APP);
+      } else if (va) {
+        p.title = chLabel(vaKey) || payLabel(o);
+        p.body = `<div class="pw-va"><small>${L('Kode Virtual Account')}</small><b>${esc(va)}</b></div>`;
+        p.dl = `<button type="button" class="pw-dl" onclick="copyVal('${vaSafe}','${L('Kode VA disalin.')}')">${ico('copy', 15, 2.2)} ${L('Salin kode VA')}</button>`;
+        p.steps = [L('Buka ' + (vaInfo ? vaInfo.app : 'aplikasi m-banking bank penerbit VA ini')) + '.', L('Pilih ' + (vaInfo ? vaInfo.menu : 'Transfer &rarr; Virtual Account')) + '.',
+          L('Masukkan kode VA di atas, pastikan nominalnya ' + rp(o.total) + ', lalu selesaikan.')];
+        p.apps = vaInfo ? appsRow(L('Bisa lewat'), vaInfo.alt) : '';
+      } else {
+        p.body = `<div class="pw-cash">${ico('wallet', 30, 1.8)}<b>${L('Lanjutkan pembayaran')}</b><span>${L('Selesaikan lewat halaman pembayaran, lalu kembali ke sini.')}</span></div><div class="pw-act">${actBtn}</div>`
+          + (pageOnly ? `<div class="tipb">${ico('shield', 19, 2.1)}<span>${L('Kamu tidak dialihkan otomatis. Tekan tombol di atas untuk membuka halaman pembayaran dari gerbang, lalu kembali ke halaman ini — tiketnya tetap di sini.')}</span></div>` : '');
+        p.steps = [L('Tekan tombol bayar di atas.'), L('Pilih metode dan selesaikan pembayaran di halaman yang terbuka.'), L('Tiket terbit otomatis setelah pembayaran masuk.')];
+      }
+      el.className = 'pw';
+      el.innerHTML = pwShell(o, p);
     }
     function boom() {
       const c = document.createElement('div'); c.className = 'conf'; const cols = ['#1B6B44', '#4F9C74', '#8FC8A9', '#8B5E3C', '#D2B196'];
