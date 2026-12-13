@@ -4437,6 +4437,76 @@
           text-decoration: line-through;
         }
 
+        /* kosong: ajakan pesan tiket */
+        .pe {
+          text-align: center;
+          padding: 4px 0 8px;
+          animation: fadeUp .4s both;
+        }
+
+        .pe-art {
+          border-radius: 26px;
+          overflow: hidden;
+          line-height: 0;
+          box-shadow: 0 10px 28px -16px rgba(18, 72, 46, .35);
+        }
+
+        .pe-art img {
+          display: block;
+          width: 100%;
+          height: auto;
+          aspect-ratio: 422 / 243;
+          object-fit: cover;
+        }
+
+        .pe-t {
+          margin: 24px 0 6px;
+          font-size: 22px;
+          font-weight: 800;
+          letter-spacing: -.01em;
+          color: var(--ink);
+          line-height: 1.25;
+        }
+
+        .pe-s {
+          margin: 0 0 22px;
+          font-size: 15px;
+          color: var(--ink-2, var(--ink-3));
+          line-height: 1.45;
+        }
+
+        .pe-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          min-height: 49px;
+          padding: 0 28px;
+          border: 0;
+          border-radius: 999px;
+          background: var(--p);
+          color: #fff;
+          font: inherit;
+          font-size: 16px;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 8px 18px -10px rgba(18, 72, 46, .7);
+          transition: background .16s, transform .12s;
+        }
+
+        .pe-btn:hover {
+          background: var(--p-dark);
+        }
+
+        .pe-btn:active {
+          transform: scale(.97);
+        }
+
+        .pe-btn svg {
+          width: 16px;
+          height: 16px;
+        }
+
         /* daftar pesanan / riwayat tiket */
         .ord-list {
           display: grid;
@@ -6796,11 +6866,11 @@
       stopES(); cur = null;
       /* pesanan yang belum lunas tidak lagi menyeret pembeli ke layar tunggu: dia boleh beli lagi, lanjut bayar kapan saja */
       const pend = PSET.slice(0, 5);
-      app.innerHTML = `<div class="page narrow"><div class="card box" style="text-align:center;padding:48px 20px">
-          <div style="color:var(--p);display:flex;justify-content:center;margin-bottom:14px">${ico('ticket', 52, 1.8)}</div>
-          <h2 style="margin-bottom:8px">Belum Ada Tiket</h2>
-          <p style="color:var(--ink-3);margin:0 0 24px;font-size:14px">Kamu belum memiliki pesanan tiket aktif saat ini.</p>
-          <button class="btn" onclick="go('/')">Beli Tiket Sekarang ${ico('right', 16, 2.5)}</button>
+      app.innerHTML = `<div class="page narrow"><div class="pe">
+          <div class="pe-art"><img src="/img/pesan-banner.jpg" alt="" width="1024" height="572" decoding="async"></div>
+          <h2 class="pe-t">${L('Yuk, pesan tiketmu!')}</h2>
+          <p class="pe-s">${L('Berbagai wahana seru siap bikin harimu makin asik')}</p>
+          <button type="button" class="pe-btn" onclick="go('/')">${L('Beli Tiket Sekarang')} ${ico('right', 16, 2.6)}</button>
         </div>${pend.length ? `<div class="card box" style="margin-top:14px"><h3 class="sh">${L('Pesanan yang belum selesai')}</h3>
   ${pend.map(s => `<div class="kv" style="border-top:0;padding:8px 0"><div style="text-align:left"><small>${esc(s.code || '')} · ${rp(s.total || 0)}</small><b>${esc(chLabel(s.method))}</b></div><button class="btn btn-out btn-sm" onclick="resumeOrder('${s.id}')">${L('Lanjut bayar')} ${ico('right', 15, 2.5)}</button></div>`).join('')}
   <p class="hint">${L('Tidak perlu menunggu — pesan paket lain sekarang juga, pesanan lama tetap bisa dilanjutkan kapan saja dalam 2 jam.')}</p></div>` : ''}</div>`;
