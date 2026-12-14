@@ -6985,9 +6985,9 @@
     }
     /* ---------- BAYAR ---------- */
     const CH = [
-      ['qris', 'QRIS', 'Scan dari e-wallet (DANA, OVO, GoPay, ShopeePay) atau m-banking', 'qr'],
-      ['bank', 'Transfer Bank', 'Virtual account lewat m-banking, atau rekening toko', 'bank'],
-      ['tunai', 'Tunai di Loket', 'Pesan sekarang, bayar cash di kasir sebelum masuk', 'cash']
+      ['qris', 'QRIS', 'Tinggal scan dari aplikasi e-wallet atau bank', 'qr'],
+      ['bank', 'Transfer Bank', 'Via Virtual Account (BCA, Mandiri, BNI, BRI, dll)', 'bank'],
+      ['tunai', 'Tunai di Loket', 'Pesan dulu, bayar cash di kasir nanti', 'cash']
     ];
     /* kanal konkret per gerbang (Tripay/Xendit) dalam satu keluarga; keluarga tetap dipakai untuk pelaporan */
     const TP_SUB = {
@@ -7092,11 +7092,8 @@
       const fam = famOfCh(payChannel);
       const chips = f => { const s = tpSubs(f); return s.length ? `<div class="subs" role="group" aria-label="${L('Pilih kanal')}">${s.map(x => `<button type="button" class="subb${payChannel === x[0] ? ' on' : ''}" onclick="selSub('${x[0]}')" aria-pressed="${payChannel === x[0]}">${esc(x[1])}</button>`).join('')}</div>` : '' };
       $('#mls').innerHTML = CH.filter(c => c[0] === 'tunai' || off || fams.has(c[0])).map(c => {
-        const on = fam === c[0], lock = off && c[0] !== 'tunai', s = tpSubs(c[0]);
-        /* daftar di keterangan dibangun dari kanal yang benar-benar ada di gerbang, tidak dari teks tetap */
-        const va = s.filter(x => x[0] !== 'rekening').map(x => x[1]), rek = s.some(x => x[0] === 'rekening');
-        const sb = s.length ? (c[0] === 'bank' ? [va.length ? 'Virtual Account: ' + va.join(' · ') : '', rek ? 'Rekening toko' : ''].filter(Boolean).join(' + ') : s.map(x => x[1]).join(' · ')) : c[2];
-        return `<button class="mo ${on ? 'on' : ''}" ${lock ? 'disabled' : ''} onclick="selCh('${c[0]}')" aria-pressed="${on}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(sb)}</span></span><span class="rd" aria-hidden="true"></span></button>` + (on ? chips(c[0]) + (payChannel === 'rekening' ? '<div id="rekPrev" class="rekbox rekprev" hidden></div>' : '') : '');
+        const on = fam === c[0], lock = off && c[0] !== 'tunai';
+        return `<button class="mo ${on ? 'on' : ''}" ${lock ? 'disabled' : ''} onclick="selCh('${c[0]}')" aria-pressed="${on}"><span class="mi">${ico(c[3], 23, 1.9)}</span><span class="tx"><span class="nm"><b>${esc(c[1])}</b></span><span class="sb">${esc(c[2])}</span></span><span class="rd" aria-hidden="true"></span></button>` + (on ? chips(c[0]) + (payChannel === 'rekening' ? '<div id="rekPrev" class="rekbox rekprev" hidden></div>' : '') : '');
       }).join('')
         + (off ? `<div class="gwnote">${ico('info', 16, 2.2)} <span>${L('Pembayaran online belum diaktifkan. Kamu tetap bisa pesan dan bayar tunai di loket.')}</span></div>` : '');
       if (payChannel === 'rekening') fillRek();
