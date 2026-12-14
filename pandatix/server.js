@@ -775,8 +775,12 @@ function pubOrder(o, withTickets = true, staff = false) {
   if (withTickets && o.pay) { r.pay = r.pay || {}; r.pay.token = o.pay.token || null; r.pay.link = o.pay.link || null }
   return r;
 }
+function titleCaseName(s) {
+  return String(s || '').trim().replace(/\s+/g, ' ').slice(0, 60).toLowerCase()
+    .replace(/(^|\s)\S/g, ch => ch.toUpperCase());
+}
 function createOrder(body, host) {
-  const nama = String(body.nama || '').trim().slice(0, 60);
+  const nama = titleCaseName(body.nama);
   if (nama.length < 2) throw err(400, 'Nama lengkap wajib diisi.');
   const wa = waInput(body.wa);
   if (!wa) throw err(400, 'Nomor WhatsApp wajib diisi supaya nota bisa dikirim.');
