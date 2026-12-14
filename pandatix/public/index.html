@@ -7124,7 +7124,7 @@
     let cartEdit = false;
     const OL_REV = 76, OL_GAP = 10;
     const olOpenX = -(OL_REV + OL_GAP);
-    const olDelAt = w => Math.max(-olOpenX * 2.2, w * .55);
+    const olDelAt = w => Math.max(-olOpenX + 6, w * .25);
     function olBtn(inner, x) { const b = inner.querySelector('.ol-rm'); if (b) b.style.width = Math.max(OL_REV, -x - OL_GAP) + 'px' }
     function olSnap(inner, x) {
       inner.style.transition = 'transform .25s cubic-bezier(.22,.9,.3,1)';
