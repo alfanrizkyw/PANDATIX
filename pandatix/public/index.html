@@ -4969,7 +4969,7 @@
       gap: 8px;
       width: 100%;
       min-height: 48px;
-      border-radius: 14px;
+      border-radius: 999px;
       font: inherit;
       font-size: 14.5px;
       font-weight: 700;
@@ -7221,7 +7221,7 @@
       const due = dl ? `<div class="pw-due">${ico('clock', 14, 2.2)}<span>${L('Selesaikan sebelum')} <b>${fDate(dl)}, ${fTime(dl).replace('.', ':')}</b></span></div>` : '';
       const steps = (p.steps || []).map(x => `<li>${x}</li>`).join('');
       return `<div class="pw-card">
-  <div class="pw-top"><div class="pw-k">${L('Pesanan Berhasil Dibuat')}</div><div class="pw-amt">${rp(o.total)}</div>${due}<span class="scanp"><i></i>${esc(p.wait || L('Menunggu pembayaranmu masuk'))}</span>${p.body || ''}${p.dl || ''}</div>
+  <div class="pw-top"><div class="pw-k">${L('Pesanan Berhasil Dibuat')}</div><div class="pw-amt">${rp(o.total)}</div>${due}${p.body || ''}${p.dl || ''}</div>
   <div class="pw-tear"><i></i></div>
   <div class="pw-bot">
     <div class="pw-kode"><small>${L('Kode Pesanan')}</small><button type="button" class="pw-code" onclick="copyCode('${esc(o.code)}')" aria-label="${L('Salin kode pesanan')}">${esc(o.code)}${ico('copy', 14, 2.2)}</button></div>
@@ -7229,8 +7229,7 @@
     <div class="pw-steps"><ol>${steps}</ol>${p.apps || ''}</div></details>
   </div></div>
   <button type="button" class="pw-btn solid" onclick="buyMore()">${ico('home', 17, 2.2)} ${L('Kembali ke Beranda')}</button>
-  <button type="button" class="pw-btn out" id="ckNow" onclick="checkNow()">${ico('refresh', 17, 2.2)} ${L('Cek Status Pembayaran')}</button>
-  <div class="pw-links"><button type="button" class="chg red" onclick="openCancel()">${ico('xc', 15, 2.4)} ${p.cancel || L('Batalkan pembayaran')}</button></div>`;
+  <button type="button" class="pw-btn out" id="ckNow" onclick="checkNow()">${ico('refresh', 17, 2.2)} ${L('Cek Status Pembayaran')}</button>`;
     }
     /* rekening toko dikirim saat pesanan dibuat, jadi daftarnya tidak berubah walau penjual menggantinya nanti */
     function rekWait(o) {
