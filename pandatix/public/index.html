@@ -7709,7 +7709,7 @@
       const [st, cl] = rideTxt(t), usedAny = t.rides.some(r => r.used), all = t.rides.length > 0 && t.rides.every(r => r.used);
       return `<article class="card tk ${all ? 'used' : ''}${tkFocus && tkFocus === t.code ? ' hit' : ''}" data-tk="${esc(t.code)}" style="animation-delay:${i * 90}ms">
   <div class="tk-head">
-    <div class="top"><span>${L('TIKET')} #${t.no} · PANDATIX</span>${usedAny ? `<span class="chip ${cl}">${st}</span>` : ''}</div>
+    <div class="top"><span>${L('TIKET')} #${t.no} </span>${usedAny ? `<span class="chip ${cl}">${st}</span>` : ''}</div>
     <h3>${esc(txName(t.name))}</h3>
   </div>
   <div class="row"><div><small>${L('Pemesan')}</small><b>${esc(t.pemesan || cur.nama)}</b></div><div style="text-align:right"><small>${L('Harga')}</small><b class="pr">${rp(t.price)}</b></div></div>
