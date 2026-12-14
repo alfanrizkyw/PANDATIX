@@ -2936,11 +2936,28 @@
         }
 
         .ol {
+          position: relative;
+          overflow: hidden;
+          padding: 6px 0;
+        }
+
+        .ol-in {
+          position: relative;
           display: flex;
           align-items: center;
           gap: 12px;
-          padding: 6px 0;
+          min-height: 48px;
+          will-change: transform;
         }
+
+        #ols.editing .ol-in {
+          touch-action: pan-y;
+          cursor: grab;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+
+        #ols.editing .ol-in:active { cursor: grabbing; }
 
         .ol + .ol {
           margin-top: 8px;
@@ -2990,22 +3007,50 @@
         }
 
         .ol-rm {
-          display: inline-flex;
+          position: absolute;
+          left: 100%;
+          margin-left: 10px;
+          top: -6px;
+          bottom: -6px;
+          width: 76px;
+          display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           gap: 3px;
-          min-width: 64px;
-          padding: 10px 12px;
+          padding: 0;
           border: 0;
           border-radius: 16px;
-          background: #E5484D;
+          background: #F0484D;
           color: #fff;
           box-shadow: none;
           cursor: pointer;
-          flex-shrink: 0;
-          transition: .15s
+          overflow: hidden;
+          transition: background .15s
         }
+
+        #ols:not(.editing) .ol-rm { visibility: hidden; }
+
+        .ol-in.arm .ol-rm { background: #D93A40; }
+
+        .ol-in.arm .ol-rm svg { transform: scale(1.18); }
+
+        .ol-rm svg { transition: transform .15s; flex-shrink: 0; }
+
+        .ubah {
+          background: none;
+          border: 0;
+          padding: 6px 0 6px 12px;
+          font: inherit;
+          font-size: 15px;
+          font-weight: 700;
+          color: var(--p);
+          cursor: pointer;
+        }
+
+        .ubah[hidden] { display: none; }
+
+        .ol-head { align-items: baseline; }
 
         .ol-rm span {
           font-size: 12px;
@@ -3020,13 +3065,6 @@
 
         .ol-rm:active {
           transform: scale(.95)
-        }
-
-        @media(max-width:420px) {
-          .ol-rm {
-            min-width: 56px;
-            padding: 8px 10px
-          }
         }
 
         .pk-more-row {
@@ -6357,11 +6395,12 @@
     function pgBayar() {
       cart = cart.filter(c => ref(c.type, c.id)); saveCart();
       if (!payWa) payWa = ls.get('ptx_wa') || '';
+      cartEdit = false;
       if (!cart.length && !undoBuf) { toast(L('Keranjang masih kosong. Pilih wahana dulu.'), true); return go('/') }
       app.innerHTML = `<div class="page narrow"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
-    <section class="card box"><h3 class="sh">${L('Ringkasan pesanan')}</h3><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="go('/')">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
+    <section class="card box"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3><button type="button" class="ubah" id="ubahBtn" onclick="toggleEdit()" aria-pressed="false" hidden>${L('Ubah')}</button></div><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="go('/')">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
     <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
     <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
@@ -6369,6 +6408,7 @@
   </div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
       $('#wa').addEventListener('input', e => { const c = e.target; c.value = c.value.replace(/[^\d+\s-]/g, ''); payWa = c.value; c.classList.remove('err'); $('#waE').hidden = true });
+      initSwipe();
       drawPay();
     }
     let pickOpen = false;
@@ -6407,8 +6447,10 @@
       const empty = !cart.length;
       $('#ols').innerHTML = empty ? `<p class="ecart">${L('Keranjang kosong. Tambahkan wahana atau urungkan penghapusan.')}</p>` : cart.map((c, i) => {
         const r = ref(c.type, c.id), nm = itemName(r);
-        return `<div class="ol"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)}</span></div><div class="q">${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><button type="button" class="ol-rm" onclick="rmCart(${i})" aria-label="${L('Hapus dari pesanan')}">${ico('trash', 20, 2)}<span>${L('Hapus')}</span></button></div>`
+        return `<div class="ol"><div class="ol-in" data-i="${i}"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)}</span></div><div class="q">${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><button type="button" class="ol-rm" onclick="rmCart(${i})" onfocus="olSnap(this.parentElement, -${OL_REV + OL_GAP})" aria-label="${L('Hapus dari pesanan')}">${ico('trash', 20, 2)}<span>${L('Hapus')}</span></button></div></div>`
       }).join('');
+      if (empty) cartEdit = false;
+      paintEdit(false);
       const off = gwoff(), fams = famsOn();
       /* kanal yang tidak disediakan gerbang tidak ditampilkan sama sekali; pilihan lama dipindah ke kanal pertama yang ada */
       if (!off && !chOk(payChannel)) payChannel = (payInfo().channels || [])[0] || 'qris';
@@ -6445,6 +6487,70 @@
       if (d) bump('cq_' + i);
       saveCart();
       drawTotals();
+    }
+    /* mode ubah: geser baris ke kiri untuk memunculkan tombol hapus, terus geser sampai ujung untuk menghapus */
+    let cartEdit = false;
+    const OL_REV = 76, OL_GAP = 10;
+    const olOpenX = -(OL_REV + OL_GAP);
+    const olDelAt = w => Math.max(-olOpenX * 2.2, w * .55);
+    function olBtn(inner, x) { const b = inner.querySelector('.ol-rm'); if (b) b.style.width = Math.max(OL_REV, -x - OL_GAP) + 'px' }
+    function olSnap(inner, x) {
+      inner.style.transition = 'transform .25s cubic-bezier(.22,.9,.3,1)';
+      inner.style.transform = x ? `translateX(${x}px)` : '';
+      if (x) inner.dataset.open = '1'; else delete inner.dataset.open;
+      const b = inner.querySelector('.ol-rm'); if (b) { b.style.transition = 'width .25s'; b.style.width = OL_REV + 'px' }
+      inner.classList.remove('arm');
+      if (inner.parentElement) inner.parentElement.scrollLeft = 0;
+    }
+    function toggleEdit() { cartEdit = !cartEdit; paintEdit(true) }
+    function paintEdit(nudge) {
+      const box = $('#ols'), btn = $('#ubahBtn'); if (!box) return;
+      box.classList.toggle('editing', cartEdit);
+      if (btn) { btn.hidden = !cart.length; btn.textContent = cartEdit ? L('Selesai') : L('Ubah'); btn.setAttribute('aria-pressed', cartEdit) }
+      $$('#ols .ol-in').forEach(el => olSnap(el, 0));
+      /* sentilan kecil supaya kelihatan bahwa baris bisa digeser */
+      if (cartEdit && nudge && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        $$('#ols .ol-in').forEach(el => el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-22px)' }, { transform: 'translateX(0)' }], { duration: 520, delay: 120, easing: 'ease-in-out' }));
+    }
+    function olDelete(inner) {
+      const i = Number(inner.dataset.i), w = inner.parentElement.clientWidth;
+      inner.style.transition = 'transform .22s ease-in';
+      inner.style.transform = `translateX(${-(w + 24)}px)`;
+      setTimeout(() => rmCart(i), 190);
+    }
+    function initSwipe() {
+      const box = $('#ols'); if (!box) return;
+      let s = null;
+      box.addEventListener('pointerdown', e => {
+        if (!cartEdit || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        const inner = e.target.closest('.ol-in'); if (!inner || e.target.closest('.ol-rm')) return;
+        s = { inner, id: e.pointerId, x0: e.clientX, y0: e.clientY, base: inner.dataset.open ? olOpenX : 0, w: inner.parentElement.clientWidth, drag: false, x: 0 };
+      });
+      box.addEventListener('pointermove', e => {
+        if (!s || e.pointerId !== s.id) return;
+        const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+        if (!s.drag) {
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+          if (Math.abs(dy) > Math.abs(dx)) { s = null; return }
+          s.drag = true; try { s.inner.setPointerCapture(e.pointerId) } catch (_) { }
+          $$('#ols .ol-in').forEach(el => { if (el !== s.inner && el.dataset.open) olSnap(el, 0) });
+          s.inner.style.transition = 'none';
+          const b = s.inner.querySelector('.ol-rm'); if (b) b.style.transition = 'none';
+        }
+        s.x = Math.min(0, Math.max(-s.w, s.base + dx));
+        s.inner.style.transform = `translateX(${s.x}px)`;
+        olBtn(s.inner, s.x);
+        s.inner.classList.toggle('arm', -s.x >= olDelAt(s.w));
+      });
+      const end = e => {
+        if (!s || e.pointerId !== s.id) return;
+        const q = s; s = null;
+        if (!q.drag) { if (q.inner.dataset.open) olSnap(q.inner, 0); return }
+        if (e.type !== 'pointercancel' && -q.x >= olDelAt(q.w)) return olDelete(q.inner);
+        olSnap(q.inner, -q.x > -olOpenX / 2 && e.type !== 'pointercancel' ? olOpenX : (q.base && e.type === 'pointercancel' ? olOpenX : 0));
+      };
+      box.addEventListener('pointerup', end);
+      box.addEventListener('pointercancel', end);
     }
     function rmCart(i) {
       const el = $$('#ols .ol')[i]; if (el) el.classList.add('removing');
@@ -6772,7 +6878,6 @@
         p.dl = `<button type="button" class="pw-dl" id="dlQrB" onclick="dlPayQr(this)">${ico('dl', 15, 2.4)} ${L('Download QR')}</button>`;
         p.steps = [L('Buka e-wallet atau mobile banking, lalu pilih menu Scan QRIS.'), L('Scan kode QR di atas atau unggah gambar QR yang telah diunduh.'),
           L('Konfirmasi pembayaran') + ' <b>' + rp(o.total) + '</b>' + L(', tiket otomatis terbit setelah berhasil.')];
-        p.apps = appsRow(L('E-wallet'), EW_APP) + appsRow(L('M-banking'), MB_APP);
       } else if (va) {
         p.title = chLabel(vaKey) || payLabel(o);
         p.body = `<div class="pw-va"><small>${L('Kode Virtual Account')}</small><b>${esc(va)}</b></div>`;
