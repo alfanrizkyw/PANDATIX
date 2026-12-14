@@ -641,24 +641,6 @@
       padding: 26px 20px 44px
     }
 
-    /* isian gelombang sengaja melewati tepi hero (22px) agar baris potong
-       selalu 100% warna latar - tidak pernah ada garis 1px */
-    .hero-curve {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -22px;
-      z-index: 2;
-      line-height: 0;
-      pointer-events: none
-    }
-
-    .hero-curve svg {
-      display: block;
-      width: 100%;
-      height: 78px
-    }
-
     .hero-art .cl {
       animation: hcl 160s ease-in-out infinite alternate;
       will-change: transform
@@ -2172,7 +2154,7 @@
       width: 100%;
       height: auto;
       display: block;
-      aspect-ratio: 16 / 7.2;
+      aspect-ratio: 361 / 140;
       object-fit: cover;
     }
 
@@ -3456,7 +3438,7 @@
 
     #pay {
       min-height: 48px;
-      background: #175A39;
+      background: #1B6B44;
       box-shadow: none;
       font-size: 14.5px;
       font-weight: 700;
@@ -3468,7 +3450,7 @@
     }
 
     #pay:active:not(:disabled) {
-      background: #12482E;
+      background: #1B6B44;
       transform: translateY(1px);
       box-shadow: none;
     }
@@ -3683,7 +3665,7 @@
 
     .nt b {
       font-size: 24px;
-      color: var(--p);
+      color: var(--ink);
       letter-spacing: -.02em
     }
 
@@ -4203,7 +4185,7 @@
     .dlall {
       margin: 0 0 14px;
       min-height: 46px;
-      background: #175A39;
+      background: #1B6B44;
       box-shadow: none;
       font-size: 14px;
       font-weight: 700;
@@ -4215,7 +4197,7 @@
     }
 
     .dlall:active {
-      background: #12482E;
+      background: #1B6B44;
       transform: translateY(1px);
       box-shadow: none;
     }
@@ -4259,7 +4241,7 @@
       left: 0;
       width: 33.3333%;
       border-radius: 999px;
-      background: #175A39;
+      background: #1B6B44;
       transition: transform .32s cubic-bezier(.4, 1.25, .5, 1);
     }
 
@@ -5209,7 +5191,7 @@
     }
 
     .ord-btn.solid {
-      background: #175A39;
+      background: #1B6B44;
       color: #fff;
     }
 
@@ -6557,9 +6539,8 @@
     <div class="hero-in">
       <div class="skel skel-dark" style="height:38px;width:min(540px,88%);border-radius:12px"></div>
       <div class="skel skel-dark" style="height:18px;width:min(420px,74%);border-radius:10px"></div>
-    </div>
-    <div class="hero-curve">${heroCurveSVG()}</div></section>
-  <div class="promo-banner"><div class="promo-card skel" style="aspect-ratio:16/7.2;border-radius:20px;box-shadow:none"></div></div>
+    </div></section>
+  <div class="promo-banner"><div class="promo-card skel" style="aspect-ratio:361/140;border-radius:20px;box-shadow:none"></div></div>
   <section class="favband"><div class="in">
     <div class="fh"><div class="skel skel-dark" style="height:28px;width:240px"></div></div>
     <div class="fav">${skCard()}${skCard()}${skCard()}</div>
@@ -6665,33 +6646,34 @@
     }
     const cardHTML = (w, i) => `<article class="card wc" style="animation-delay:${i * 35}ms" role="link" tabindex="0" aria-label="${L('Lihat detail ' + wn(w))}" onclick="if(!event.target.closest('.wacts'))go('/w/${w.id}')" onkeydown="if(!event.target.closest('.wacts')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();go('/w/${w.id}')}"><div class="im" style="${img(w.id)}"></div><div class="wbody"><div class="wgo"><span class="wcat">${esc(ct(w.kategori))}</span><h3>${esc(wn(w))}</h3></div><div class="ft"><b class="wprice">${rp(w.harga)}</b><div class="wacts">${morphHTML('wahana', w.id, true)}</div></div></div></article>`;
     const favHTML = w => `<article class="fc" tabindex="0" role="link" aria-label="${esc(wn(w))}" onclick="go('/w/${w.id}')" onkeydown="if(event.key==='Enter')go('/w/${w.id}')"><div class="im" style="${img(w.id)}"></div><div class="bd"><h3>${esc(wn(w))}</h3><p class="ds">${esc(wd(w))}</p><span class="mt">${/^\d/.test(w.tinggi) ? L('Min. ') + w.tinggi : hTxt(w.tinggi)}</span><div class="ft"><div><small>${L('Harga')}</small><b>${rp(w.harga)}</b></div><span class="lh">${L('Lihat')} ${ico('right', 13, 2.6)}</span></div></div></article>`;
-    function heroCurveSVG() {
-      return `<svg viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45 C180 49 340 51 500 48 C660 45 820 37 980 27 C1100 19 1230 18 1330 23 C1380 25 1420 28 1440 30 L1440 90 L0 90 Z" fill="#F3F6F3"/></svg>`;
-    }
     function pgHome() {
       window.__curFavIndex = 0;
       app.innerHTML = `
-        <section class="hero" ><div class="hero-art" aria-hidden="true"><img id="heroImg" src="/img/hero.jpg?v=2" alt="Lembah Pandawa" fetchpriority="high" decoding="async" onload="this.classList.add('is-ready')" /></div>
+        <section class="hero"><div class="hero-art" aria-hidden="true"><img id="heroImg" src="/img/hero.jpg?v=2" alt="Lembah Pandawa" fetchpriority="high" decoding="async" onload="this.classList.add('is-ready')" /></div>
     <div class="hero-in">
       <div class="hero-txt">
         <h1>${L('Mau seru-seruan di Lembah Pandawa hari ini?')}</h1>
         <p>${L('Satu tiket buat semua petualangan seru. Pilih wahananya, bayar, langsung scan QR—tanpa ribet!')}</p>
       </div>
     </div>
-    <div class="hero-curve">${heroCurveSVG()}</div></section>
+  </section>
   <div class="promo-banner">
     <div class="promo-banner-in">
       <div class="promo-slider" id="promoSlider">
         <div class="promo-card" onclick="go('#tabs')">
-          <img src="/img/promo-banner.jpg" alt="Eksplorasi Wahana Seru" class="promo-img" loading="lazy" decoding="async" />
+          <img src="/img/promo-banner-1.jpg" alt="Main & Wahana Lebih Hemat" class="promo-img" loading="lazy" decoding="async" />
         </div>
         <div class="promo-card" onclick="go('#tabs')">
-          <img src="/img/promo-banner-2.png" alt="Promo Spesial" class="promo-img" loading="lazy" decoding="async" />
+          <img src="/img/promo-banner-2.jpg" alt="Serunya Liburan di Lembah Pandawa" class="promo-img" loading="lazy" decoding="async" />
+        </div>
+        <div class="promo-card" onclick="go('#tabs')">
+          <img src="/img/promo-banner-3.jpg" alt="Promo Spesial Lembah Pandawa" class="promo-img" loading="lazy" decoding="async" />
         </div>
       </div>
       <div class="promo-dots" id="promoDots">
         <button type="button" class="s-dot on" onclick="promoGo(0)" aria-label="Banner 1"></button>
         <button type="button" class="s-dot" onclick="promoGo(1)" aria-label="Banner 2"></button>
+        <button type="button" class="s-dot" onclick="promoGo(2)" aria-label="Banner 3"></button>
       </div>
     </div>
   </div>
@@ -7721,7 +7703,7 @@
       if (tab !== 'tiket' && tab !== 'nota' && tab !== 'peta') tab = 'tiket';
       app.innerHTML = `<div class="page narrow tiket-page">
   <h1 class="tk-title">${L('Tiket kamu sudah terbit')}</h1>
-  <p class="tk-sub">${L('Setiap tiket punya QR sendiri. Klik Download untuk mengunduh kartu tiket lengkap.')}</p>
+  <p class="tk-sub">${L('Setiap tiket punya QR sendiri untuk masuk wahana. Simpan dulu biar siap dipakai')}</p>
   <button class="btn block dlall" id="dlall" onclick="dlAll()">${ico('dl', 18, 2.2)} ${L('Download semua tiket')}</button>
   <div class="seg3" data-t="${tab}" role="tablist"><span class="knob"></span>
     <button role="tab" data-tab="tiket" class="${tab === 'tiket' ? 'on' : ''}" onclick="setTab('tiket')">${L('Tiket')}</button>
@@ -7796,8 +7778,7 @@
     <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${esc(payLabel(o))}</span></div>
     <div class="nt"><span>${L('Total dibayar')}</span><b>${rp(o.total)}</b></div></div>
     ${o.waStat !== 'ok' && waNorm(ls.get('ptx_wa') || '') ? `<button class="btn block again" onclick="waShare(this)">${ico('chat', 17, 2.2)} ${L('Kirim nota ke WhatsApp')}</button>` : ''}
-    <button class="btn btn-out block again" onclick="dlNota(this)">${ico('dl', 17, 2.2)} ${L('Download nota (JPG)')}</button>
-    <button class="btn btn-out block again" onclick="buyMore()">${ico('bag', 17, 2.2)} ${L('Pesan tiket lagi')}</button>`
+    <button class="btn btn-out block again" onclick="dlNota(this)">${ico('dl', 17, 2.2)} ${L('Download nota (JPG)')}</button>`
       }
       else {
         const r = myRides(); if (!pinSel || !wById(pinSel)) pinSel = r.mine[0] || PARK.pins[0].id;
