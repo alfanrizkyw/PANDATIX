@@ -7038,7 +7038,7 @@
     <section class="card box"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3><button type="button" class="ubah" id="ubahBtn" onclick="toggleEdit()" aria-pressed="false" hidden>${L('Ubah')}</button></div><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="go('/')">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
     <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('cth. Budi Santoso')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
-    <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3><span>${fDate(Date.now())}</span></div><div id="nrs"></div></section>
+    <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div id="nrs"></div></section>
     <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button>
   </div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
@@ -7106,7 +7106,7 @@
       const empty = !cart.length;
       const t = calc(), M = chOf(payChannel), cash = isCash(payChannel);
       $('#nrs').innerHTML = (empty ? '' : cart.map(c => { const r = ref(c.type, c.id); return `<div class="nr" ><span>${esc(itemName(r))} × ${c.qty}</span><b>${rp(r.harga * c.qty)}</b></div> ` }).join(''))
-        + `<div class="nr" ><span>${L('Biaya admin')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(chLabel(payChannel))}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
+        + `<div class="nr" ><span>${L('Biaya admin')}</span><b>${rp(t.fee)}</b></div><div class="nr"><span>${L('Metode')}</span><span class="mt">${esc(chLabel(payChannel))}</span></div><div class="nt"><span>Total</span><b>${rp(t.total)}</b></div>`;
       const b = $('#pay'); if (b) {
         b.disabled = empty || (!cash && gwoff());
         b.innerHTML = L('Bayar sekarang') + ' ' + ico('right', 18, 2.6);
@@ -7796,7 +7796,7 @@
         b.innerHTML = `<div class="card pnota"><div class="h"><h3>${L('Nota Pemesanan')}</h3></div>
     <div class="meta"><div><small>${L('Nomor Pesanan')}</small><b>${o.nota}</b></div><div style="text-align:right"><small>${L('Waktu Transaksi')}</small><span>${fDate(o.confirmedAt)}, ${fTime(o.confirmedAt).replace('.', ':')}</span></div></div>
     ${o.items.map(i => `<div class="nr"><span>${esc(txName(i.name))} × ${i.qty}</span><b>${rp(i.price * i.qty)}</b></div>`).join('')}
-    <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${ico(M[3], 17, 2)}${esc(payLabel(o))}</span></div>
+    <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${esc(payLabel(o))}</span></div>
     <div class="nt"><span>${L('Total dibayar')}</span><b>${rp(o.total)}</b></div></div>
     ${o.waStat !== 'ok' && waNorm(ls.get('ptx_wa') || '') ? `<button class="btn block again" onclick="waShare(this)">${ico('chat', 17, 2.2)} ${L('Kirim nota ke WhatsApp')}</button>` : ''}
     <button class="btn btn-out block again" onclick="dlNota(this)">${ico('dl', 17, 2.2)} ${L('Download nota (JPG)')}</button>
