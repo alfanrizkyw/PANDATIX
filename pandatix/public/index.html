@@ -2924,16 +2924,13 @@
       gap: 12px;
       min-height: 48px;
       will-change: transform;
-    }
-
-    #ols.editing .ol-in {
       touch-action: pan-y;
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
     }
 
-    #ols.editing .ol-in:active {
+    .ol-in:active {
       cursor: grabbing;
     }
 
@@ -3005,10 +3002,6 @@
       cursor: pointer;
       overflow: hidden;
       transition: background .15s
-    }
-
-    #ols:not(.editing) .ol-rm {
-      visibility: hidden;
     }
 
     .ol-in.arm .ol-rm {
@@ -7112,26 +7105,23 @@
       inner.style.transform = x ? `translateX(${x}px)` : '';
       if (x) inner.dataset.open = '1'; else delete inner.dataset.open;
       const b = inner.querySelector('.ol-rm'); if (b) { b.style.transition = 'width .25s'; b.style.width = OL_REV + 'px' }
-      inner.classList.remove('arm');
+      inner.classList.toggle('arm', !!x);
       if (inner.parentElement) inner.parentElement.scrollLeft = 0;
     }
-    function toggleEdit() { cartEdit = !cartEdit; paintEdit(true) }
-    function paintEdit(nudge) {
+    function toggleEdit() { cartEdit = !cartEdit; paintEdit() }
+    function paintEdit() {
       const box = $('#ols'), btn = $('#ubahBtn'); if (!box) return;
       box.classList.toggle('editing', cartEdit);
       if (btn) { btn.hidden = !cart.length; btn.textContent = cartEdit ? L('Selesai') : L('Ubah'); btn.setAttribute('aria-pressed', cartEdit) }
-      $$('#ols .ol-in').forEach(el => olSnap(el, 0));
-      /* sentilan kecil supaya kelihatan bahwa baris bisa digeser */
-      if (cartEdit && nudge && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-        $$('#ols .ol-in').forEach(el => el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-22px)' }, { transform: 'translateX(0)' }], { duration: 520, delay: 120, easing: 'ease-in-out' }));
+      $$('#ols .ol-in').forEach(el => olSnap(el, cartEdit ? olOpenX : 0));
     }
     function initSwipe() {
       const box = $('#ols'); if (!box) return;
       let s = null;
       box.addEventListener('pointerdown', e => {
-        if (!cartEdit || (e.pointerType === 'mouse' && e.button !== 0)) return;
-        const inner = e.target.closest('.ol-in'); if (!inner || e.target.closest('.ol-rm')) return;
-        s = { inner, id: e.pointerId, x0: e.clientX, y0: e.clientY, base: inner.dataset.open ? olOpenX : 0, w: inner.parentElement.clientWidth, drag: false, x: 0 };
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const inner = e.target.closest('.ol-in'); if (!inner || e.target.closest('.ol-rm, .stepper, button, input, a')) return;
+        s = { inner, id: e.pointerId, x0: e.clientX, y0: e.clientY, base: inner.dataset.open ? olOpenX : 0, drag: false, x: 0 };
       });
       box.addEventListener('pointermove', e => {
         if (!s || e.pointerId !== s.id) return;
@@ -7155,8 +7145,8 @@
         if (!s || e.pointerId !== s.id) return;
         const q = s; s = null;
         if (!q.drag) { if (q.inner.dataset.open) olSnap(q.inner, 0); return }
-        /* lewat setengah jalan = tetap terbuka (tombol hapus siap diketuk); kurang dari itu atau dibatalkan = kembali ke posisi awal */
-        olSnap(q.inner, e.type === 'pointercancel' ? (q.base ? olOpenX : 0) : (-q.x > -olOpenX / 2 ? olOpenX : 0));
+        const open = e.type !== 'pointercancel' ? -q.x > -olOpenX / 2 : !!q.base;
+        olSnap(q.inner, open ? olOpenX : 0);
       };
       box.addEventListener('pointerup', end);
       box.addEventListener('pointercancel', end);
