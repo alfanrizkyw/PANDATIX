@@ -3026,14 +3026,14 @@
     }
 
     .ol-confirm .btn-plain {
-      background: #EDF2EE;
-      color: var(--ink-2);
-      border: 0
+      background: #fff;
+      color: #3B3C40;
+      border: 1.5px solid #E5E7EB
     }
 
     .ol-confirm .btn-plain:hover {
-      background: #E2EAE4;
-      color: var(--ink)
+      background: #F5F6F5;
+      color: #3B3C40
     }
 
     .ol-confirm .btn-red {
@@ -3044,6 +3044,24 @@
 
     .ol-confirm .btn-red:hover {
       background: #B91C1C
+    }
+
+    /* tombol hijau di kartu ringkasan: warna persis desain (teks hijau, garis abu) */
+    .ringkasan .btn-out {
+      background: #fff;
+      color: #2F5141;
+      border: 1.5px solid #B1BEB7;
+      box-shadow: none
+    }
+
+    .ringkasan .btn-out:hover {
+      background: #F2F6F3;
+      color: #24402F;
+      border-color: #97A79E
+    }
+
+    .ringkasan .btn-out:active {
+      background: #E9F0EB
     }
 
     .ol-empty {
@@ -7042,7 +7060,7 @@
       app.innerHTML = `<div class="page narrow"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
-    <section class="card box"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3></div><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="go('/')">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
+    <section class="card box ringkasan"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3></div><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="go('/')">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
     <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('Masukkan nama lengkap')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
     <section class="card nota"><div class="nh"><h3>${L('Nota pemesanan')}</h3></div><div id="nrs"></div></section>
