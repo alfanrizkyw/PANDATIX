@@ -2923,15 +2923,6 @@
       align-items: center;
       gap: 12px;
       min-height: 48px;
-      will-change: transform;
-      touch-action: pan-y;
-      cursor: grab;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    .ol-in:active {
-      cursor: grabbing;
     }
 
     .ol+.ol {
@@ -2982,39 +2973,94 @@
     }
 
     .ol-rm {
-      position: absolute;
-      left: 100%;
-      margin-left: 10px;
-      top: -6px;
-      bottom: -6px;
-      width: 76px;
-      display: flex;
-      flex-direction: column;
+      flex-shrink: 0;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      width: 34px;
+      height: 34px;
       padding: 0;
       border: 0;
-      border-radius: 16px;
-      background: #F0484D;
-      color: #fff;
-      box-shadow: none;
+      border-radius: 11px;
+      background: transparent;
+      color: #DC2626;
       cursor: pointer;
-      overflow: hidden;
-      transition: background .15s
+      transition: background .15s, transform .15s
     }
 
-    .ol-in.arm .ol-rm {
-      background: #D93A40;
+    .ol-rm:hover {
+      background: #FEF2F2
     }
 
-    .ol-in.arm .ol-rm svg {
-      transform: scale(1.18);
+    .ol-rm:active {
+      transform: scale(.92)
     }
 
-    .ol-rm svg {
-      transition: transform .15s;
-      flex-shrink: 0;
+    .ol-confirm {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border: 1px solid #FBD5D5;
+      border-radius: 14px;
+      background: #FEF2F2
+    }
+
+    .ol-confirm b {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #DC2626
+    }
+
+    .ol-confirm .sp {
+      flex: 1
+    }
+
+    .ol-confirm .btn {
+      min-height: 36px;
+      padding: 7px 16px;
+      font-size: 12.5px
+    }
+
+    .ol-confirm .btn-plain {
+      background: #fff;
+      color: var(--ink-2);
+      border: 1.5px solid var(--line-2)
+    }
+
+    .ol-confirm .btn-plain:hover {
+      border-color: var(--ink-3);
+      color: var(--ink)
+    }
+
+    .ol-confirm .btn-red {
+      background: #DC2626;
+      color: #fff;
+      border: 0
+    }
+
+    .ol-confirm .btn-red:hover {
+      background: #B91C1C
+    }
+
+    .ol-empty {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface)
+    }
+
+    .ol-empty span {
+      display: block;
+      margin-top: 0;
+      font-size: 13px;
+      color: var(--ink-3)
     }
 
     .ubah {
@@ -3034,21 +3080,6 @@
 
     .ol-head {
       align-items: baseline;
-    }
-
-    .ol-rm span {
-      font-size: 12px;
-      font-weight: 700;
-      color: #fff;
-      margin-top: 0
-    }
-
-    .ol-rm:hover {
-      background: #D93A40
-    }
-
-    .ol-rm:active {
-      transform: scale(.95)
     }
 
     .pk-more-row {
@@ -7004,12 +7035,12 @@
     function pgBayar() {
       cart = cart.filter(c => ref(c.type, c.id)); saveCart();
       if (!payWa) payWa = ls.get('ptx_wa') || '';
-      cartEdit = false;
+      confirmRm = -1;
       if (!cart.length && !undoBuf) { toast(L('Keranjang masih kosong. Pilih wahana dulu.'), true); return go('/') }
       app.innerHTML = `<div class="page narrow"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
-    <section class="card box"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3><button type="button" class="ubah" id="ubahBtn" onclick="toggleEdit()" aria-pressed="false" hidden>${L('Ubah')}</button></div><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="go('/')">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
+    <section class="card box"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3></div><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="go('/')">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
     <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('Masukkan nama lengkap')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
     <section class="card nota"><div class="nh"><h3>${L('Nota pemesanan')}</h3></div><div id="nrs"></div></section>
@@ -7017,7 +7048,6 @@
   </div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
       $('#wa').addEventListener('input', e => { const c = e.target; c.value = c.value.replace(/[^\d+\s-]/g, ''); payWa = c.value; c.classList.remove('err'); $('#waE').hidden = true });
-      initSwipe();
       drawPay();
     }
     let pickOpen = false;
@@ -7054,12 +7084,15 @@
     }
     function drawPay() {
       const empty = !cart.length;
-      $('#ols').innerHTML = empty ? `<p class="ecart">${L('Keranjang kosong. Tambahkan wahana atau urungkan penghapusan.')}</p>` : cart.map((c, i) => {
-        const r = ref(c.type, c.id), nm = itemName(r);
-        return `<div class="ol"><div class="ol-in" data-i="${i}"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)}</span></div><div class="q">${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><button type="button" class="ol-rm" onclick="rmCart(${i})" onfocus="olSnap(this.parentElement, -${OL_REV + OL_GAP})" aria-label="${L('Hapus dari pesanan')}">${ico('trash', 20, 2)}<span>${L('Hapus')}</span></button></div></div>`
-      }).join('');
-      if (empty) cartEdit = false;
-      paintEdit(false);
+      $('#ols').innerHTML = empty
+        ? (undoBuf
+          ? `<div class="ol-empty"><span>${L('Pesan dihapus')}</span><button type="button" class="btn btn-out btn-sm" onclick="undoRm()">${L('Urungkan')}</button></div>`
+          : `<p class="ecart">${L('Keranjang kosong. Tambahkan wahana atau paket.')}</p>`)
+        : cart.map((c, i) => {
+          const r = ref(c.type, c.id), nm = itemName(r);
+          if (confirmRm === i) return `<div class="ol"><div class="ol-confirm"><b>${L('Hapus')} ${esc(nm)}?</b><span class="sp"></span><button type="button" class="btn btn-plain" onclick="cancelRm()">${L('Batal')}</button><button type="button" class="btn btn-red" onclick="doRm()">${L('Hapus')}</button></div></div>`;
+          return `<div class="ol"><div class="ol-in" data-i="${i}"><div class="th" style="${thumbStyle(c)}"></div><div class="i"><b>${esc(nm)}</b><span>${rp(r.harga)}</span></div><div class="q">${stepperHTML('cq_' + i, c.qty, 'cartQty', i, 'sm')}</div><button type="button" class="ol-rm" onclick="askRm(${i})" aria-label="${L('Hapus dari pesanan')}">${ico('trash', 19, 2)}</button></div></div>`
+        }).join('');
       const off = gwoff(), fams = famsOn();
       /* kanal yang tidak disediakan gerbang tidak ditampilkan sama sekali; pilihan lama dipindah ke kanal pertama yang ada */
       if (!off && !chOk(payChannel)) payChannel = (payInfo().channels || [])[0] || 'qris';
@@ -7085,7 +7118,7 @@
     }
     function cartQty(d, el, i) {
       const c = cart[i]; if (!c) return;
-      if (d === -1 && c.qty <= 1) return rmCart(i);
+      if (d === -1 && c.qty <= 1) { c.qty = 1; const inp0 = $('#cq_' + i + ' input'); if (inp0) inp0.value = 1; return }
       const empty = el && el.value === '';
       c.qty = empty ? c.qty : (el ? clampQ(el.value) : clampQ(c.qty + d));
       if (empty) return;
@@ -7094,66 +7127,18 @@
       saveCart();
       drawTotals();
     }
-    /* mode ubah: geser baris ke kiri sampai tombol hapus penuh terlihat. Di situ geserannya berhenti (tidak bisa lebih jauh).
-       Menggeser hanya memunculkan tombolnya; wahana baru terhapus setelah tombol merah itu diketuk. Lepas di tengah jalan = baris kembali. */
-    let cartEdit = false;
-    const OL_REV = 76, OL_GAP = 10;
-    const olOpenX = -(OL_REV + OL_GAP);
-    const olArm = x => -x >= -olOpenX - 3;
-    function olSnap(inner, x) {
-      inner.style.transition = 'transform .25s cubic-bezier(.22,.9,.3,1)';
-      inner.style.transform = x ? `translateX(${x}px)` : '';
-      if (x) inner.dataset.open = '1'; else delete inner.dataset.open;
-      const b = inner.querySelector('.ol-rm'); if (b) { b.style.transition = 'width .25s'; b.style.width = OL_REV + 'px' }
-      inner.classList.toggle('arm', !!x);
-      if (inner.parentElement) inner.parentElement.scrollLeft = 0;
-    }
-    function toggleEdit() { cartEdit = !cartEdit; paintEdit() }
-    function paintEdit() {
-      const box = $('#ols'), btn = $('#ubahBtn'); if (!box) return;
-      box.classList.toggle('editing', cartEdit);
-      if (btn) { btn.hidden = !cart.length; btn.textContent = cartEdit ? L('Selesai') : L('Ubah'); btn.setAttribute('aria-pressed', cartEdit) }
-      $$('#ols .ol-in').forEach(el => olSnap(el, cartEdit ? olOpenX : 0));
-    }
-    function initSwipe() {
-      const box = $('#ols'); if (!box) return;
-      let s = null;
-      box.addEventListener('pointerdown', e => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        const inner = e.target.closest('.ol-in'); if (!inner || e.target.closest('.ol-rm, .stepper, button, input, a')) return;
-        s = { inner, id: e.pointerId, x0: e.clientX, y0: e.clientY, base: inner.dataset.open ? olOpenX : 0, drag: false, x: 0 };
-      });
-      box.addEventListener('pointermove', e => {
-        if (!s || e.pointerId !== s.id) return;
-        const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
-        if (!s.drag) {
-          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-          if (Math.abs(dy) > Math.abs(dx)) { s = null; return }
-          s.drag = true; try { s.inner.setPointerCapture(e.pointerId) } catch (_) { }
-          $$('#ols .ol-in').forEach(el => { if (el !== s.inner && el.dataset.open) olSnap(el, 0) });
-          s.inner.style.transition = 'none';
-          const b = s.inner.querySelector('.ol-rm'); if (b) b.style.transition = 'none';
-        }
-        /* batas geser = posisi tombol hapus penuh terlihat; tidak bisa ditarik lebih jauh */
-        s.x = Math.min(0, Math.max(olOpenX, s.base + dx));
-        s.inner.style.transform = `translateX(${s.x}px)`;
-        const arm = olArm(s.x);
-        if (arm && !s.inner.classList.contains('arm') && navigator.vibrate) { try { navigator.vibrate(8) } catch (_) { } }
-        s.inner.classList.toggle('arm', arm);
-      });
-      const end = e => {
-        if (!s || e.pointerId !== s.id) return;
-        const q = s; s = null;
-        if (!q.drag) { if (q.inner.dataset.open) olSnap(q.inner, 0); return }
-        const open = e.type !== 'pointercancel' ? -q.x > -olOpenX / 2 : !!q.base;
-        olSnap(q.inner, open ? olOpenX : 0);
-      };
-      box.addEventListener('pointerup', end);
-      box.addEventListener('pointercancel', end);
-    }
-    function rmCart(i) {
+    let confirmRm = -1;
+    function askRm(i) { confirmRm = i; drawPay(); }
+    function cancelRm() { confirmRm = -1; drawPay(); }
+    function doRm() {
+      const i = confirmRm; confirmRm = -1;
+      if (!cart[i]) return drawPay();
       const el = $$('#ols .ol')[i]; if (el) el.classList.add('removing');
-      setTimeout(() => { if (!cart[i]) return; undoBuf = { item: cart[i], index: i }; cart.splice(i, 1); saveCart(); drawPay(); showUndo(undoBuf.item) }, 170);
+      setTimeout(() => {
+        if (!cart[i]) return;
+        undoBuf = { item: cart[i], index: i }; cart.splice(i, 1); saveCart(); drawPay();
+        if (cart.length) showUndo(undoBuf.item);
+      }, 170);
     }
     function showUndo(item) {
       let t = $('#ut'); if (!t) { t = document.createElement('div'); t.className = 'ut'; t.id = 'ut'; document.body.appendChild(t) }
