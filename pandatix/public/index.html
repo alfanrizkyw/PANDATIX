@@ -7019,7 +7019,7 @@
     <section class="card box"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3><button type="button" class="ubah" id="ubahBtn" onclick="toggleEdit()" aria-pressed="false" hidden>${L('Ubah')}</button></div><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="go('/')">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
     <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('Masukkan nama lengkap')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
-    <section class="card nota"><div class="nh"><h3>${L('Nota Pemesanan')}</h3></div><div id="nrs"></div></section>
+    <section class="card nota"><div class="nh"><h3>${L('Nota pemesanan')}</h3></div><div id="nrs"></div></section>
     <button class="btn block" id="pay" onclick="bayar()">${L('Bayar sekarang')} ${ico('right', 18, 2.6)}</button>
   </div></div>`;
       $('#nm').addEventListener('input', e => { payNama = e.target.value; e.target.classList.remove('err'); $('#nmE').hidden = true });
@@ -7771,7 +7771,7 @@
       }
       else if (tab === 'nota') {
         const M = chOf(o.method);
-        b.innerHTML = `<div class="card pnota"><div class="h"><h3>${L('Nota Pemesanan')}</h3></div>
+        b.innerHTML = `<div class="card pnota"><div class="h"><h3>${L('Nota pemesanan')}</h3></div>
     <div class="meta"><div><small>${L('Nomor Pesanan')}</small><b>${o.nota}</b></div><div style="text-align:right"><small>${L('Waktu Transaksi')}</small><span>${fDate(o.confirmedAt)}, ${fTime(o.confirmedAt).replace('.', ':')}</span></div></div>
     ${o.items.map(i => `<div class="nr"><span>${esc(txName(i.name))} × ${i.qty}</span><b>${rp(i.price * i.qty)}</b></div>`).join('')}
     <div class="nr"><span>${L('Biaya admin')}</span><b>${rp(o.fee)}</b></div><div class="nr"><span>${L('Metode pembayaran')}</span><span class="mt">${esc(payLabel(o))}</span></div>
@@ -7824,7 +7824,7 @@
       c.fillStyle = '#1B6B44'; rr(c, 36, 36, W - 72, 100, 28); c.fill(); c.fillRect(36, 90, W - 72, 46);
       c.fillStyle = '#FFFFFF'; c.font = `800 38px ${F}`; c.textAlign = 'left'; c.fillText('PANDATIX', 70, 102);
       c.font = `500 20px ${F}`; c.textAlign = 'right'; c.fillText('Lembah Pandawa, Pandaan', W - 70, 98);
-      c.textAlign = 'left'; c.fillStyle = '#181C19'; c.font = `700 28px ${F}`; c.fillText(L('Nota Pemesanan'), 70, 182);
+      c.textAlign = 'left'; c.fillStyle = '#181C19'; c.font = `700 28px ${F}`; c.fillText(L('Nota pemesanan'), 70, 182);
       const chipW = 90, chipH = 34, chipX = W - 70 - chipW, chipY = 156; c.fillStyle = '#E4F3EA'; rr(c, chipX, chipY, chipW, chipH, 17); c.fill();
       c.fillStyle = '#1B6B44'; c.font = `700 16px ${F}`; c.textAlign = 'center'; c.fillText(L('Lunas'), chipX + chipW / 2, chipY + 23);
       c.strokeStyle = '#E1EAE3'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(70, 208); c.lineTo(W - 70, 208); c.stroke();
