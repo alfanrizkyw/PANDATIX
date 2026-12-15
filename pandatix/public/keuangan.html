@@ -12,7 +12,7 @@ Shell.boot({roles:['keuangan'],roleLabel:'Staff Keuangan',idPrefix:'STAFF',onRea
   $$('#rg button').forEach(b=>b.onclick=()=>{range=b.dataset.r;$$('#rg button').forEach(x=>x.classList.toggle('on',x===b));$('#exp').href='/api/keuangan/export?range='+range;load(false)});
   load(true);const d=debounce(()=>load(false),150);Shell.stream({order:d,_reconnect:d});
 }});
-async function load(anim){try{R=await api('/api/keuangan/report?range='+range);draw(anim)}catch(e){toast(e.message,true)}}
+async function load(anim){try{R=await api('/api/keuangan/report?range='+range);draw(anim)}catch(e){if(e.status===401||e.status===403)return Shell.recheck();toast(e.message,true)}}
 const dm=k=>{const [y,m,d]=k.split('-');return +d+' '+BL[+m-1]};
 const dfull=k=>{const dt=new Date(k+'T12:00:00Z');return HR[dt.getUTCDay()]+', '+dm(k)+' '+dt.getUTCFullYear()};
 let prev={};

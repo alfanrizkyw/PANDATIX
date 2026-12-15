@@ -512,17 +512,48 @@ function sessPersist() {
 /* sesi staf berlaku sebulan dan diperpanjang diam-diam setiap dipakai: tidak ada lagi logout sendiri
    di tengah kerja hanya karena batas waktu lama (12 jam) habis */
 const SES_TTL = 30 * 24 * 3600e3, SES_RENEW = 7 * 24 * 3600e3;
-const sesPut = (sid, uid) => { db.sessions[sid] = { uid, exp: Date.now() + SES_TTL, at: Date.now() }; sessGone.delete(sid); sessPersist(); };
-const sesDel = sid => { if (!sid) return; delete db.sessions[sid]; sessGone.add(sid); sessPersist(); };
+/* ---------- sesi tanpa penyimpanan ----------
+   Cookie sesi sekarang berupa token bertanda tangan (HMAC): berisi id akun, masa berlaku, dan sidik jari sandi.
+   Instance mana pun bisa memeriksanya sendiri, tanpa membaca/menulis baris sesi di Supabase, jadi tidak ada lagi
+   sesi yang hilang karena dua instance menulis bersamaan atau karena Supabase sedang lambat.
+   Kunci tanda tangan diturunkan dari SESSION_SECRET kalau ada, kalau tidak dari SUPABASE_SERVICE_ROLE_KEY (sudah ada di hosting). */
+const SESS_KEY = crypto.createHash('sha256').update('pandatix-session-v1|' + (process.env.SESSION_SECRET || SUPABASE_SERVICE_ROLE_KEY || '')).digest();
+const b64u = b => Buffer.from(b).toString('base64url');
+const tokSig = body => crypto.createHmac('sha256', SESS_KEY).update(body).digest('base64url');
+/* sidik jari sandi: ganti sandi = semua token lama akun itu otomatis tidak berlaku */
+const pwPrint = u => crypto.createHash('sha256').update(String(u.pass) + '|' + String(u.salt)).digest('base64url').slice(0, 10);
+const mkTok = (u, exp) => { const body = b64u(JSON.stringify({ uid: u.id, exp: exp || Date.now() + SES_TTL, pv: pwPrint(u) })); return body + '.' + tokSig(body); };
+function verifyTok(v) {
+  v = String(v || ''); const i = v.indexOf('.'); if (i < 1 || v.length > 400) return null;
+  const body = v.slice(0, i), sig = v.slice(i + 1);
+  try {
+    if (!same(sig, tokSig(body))) return null;
+    const t = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    return t && t.uid && t.exp > Date.now() ? t : null;
+  } catch (e) { return null }
+}
+const isTok = v => String(v || '').includes('.');
+/* akun pemilik token / sesi lama; null kalau tidak sah, nonaktif, atau sandinya sudah diganti */
+function userOfSid(sid) {
+  if (!sid) return null;
+  if (isTok(sid)) { const t = verifyTok(sid); const u = t && db.users.find(x => x.id === t.uid); return u && u.active && t.pv === pwPrint(u) ? u : null }
+  const s = db.sessions[sid]; if (!s || s.exp < Date.now()) return null;
+  const u = db.users.find(x => x.id === s.uid); return u && u.active ? u : null;
+}
+/* sesi lama (sebelum token) tetap dikenali supaya tidak ada yang tiba-tiba keluar; dipindahkan ke token saat dipakai */
+const sesDel = sid => { if (!sid || isTok(sid)) return; delete db.sessions[sid]; sessGone.add(sid); sessPersist(); };
 /* bila cookie sesi tidak dikenal, baca baris sesi sekali: instance lain (Vercel bikin banyak salinan proses) */
 let sessReadQ = null;
 const sessReadFor = new Map();
+const tokMiss = new Map();
 async function sessTouch(req) {
   const ck = cookies(req);
   const now = Date.now();
-  const unknown = Object.keys(ck)
-    .filter(k => k === 'ptx' || /^ptx_(r|u)_/.test(k))
-    .map(k => ck[k]).filter(Boolean)
+  const ids = Object.keys(ck).filter(k => k === 'ptx' || /^ptx_(r|u)_/.test(k)).map(k => ck[k]).filter(Boolean);
+  /* token sah tapi akunnya belum ada di instance ini (akun baru dibuat di instance lain): baca state sekali, bukan melempar ke login */
+  const fresh = ids.filter(isTok).map(verifyTok).filter(t => t && !db.users.some(x => x.id === t.uid) && now - (tokMiss.get(t.uid) || 0) > 1500);
+  if (fresh.length) { for (const t of fresh) tokMiss.set(t.uid, now); if (tokMiss.size > 300) tokMiss.clear(); await readState(true) }
+  const unknown = ids.filter(id => !isTok(id))
     .filter(id => !db.sessions[id] && now - (sessReadFor.get(id) || 0) > 1500);
   /* sid asing WAJIB memicu pembacaan penyimpanan: kalau dilewatkan, instance yang baru bangun
      membuat layar staf melempar ke login padahal orangnya masih punya sesi sah */
@@ -563,6 +594,8 @@ function pickAhead(key, remote, local) {
     if ((ST_RANK[remote.status] || 0) > (ST_RANK[local.status] || 0)) return remote;
   }
   if (key === 'tickets' && !!remote.used !== !!local.used) return remote.used ? remote : local;
+  /* akun: salinan yang diubah belakangan menang (ganti sandi / nonaktifkan di instance lain harus berlaku di mana-mana) */
+  if (key === 'users' && (remote.upd || 0) > (local.upd || 0)) return remote;
   return local;
 }
 /* gabungan dua salinan state: data tambahan dari instance lain tetap ada, hasil lokal yang menang */
@@ -727,7 +760,10 @@ async function migratePetugas() {
 }
 
 async function flushSave() {
-  if (saveT) { clearTimeout(saveT); saveT = null; queueWrite() }
+  /* selalu tulis: handler yang mengubah akun (ganti sandi, nonaktifkan) memanggil flushSave tanpa save() dulu,
+     dan dulu itu berarti perubahannya tidak pernah sampai ke Supabase, hanya hidup di memori satu instance */
+  if (saveT) { clearTimeout(saveT); saveT = null }
+  if (dbReady) queueWrite();
   if (sessT) { clearTimeout(sessT); sessT = null; sessFlush() }
   await saveInFlight;
   await sessInFlight;
@@ -742,7 +778,7 @@ function emit(filter, event, data) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const c of clients) { if (!filter(c)) continue; try { c.res.write(msg) } catch (e) { clients.delete(c) } }
 }
-setInterval(() => { for (const c of clients) try { c.res.write(': ping\n\n') } catch (e) { clients.delete(c) } }, 15000);
+setInterval(() => { for (const c of clients) try { c.res.write('event: ping\ndata: 1\n\n') } catch (e) { clients.delete(c) } }, 15000);
 
 /* ---------- domain ---------- */
 function nextSeq(name) { db.seq[name] = (db.seq[name] || 0) + 1; return db.seq[name]; }
@@ -1462,10 +1498,7 @@ const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').
 const uCookie = un => 'ptx_u_' + String(un || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
 const rCookie = role => 'ptx_r_' + String(role === '__admin__' ? 'admin' : (role || '')).trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
 function sessionByCookie(req, name) {
-  const sid = cookies(req)[name]; if (!sid) return null;
-  const s = db.sessions[sid]; if (!s) return null;
-  if (s.exp < Date.now()) { sesDel(sid); return null; }
-  const u = db.users.find(x => x.id === s.uid); return u && u.active ? u : null;
+  return userOfSid(cookies(req)[name]);
 }
 function sessionUser(req, asUser, asRole) {
   const un = String(asUser || '').trim().toLowerCase();
@@ -1573,16 +1606,19 @@ async function api(req, res, u) {
   const ip = req.socket.remoteAddress;
   await sessTouch(req);
   /* perpanjang sesi yang mendekati habis tanpa sepengetahuan pemakainya: layar staf tidak pernah diusir sendiri */
-  const ckR = cookies(req), ren = [];
+  const ckR = cookies(req), ren = [], cAttr = `; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SES_TTL / 1000}`;
   for (const nm of Object.keys(ckR)) {
     if (nm !== 'ptx' && !/^ptx_(r|u)_/.test(nm)) continue;
-    const s = db.sessions[ckR[nm]];
-    if (s && s.exp - Date.now() < SES_RENEW) {
-      s.exp = Date.now() + SES_TTL;
-      ren.push(`${nm}=${ckR[nm]}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SES_TTL / 1000}`);
+    const v = ckR[nm];
+    if (isTok(v)) {
+      const t = verifyTok(v);
+      if (t && t.exp - Date.now() < SES_RENEW) { const usr = userOfSid(v); if (usr) ren.push(`${nm}=${mkTok(usr)}${cAttr}`) }
+    } else {
+      /* sesi lama: tukar dengan token bertanda tangan, tanpa perlu login ulang */
+      const usr = userOfSid(v); if (usr) ren.push(`${nm}=${mkTok(usr)}${cAttr}`);
     }
   }
-  if (ren.length) { res.setHeader('Set-Cookie', ren); sessPersist() }
+  if (ren.length) res.setHeader('Set-Cookie', ren);
   /* layar staff harus melihat tulisan instance lain: segarkan state sebelum menjawab, ditahan 1,5 detik */
   if (m === 'GET' && /^\/api\/(kasir|admin|keuangan|scan|dev)\//.test(p) && Date.now() - stateReadAt > 1500) await readState(true);
   if (m === 'GET' && p === '/api/catalog') return send(res, 200, { wahana: WAHANA, paket: PAKET, fee: ADMIN_FEE, qtyMax: QTY_MAX, today: dayKey(), pay: payInfo(staffViewer(req, u)) });
@@ -1747,10 +1783,7 @@ async function api(req, res, u) {
         throw err(403, `Akun ini terdaftar sebagai ${RL[usr.role] || usr.role}, bukan ${RL[reqRole] || reqRole}.`);
       }
     }
-    const sid = rnd(24); sesPut(sid, usr.id);
-    /* tunggu sampai sesi tersimpan: kalau tidak, login di instance lain bisa hilang dan pengguna ter-logout */
-    if (sessT) { clearTimeout(sessT); sessT = null; sessFlush() }
-    await sessInFlight;
+    const sid = mkTok(usr);
     const setCookies = [
       `${rCookie(usr.role)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SES_TTL / 1000}`,
       `${uCookie(usr.username)}=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SES_TTL / 1000}`
@@ -1775,11 +1808,8 @@ async function api(req, res, u) {
     } else if (asRole) {
       const rc = rCookie(asRole);
       if (ck[rc]) {
-        const s = db.sessions[ck[rc]];
-        if (s) {
-          const usr = db.users.find(x => x.id === s.uid);
-          if (usr) clearCookies.push(`${uCookie(usr.username)}=; HttpOnly; Path=/; Max-Age=0`);
-        }
+        const usr = userOfSid(ck[rc]);
+        if (usr) clearCookies.push(`${uCookie(usr.username)}=; HttpOnly; Path=/; Max-Age=0`);
         if (ck.ptx === ck[rc]) clearCookies.push('ptx=; HttpOnly; Path=/; Max-Age=0');
         sesDel(ck[rc]);
       }
@@ -2060,7 +2090,7 @@ async function api(req, res, u) {
         return send(res, 200, { ok: true });
       }
       if (mm[2] === 'toggle') {
-        pt.active = !pt.active;
+        pt.active = !pt.active; pt.upd = Date.now();
         await flushSave();
         if (!pt.active) emit(c => c.kind === 'scan' && c.petugasId === pt.id, 'revoked', {});
         return send(res, 200, pubPetugas(pt));
@@ -2068,13 +2098,14 @@ async function api(req, res, u) {
       if (mm[2] === 'password') {
         const pw = String((await readBody(req)).password || '');
         if (pw.length < 6) throw err(400, 'Kata sandi minimal 6 karakter.');
-        pt.salt = rnd(8);
+        pt.salt = rnd(8); pt.upd = Date.now();
         pt.pass = hash(pw, pt.salt);
         await flushSave();
         return send(res, 200, { ok: true });
       }
       if (m === 'PATCH') {
         const b = await readBody(req);
+        pt.upd = Date.now();
         if (b.name) pt.name = String(b.name).trim().slice(0, 50);
         if (b.wahanaId && b.wahanaId !== pt.wahanaId) {
           if (!wById(b.wahanaId)) throw err(400, 'Wahana tidak valid.');
@@ -2108,8 +2139,8 @@ async function api(req, res, u) {
         await flushSave();
         return send(res, 200, { ok: true });
       }
-      if (mm[2] === 'toggle') { usr.active = !usr.active; await flushSave(); return send(res, 200, pubUser(usr)); }
-      if (mm[2] === 'password') { const pw = String((await readBody(req)).password || ''); if (pw.length < 6) throw err(400, 'Kata sandi minimal 6 karakter.'); usr.salt = rnd(8); usr.pass = hash(pw, usr.salt); await flushSave(); return send(res, 200, { ok: true }); }
+      if (mm[2] === 'toggle') { usr.active = !usr.active; usr.upd = Date.now(); await flushSave(); return send(res, 200, pubUser(usr)); }
+      if (mm[2] === 'password') { const pw = String((await readBody(req)).password || ''); if (pw.length < 6) throw err(400, 'Kata sandi minimal 6 karakter.'); usr.salt = rnd(8); usr.pass = hash(pw, usr.salt); usr.upd = Date.now(); await flushSave(); return send(res, 200, { ok: true }); }
     }
     throw err(404, 'Tidak ditemukan');
   }

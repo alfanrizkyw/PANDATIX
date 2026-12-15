@@ -12,6 +12,8 @@ const Shell={
       catch(e){down=true;if(e.status===401||e.status===403){me=null;down=false;break}if(i<3)await new Promise(t=>setTimeout(t,700*(i+1)))}
     }
     if(down&&!this.me)return this.offline(q);
+    /* sekali lagi sebelum melempar ke login: satu jawaban kosong tidak boleh langsung mengeluarkan Anda */
+    if(!me){await new Promise(t=>setTimeout(t,700));try{me=await api('/api/me'+q,{tries:2})}catch(e){if(!(e.status===401||e.status===403))return this.offline(q)}}
     if(!me)return this.login();
     this.me=me;
     if(!(this.me.role==='admin'||roles.includes(this.me.role)))return this.denied();
@@ -25,6 +27,20 @@ const Shell={
     try{this.me=await api('/api/me'+q,{tries:3})}catch(e){this.offline(q);return}
     if(!this.me)return this.login();
     document.body.innerHTML='';this.render();
+  },
+  /* dipanggil halaman saat sebuah permintaan dijawab 401: pastikan sesinya memang habis sebelum keluar */
+  async recheck(){
+    if(this._rc)return;this._rc=true;
+    const c=this.cfg||{},q=c.asUser?'?u='+encodeURIComponent(c.asUser):'?r='+encodeURIComponent(c.asRole||'admin');
+    try{
+      for(let i=0;i<2;i++){
+        let me;
+        try{me=await api('/api/me'+q,{tries:2})}catch(e){if(!(e.status===401||e.status===403))return;me=null}
+        if(me){this.me=me;return}
+        await new Promise(t=>setTimeout(t,800));
+      }
+      this.login();
+    }finally{this._rc=false}
   },
   login(){
     const p=new URLSearchParams();
@@ -68,8 +84,11 @@ const Shell={
     const k=c.asUser?'u='+encodeURIComponent(c.asUser):'r='+encodeURIComponent(c.asRole||'admin');
     const full=/[?&](u|r)=/.test(url)?url:url+(url.includes('?')?'&':'?')+k;
     const resync=()=>{try{handlers._reconnect&&handlers._reconnect()}catch(e){}};
+    /* server mengirim 'ping' tiap 15 detik sebagai tanda hidup (indikator Live). Penarikan berkala tetap jalan karena event dari
+       instance lain tidak sampai ke sini, tapi halaman hanya digambar ulang kalau datanya benar-benar berubah. */
+    handlers=Object.assign({ping:()=>{}},handlers);
     /* serverless bisa memutus SSE dan event dari instance lain tidak sampai ke sini: tarik data berkala */
-    const t=setInterval(()=>{if(document.hidden)return;if(this.conn&&Date.now()-this.lastAt<8000)return;resync()},c.every||6000);
+    const t=setInterval(()=>{if(document.hidden)return;resync()},c.every||6000);
     const h=listen(full,handlers,ok=>{this.conn=ok;if(ok)this.downAt=0;else{this.downAt=this.downAt||Date.now();this.paint()}},{data:()=>this.stamp(),poll:resync,every:c.every||6000});
     return{close(){clearInterval(t);h.close()}};
   }

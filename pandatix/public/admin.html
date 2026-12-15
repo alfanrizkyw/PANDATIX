@@ -70,7 +70,7 @@ Shell.boot({roles:[],roleLabel:'Admin',idPrefix:'ADMIN',onReady(main){
   <div class="kpis" id="kp"></div><div class="card gwbar" id="gw"></div><div class="tabs3" id="tb"></div><div id="body"></div>
   <div class="mq" id="mReassign"><div class="in" style="text-align:left"><h3 style="margin-bottom:6px">Ganti Wahana Petugas</h3><p id="mrName" style="color:var(--ink-2);font-size:13px;margin-bottom:14px"></p><div class="field" style="margin-bottom:16px"><label>Pilih Wahana</label><select class="inp sel" id="mrWahana"></select></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-w" onclick="$('#mReassign').classList.remove('show')">Batal</button><button class="btn" id="mrSave">Simpan</button></div></div></div>`;
   load();api('/api/catalog').then(c=>{GP=c.pay;drawGw()}).catch(()=>{})
-  const d=debounce(load,200);Shell.stream({scan:d,order:d,paymode:o=>{GP=o;drawGw()},_reconnect:d});
+  const d=debounce(()=>load(true),200);Shell.stream({scan:d,order:d,paymode:o=>{GP=o;drawGw()},_reconnect:d});
 }});
 let GP=null;
 const PRN={test:'Gerbang Uji PANDATIX',xendit:'Xendit',tripay:'Tripay',midtrans:'Midtrans','':'Belum Ada Gerbang'};
@@ -95,7 +95,18 @@ function drawGw(){
   ${kunciTest?`<div class="warnkunci">${ico('info',15,2.2)} ${pesanKunci}</div>`:''}
   ${(GP.blocked&&GP.blocked.length)?`<div class="warnkunci">${ico('info',15,2.2)} Gerbang menolak kanal ini: <b>${GP.blocked.map(b=>esc(chName(b))).join(', ')}</b>. Kartunya disembunyikan dari pembeli supaya tidak ada yang menggantung — QRIS tetap bisa discan dari aplikasi bank mana pun.</div>`:''}`;
 }
-async function load(){try{D=await api('/api/admin/overview');if(tab==='popularitas')POP=null;draw()}catch(e){toast(e.message,true)}}
+let SIG='';
+/* quiet=true dari penarikan otomatis: kalau datanya tidak berubah, jangan gambar ulang (daftar tidak berkedip, scroll & isian aman) */
+async function load(quiet){
+  try{
+    const r=await api('/api/admin/overview'),sig=JSON.stringify(r);
+    if(quiet===true&&D&&sig===SIG)return;
+    SIG=sig;D=r;if(tab==='popularitas')POP=null;draw();
+  }catch(e){
+    if(e.status===401||e.status===403)return Shell.recheck();
+    if(quiet!==true)toast(e.message,true);
+  }
+}
 function draw(){
   const act=D.petugas.filter(p=>p.active).length;
   const covered=new Set(D.petugas.filter(p=>p.active).map(p=>p.wahanaId)).size;

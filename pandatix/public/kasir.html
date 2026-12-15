@@ -57,11 +57,24 @@ Shell.boot({roles:['kasir'],roleLabel:'Kasir',idPrefix:'KASIR',onReady(main,u){
   <div class="cam" id="cam"><video id="vid" muted playsinline></video><div class="tp2"><span>Arahkan ke QR tiket pelanggan</span><button class="x" onclick="closeCam()" aria-label="Tutup">${ico('x',20,2.4)}</button></div><div class="fr"></div><p id="camMsg">Menyiapkan kamera…</p></div>`;
   api('/api/catalog').then(c=>{KP=c.pay;drawL()}).catch(()=>{});
   loadHist().then(()=>{const q=new URLSearchParams(location.search).get('order');if(q){history.replaceState(null,'','/kasir');lookup(q)}});
-  const d=debounce(loadHist,150);Shell.stream({order:d,_reconnect:d});
+  const d=debounce(()=>loadHist(true),150);Shell.stream({order:d,_reconnect:d});
 }});
 let KP=null;
 const canSim=o=>!!(KP&&KP.simulate&&o&&['pending','failed'].includes(o.status)&&o.method!=='tunai'&&['test','xendit'].includes(KP.provider)&&Shell.me&&Shell.me.role==='admin');
-async function loadHist(){try{const r=await api('/api/kasir/history');hist=r.orders;$('#pc').textContent=r.pending+' pesanan menunggu';if(!sel&&!pending)latest=hist[0]||null;drawL();drawR()}catch(e){}}
+let HSIG='',histErr=0;
+/* quiet=true dari penarikan otomatis: lewati gambar ulang kalau tidak ada yang berubah (tombol tidak berganti saat diketuk) */
+async function loadHist(quiet){
+  try{
+    const r=await api('/api/kasir/history'),sig=JSON.stringify(r);
+    histErr=0;
+    if(quiet===true&&sig===HSIG)return;
+    HSIG=sig;hist=r.orders;$('#pc').textContent=r.pending+' pesanan menunggu';if(!sel&&!pending)latest=hist[0]||null;drawL();drawR();
+  }catch(e){
+    if(e.status===401||e.status===403)return Shell.recheck();
+    /* dulu galat ditelan diam-diam: daftar berhenti berubah tanpa kabar */
+    if(quiet!==true||++histErr===3)toast('Gagal memuat riwayat: '+e.message,true);
+  }
+}
 async function lookup(code){
   try{const o=await api('/api/kasir/lookup?code='+encodeURIComponent(code));
     if(o.status==='confirmed'){toast('Sudah terbayar — tiket aktif.');sel=o.id;latest=o;pending=null;await loadHist();return}
