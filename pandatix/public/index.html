@@ -7101,12 +7101,12 @@
       saveCart();
       drawTotals();
     }
-    /* mode ubah: geser baris ke kiri untuk memunculkan tombol hapus, terus geser sampai ujung untuk menghapus */
+    /* mode ubah: geser baris ke kiri sampai tombol hapus penuh terlihat. Di situ geserannya berhenti (tidak bisa lebih jauh);
+       lepas jari di posisi itu = wahana dihapus, lepas sebelum sampai = baris kembali. */
     let cartEdit = false;
     const OL_REV = 76, OL_GAP = 10;
     const olOpenX = -(OL_REV + OL_GAP);
-    const olDelAt = w => Math.max(-olOpenX + 6, w * .25);
-    function olBtn(inner, x) { const b = inner.querySelector('.ol-rm'); if (b) b.style.width = Math.max(OL_REV, -x - OL_GAP) + 'px' }
+    const olArm = x => -x >= -olOpenX - 3;
     function olSnap(inner, x) {
       inner.style.transition = 'transform .25s cubic-bezier(.22,.9,.3,1)';
       inner.style.transform = x ? `translateX(${x}px)` : '';
@@ -7125,12 +7125,8 @@
       if (cartEdit && nudge && !matchMedia('(prefers-reduced-motion: reduce)').matches)
         $$('#ols .ol-in').forEach(el => el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-22px)' }, { transform: 'translateX(0)' }], { duration: 520, delay: 120, easing: 'ease-in-out' }));
     }
-    function olDelete(inner) {
-      const i = Number(inner.dataset.i), w = inner.parentElement.clientWidth;
-      inner.style.transition = 'transform .22s ease-in';
-      inner.style.transform = `translateX(${-(w + 24)}px)`;
-      setTimeout(() => rmCart(i), 190);
-    }
+    /* baris tetap di posisi terbuka (tombol merah terlihat) lalu memudar; tombol Urungkan tetap muncul seperti biasa */
+    function olDelete(inner) { rmCart(Number(inner.dataset.i)) }
     function initSwipe() {
       const box = $('#ols'); if (!box) return;
       let s = null;
@@ -7150,17 +7146,19 @@
           s.inner.style.transition = 'none';
           const b = s.inner.querySelector('.ol-rm'); if (b) b.style.transition = 'none';
         }
-        s.x = Math.min(0, Math.max(-s.w, s.base + dx));
+        /* batas geser = posisi tombol hapus penuh terlihat; tidak bisa ditarik lebih jauh */
+        s.x = Math.min(0, Math.max(olOpenX, s.base + dx));
         s.inner.style.transform = `translateX(${s.x}px)`;
-        olBtn(s.inner, s.x);
-        s.inner.classList.toggle('arm', -s.x >= olDelAt(s.w));
+        const arm = olArm(s.x);
+        if (arm && !s.inner.classList.contains('arm') && navigator.vibrate) { try { navigator.vibrate(8) } catch (_) { } }
+        s.inner.classList.toggle('arm', arm);
       });
       const end = e => {
         if (!s || e.pointerId !== s.id) return;
         const q = s; s = null;
         if (!q.drag) { if (q.inner.dataset.open) olSnap(q.inner, 0); return }
-        if (e.type !== 'pointercancel' && -q.x >= olDelAt(q.w)) return olDelete(q.inner);
-        olSnap(q.inner, -q.x > -olOpenX / 2 && e.type !== 'pointercancel' ? olOpenX : (q.base && e.type === 'pointercancel' ? olOpenX : 0));
+        if (e.type !== 'pointercancel' && olArm(q.x)) return olDelete(q.inner);
+        olSnap(q.inner, 0);
       };
       box.addEventListener('pointerup', end);
       box.addEventListener('pointercancel', end);
