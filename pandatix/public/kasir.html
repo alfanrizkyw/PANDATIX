@@ -55,19 +55,22 @@ Shell.boot({roles:['kasir'],roleLabel:'Kasir',idPrefix:'KASIR',onReady(main,u){
   <div class="card scan-card"><button class="btn" onclick="openCam()">${ico('cam',18,2)} Scan QR Tiket</button><form class="f" onsubmit="manual(event)"><input class="inp" id="mc" placeholder="atau ketik kode, cth. PTX-1234-5678" autocapitalize="characters" autocomplete="off"><button class="btn btn-out" style="flex-shrink:0">Cari</button></form><span class="chip brown" id="pc" style="height:30px;padding:0 14px"></span></div>
   <div class="kg"><section class="card pn" id="L"></section><section class="card pn" id="Rr"></section></div>
   <div class="cam" id="cam"><video id="vid" muted playsinline></video><div class="tp2"><span>Arahkan ke QR tiket pelanggan</span><button class="x" onclick="closeCam()" aria-label="Tutup">${ico('x',20,2.4)}</button></div><div class="fr"></div><p id="camMsg">Menyiapkan kamera…</p></div>`;
+  api('/api/catalog').then(c=>{KP=c.pay;drawL()}).catch(()=>{});
   loadHist().then(()=>{const q=new URLSearchParams(location.search).get('order');if(q){history.replaceState(null,'','/kasir');lookup(q)}});
   const d=debounce(loadHist,150);Shell.stream({order:d,_reconnect:d});
 }});
+let KP=null;
+const canSim=o=>!!(KP&&KP.simulate&&o&&['pending','failed'].includes(o.status)&&o.method!=='tunai'&&['test','xendit'].includes(KP.provider)&&Shell.me&&Shell.me.role==='admin');
 async function loadHist(){try{const r=await api('/api/kasir/history');hist=r.orders;$('#pc').textContent=r.pending+' pesanan menunggu';if(!sel&&!pending)latest=hist[0]||null;drawL();drawR()}catch(e){}}
 async function lookup(code){
   try{const o=await api('/api/kasir/lookup?code='+encodeURIComponent(code));
     if(o.status==='confirmed'){toast('Sudah terbayar — tiket aktif.');sel=o.id;latest=o;pending=null;await loadHist();return}
-    if(o.status!=='pending'){toast('Pesanan tidak aktif (gagal bayar atau kedaluwarsa). Minta pesan ulang.',true);return}
+    if(o.status!=='pending'&&o.status!=='failed'){toast('Pesanan tidak aktif (sudah kedaluwarsa atau dibatalkan pembelinya). Minta pesan ulang.',true);return}
     pending=o;drawL();window.scrollTo({top:0,behavior:'smooth'})}catch(e){toast(e.message,true)}
 }
 function manual(e){e.preventDefault();const v=$('#mc').value.trim();if(v){lookup(v);$('#mc').value=''}}
 const nTiket=o=>o.items.reduce((s,i)=>s+i.qty,0);
-const mName={all:'Semua metode',qris:'QRIS',ewallet:'E-Wallet',bank:'Transfer Bank / Virtual Account',card:'Kartu Kredit/Debit',cstore:'Minimarket',tunai:'Tunai Loket'};
+const mName={all:'Semua metode',qris:'QRIS',bank:'Transfer Bank / Virtual Account',rekening:'Rekening Toko',card:'Kartu Kredit/Debit',cstore:'Minimarket',tunai:'Tunai Loket'};
 const subOf=i=>i.type==='paket'?'Paket wisata':'Wahana';
 function drawL(){
   const el=$('#L');
@@ -76,18 +79,42 @@ function drawL(){
   if(!o){el.innerHTML=`<div class="pn-h"><i></i>Transaksi terbaru <span class="chip">LIVE</span></div><div class="pn-b"><div class="empty">Belum ada transaksi. Cari kode pesanan pelanggan untuk melihat statusnya.</div></div>`;return}
   el.innerHTML=`<div class="pn-h"><i></i>Transaksi terbaru <span class="chip">LIVE</span></div><div class="pn-b">${body(o,false)}</div>`;
 }
-const GWTYPE={qris:'QRIS',gopay:'GoPay',shopeepay:'ShopeePay',dana:'DANA',ovo:'OVO',oci:'OVO',linkaja:'LinkAja',link_aja:'LinkAja',echannel:'Transfer Bank / Mandiri Bill',bank_transfer:'Transfer Bank (VA)',bank:'Transfer Bank (VA)',credit_card:'Kartu Kredit/Debit',cstore:'Minimarket'};
-const GWST={settlement:'Lunas',capture:'Lunas (kartu)',pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',failure:'Gagal',refund:'Dana dikembalikan',partial_refund:'Sebagian dikembalikan',deny:'Ditolak',authorization_required:'Perlu otorisasi'};
-const payTxt=o=>(o.pay&&GWTYPE[String(o.pay.type||'').toLowerCase()])||mName[o.method]||o.method||'-';
+const GWTYPE={qris:'QRIS',gopay:'GoPay',shopeepay:'ShopeePay',dana:'DANA',ovo:'OVO',oci:'OVO',linkaja:'LinkAja',link_aja:'LinkAja',echannel:'Transfer Bank / Mandiri Bill',bank_transfer:'Transfer Bank (VA)',bank:'Transfer Bank (VA)',credit_card:'Kartu Kredit/Debit',cstore:'Minimarket',bcava:'Virtual Account BCA',briva:'Virtual Account BRI',bniva:'Virtual Account BNI',mandiriva:'Virtual Account Mandiri',permatava:'Virtual Account Permata',cimbva:'Virtual Account CIMB Niaga',bsiva:'Virtual Account BSI',danamonva:'Virtual Account Danamon',ocbcva:'Virtual Account OCBC',bca_virtual_account:'Virtual Account BCA',bni_virtual_account:'Virtual Account BNI',bri_virtual_account:'Virtual Account BRI',mandiri_virtual_account:'Virtual Account Mandiri',permata_virtual_account:'Virtual Account Permata',cimb_virtual_account:'Virtual Account CIMB Niaga',bsi_virtual_account:'Virtual Account BSI',muamalat_virtual_account:'Virtual Account Muamalat',cards:'Kartu Kredit/Debit'};
+const GWST={settlement:'Lunas',capture:'Lunas (kartu)',paid:'Lunas',succeeded:'Lunas',authorized:'Lunas (dana tertahan)',accepting_payments:'Menunggu pembayaran',requires_action:'Menunggu pelanggan',unpaid:'Menunggu pembayaran',expired:'Kedaluwarsa',failed:'Gagal',pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',canceled:'Dibatalkan',failure:'Gagal',refund:'Dana dikembalikan',partial_refund:'Sebagian dikembalikan',deny:'Ditolak',authorization_required:'Perlu otorisasi'};
+/* pesanan kanal lama masih tersimpan di database: labelnya tetap dibaca supaya riwayat tidak berubah jadi angka mentah */
+const payTxt=o=>{const p=o.pay||{},t=GWTYPE[String(p.type||'').toLowerCase()],ch=mName[String(p.channel||'').toLowerCase()];return t==='QRIS'&&ch&&ch!=='QRIS'?ch+' (QRIS)':ch||t||mName[o.method]||o.method||'-'};
+/* rekening toko: mutan diperiksa kasir, jadi nomor tujuannya ditampilkan sesuai pesanan */
+const isRek=o=>!!(o&&o.pay&&o.pay.channel==='rekening');
+function rekBox(o){
+  const l=((o.pay||{}).rek||[]).filter(r=>r&&r.no);
+  if(!l.length)return `<div class="gwnote" style="margin-top:10px">${ico('info',16,2.2)}<span>Daftar rekening tidak tersimpan di pesanan ini — pakai rekening terbaru dari halaman Developer.</span></div>`;
+  return `<div style="margin-top:12px">${l.map(r=>`<div class="sm"><span>${esc(r.bank||'Bank')}<small style="display:block;opacity:.75">a.n. ${esc(r.nama||'-')}</small></span><b style="letter-spacing:.02em">${esc(String(r.no).replace(/[^0-9]/g,''))}</b></div>`).join('')}</div>`;
+}
 function body(o,pend){
   const n=nTiket(o),d=o.confirmedAt||o.createdAt,gw=o.pay&&o.pay.status;
   return `<div class="tp"><div class="stbox ${pend?'pend':''}"><small>${pend?'Status pesanan':'Status tiket loket'}</small><b>${pend?'Menunggu<br>pembayaran':n+' tiket<br>diterbitkan'}</b></div>
-  <div class="dt"><div><span>Pemesan</span>${esc(o.nama)}</div><div><span>Jam transaksi</span>${fTimeS(d).replace(/\./g,'.')} WIB</div><div><span>Tanggal</span>${HF[W(d).getUTCDay()]}, ${fDate(d)}</div><div><span>Metode bayar</span>${esc(payTxt(o))}</div><div><span>Status pembayaran</span>${gw?esc(GWST[gw]||gw.toUpperCase()):'Belum bayar'}</div>${o.pay&&o.pay.flag==='amount'?`<div><span>Catatan</span><b style="color:var(--e)">Nominal berbeda — cek dashboard pembayaran</b></div>`:''}${o.pay&&o.pay.va?`<div><span>Kode VA / bayar</span><b>${esc(o.pay.va)}</b></div>`:''}<div><span>Kode booking</span><b class="code">${o.code}</b></div></div></div>
+  <div class="dt"><div><span>Pemesan</span>${esc(o.nama)}</div>${o.wa?`<div><span>WhatsApp pembeli</span><b><a href="https://wa.me/${esc(o.wa)}" target="_blank" rel="noopener" style="color:var(--p);text-decoration:underline">${esc(o.wa)}</a>${o.waStat==='ok'?' <small style="opacity:.72">· nota terkirim</small>':o.waStat==='gagal'?' <small style="color:var(--e)">· nota gagal kirim</small>':''}</b></div>`:''}<div><span>Jam transaksi</span>${fTimeS(d).replace(/\./g,'.')} WIB</div><div><span>Tanggal</span>${HF[W(d).getUTCDay()]}, ${fDate(d)}</div><div><span>Metode bayar</span>${esc(payTxt(o))}</div><div><span>Status pembayaran</span>${gw?esc(GWST[gw]||gw.toUpperCase()):'Belum bayar'}</div>${o.pay&&o.pay.sandbox?`<div><span>Catatan</span><b style="color:var(--e)">Uji sandbox gateway — bukan uang sungguhan</b></div>`:''}${o.pay&&o.pay.flag==='amount'?`<div><span>Catatan</span><b style="color:var(--e)">Nominal berbeda — cek dashboard pembayaran</b></div>`:''}${o.pay&&o.pay.va?`<div><span>Kode VA / bayar</span><b>${esc(o.pay.va)}</b></div>`:''}${o.pay&&o.pay.err?`<div><span>Kendala gerbang</span><b style="color:var(--e)">${esc(o.pay.err)}</b></div>`:''}<div><span>Kode booking</span><b class="code">${o.code}</b></div></div></div>
   <div class="rh"><h4>Rincian Tiket Masuk <span class="chip" style="margin-left:6px;font-size:10px;background:var(--p-cont)">${o.items.length>1||n>1?'TIKET MULTI':'TIKET SATUAN'}</span></h4><span class="chip line" style="height:26px;${pend?'border-color:var(--s);color:var(--s)':''}">${pend?'● BELUM DIBAYAR':'● TERBAYAR'}</span></div>
   ${o.items.map((i,k)=>`<div class="ix" style="animation-delay:${k*60}ms"><span class="ck">${ico('check',20,2.4)}</span><div class="i"><b>${esc(i.name)}</b><small>${subOf(i)} • ${i.qty} tiket × ${rp(i.price)}</small></div><div class="pr"><b>${rp(i.price*i.qty)}</b><small>${i.qty} Tiket</small></div></div>`).join('')}
   ${o.items.map(i=>`<div class="sm"><span>${esc(i.name)} × ${i.qty}</span><b>${rp(i.price*i.qty)}</b></div>`).join('')}<div class="sm"><span>Biaya admin</span><b>${rp(o.fee)}</b></div>
   <div class="tot"><div><h4>Total Akhir</h4><small>${pend?'Tiket terbit otomatis setelah pelanggan bayar':'Sudah dibayar online (Lunas)'}</small></div><b>${rp(o.total)}</b></div>
-  ${pend?`<div class="gwnote" style="margin-top:18px">${ico('info',16,2.2)}<span>Pesanan ini belum terbayar. Bila pelanggan sudah bayar tapi status masih begini, minta ia menekan “Lanjut bayar” atau cek kembali sebentar — tiket terbit otomatis, tidak perlu konfirmasi manual.</span></div>`:''}`;
+  ${pend?`<div class="gwnote" style="margin-top:18px">${ico('info',16,2.2)}<span>${o.method==='tunai'?'Pelanggan membayar cash di loket ini. Setelah uang diterima, tandai lunas supaya tiket langsung terbit.':isRek(o)?'Transfer ke rekening toko. Cek mutasi dulu sesuai nominal di bawah, baru tandai lunas supaya tiket terbit.':'Pesanan ini belum terbayar. Bila pelanggan sudah bayar tapi status masih begini, minta ia menekan “Lanjut bayar” atau cek kembali sebentar — tiket terbit otomatis, tidak perlu konfirmasi manual.'}</span></div>`:''}
+  ${isRek(o)?rekBox(o):''}
+  ${pend&&(o.method==='tunai'||isRek(o))?`<button class="btn" style="width:100%;margin-top:12px" onclick="markPaid('${o.code}',this)">${ico(o.method==='tunai'?'cash':'bank',18,2.2)} Tandai Lunas · ${rp(o.total)}</button>`:''}
+  ${pend&&canSim(o)?`<button class="btn btn-out" style="width:100%;margin-top:10px" onclick="simPay('${o.code}',this)">${ico('flash',18,2.2)} Simulasi Pembayaran · ${rp(o.total)}</button>`:''}`;
+}
+async function simPay(code,b){
+  if(b){b.disabled=true;b.innerHTML='Menyiapkan…'}
+  try{const o=await api('/api/admin/gw-simulate',{method:'POST',body:{code}});
+    sel=o.id;latest=o;pending=null;await loadHist();drawL();drawR();
+    toast(o.status==='confirmed'?'Simulasi berhasil — tiket '+o.code+' sudah terbit.':'Simulasi dikirim, status masih '+o.status+'.')}
+  catch(e){toast(e.message,true);if(b){b.disabled=false;b.innerHTML=ico('flash',18,2.2)+' Simulasi Pembayaran'}}
+}
+async function markPaid(code,b){
+  if(b){b.disabled=true;b.innerHTML='Memproses…'}
+  try{const o=await api('/api/kasir/confirm',{method:'POST',body:{code}});
+    pending=null;sel=o.id;latest=o;await loadHist();drawL();drawR();toast('Lunas — tiket '+o.code+' sudah terbit.')}
+  catch(e){toast(e.message,true);if(b){b.disabled=false;b.innerHTML=ico('cash',18,2.2)+' Tandai Lunas'}}
 }
 function drawR(){
   $('#Rr').innerHTML=`<div class="pn-b" style="padding-bottom:18px"><div class="rh" style="margin:0"><h4>Riwayat Transaksi Loket <span class="chip" style="margin-left:6px">${hist.length} Catatan</span></h4><button class="lnk" onclick="loadHist()">Refresh</button></div>

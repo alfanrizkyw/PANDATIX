@@ -18,6 +18,13 @@
 .lk{display:flex;gap:8px;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;min-width:0}
 .lk code{flex:1;min-width:0;font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
+.gwbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 18px;margin-bottom:22px}
+.gwbar .t{flex:1;min-width:220px}.gwbar .t b{display:block;font-size:14px}.gwbar .t small{font-size:12px;color:var(--ink-3)}
+.gwbar .tag{height:26px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--p-cont);color:var(--p)}
+.gwbar .tag.off{background:#F1F4F1;color:var(--ink-3)}
+.gwbar .tag.uji{background:#FDF0E7;color:#7A2E12}
+.gwbar .warnkunci{flex:1 1 100%;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:#7A2E12;background:#FDF0E7;border:1px solid #F3D2BB;border-radius:12px;padding:10px 12px}
+.gwbar .warnkunci svg{flex:none;margin-top:2px}
 .btn-w.red{color:var(--e);border-color:#F3C4C0}.btn-w.red:hover{background:var(--e-cont)}
 .btn-w{height:36px;padding:0 12px;font-size:12.5px}
 .nop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--ink-3);font-size:13px}
@@ -60,10 +67,34 @@
 let D=null,tab='petugas',POP=null,popRange='7d',popBusy=false;
 Shell.boot({roles:[],roleLabel:'Admin',idPrefix:'ADMIN',onReady(main){
   main.innerHTML=`<div class="ttl"><div><h1>Panel Admin</h1><p>Kelola akun petugas wahana, penugasan wahana, staf kasir/keuangan. Pantau wahana yang paling sering dikunjungi.</p></div></div>
-  <div class="kpis" id="kp"></div><div class="tabs3" id="tb"></div><div id="body"></div>
+  <div class="kpis" id="kp"></div><div class="card gwbar" id="gw"></div><div class="tabs3" id="tb"></div><div id="body"></div>
   <div class="mq" id="mReassign"><div class="in" style="text-align:left"><h3 style="margin-bottom:6px">Ganti Wahana Petugas</h3><p id="mrName" style="color:var(--ink-2);font-size:13px;margin-bottom:14px"></p><div class="field" style="margin-bottom:16px"><label>Pilih Wahana</label><select class="inp sel" id="mrWahana"></select></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-w" onclick="$('#mReassign').classList.remove('show')">Batal</button><button class="btn" id="mrSave">Simpan</button></div></div></div>`;
-  load();const d=debounce(load,200);Shell.stream({scan:d,order:d,_reconnect:d});
+  load();api('/api/catalog').then(c=>{GP=c.pay;drawGw()}).catch(()=>{})
+  const d=debounce(load,200);Shell.stream({scan:d,order:d,paymode:o=>{GP=o;drawGw()},_reconnect:d});
 }});
+let GP=null;
+const PRN={test:'Gerbang Uji PANDATIX',xendit:'Xendit',tripay:'Tripay',midtrans:'Midtrans','':'Belum Ada Gerbang'};
+const CHN={qris:'QRIS',bcava:'VA BCA',briva:'VA BRI',bniva:'VA BNI',mandiriva:'VA Mandiri',permatava:'VA Permata',cimbva:'VA CIMB Niaga',bsiva:'VA BSI',danamonva:'VA Danamon',ocbcva:'VA OCBC',bnum:'Mandiri Bill',rekening:'Rekening Toko',tunai:'Tunai di Loket'};
+const chName=k=>CHN[k]||String(k).toUpperCase();
+function drawGw(){
+  const el=$('#gw');if(!el)return;
+  if(!GP){el.innerHTML='<small>Memuat status pembayaran…</small>';return}
+  const uji=GP.provider==='test';
+  /* kunci mode test tetap membuka semua kanal, tapi uangnya sandbox: penanda dan penjelasannya dibuat sejelas mungkin */
+  const kunciTest=!GP.live;
+  const namaKunci=esc(PRN[GP.keyProvider]||GP.keyProvider);
+  const pesanKunci=!GP.gateway
+    ?(GP.keyProvider
+      ?`Kunci ${namaKunci} terpasang tetapi gerbang menolak semua kanal online, jadi pembeli sekarang hanya bisa bayar tunai di loket. Cek dashboard gateway atau ganti provider, atau nyalakan Mode Uji di halaman Developer.`
+      :`Belum ada kunci gateway terpasang di server, jadi pembayaran online mati — pembeli sekarang hanya bisa bayar tunai di loket. Isi kunci produksi di Vercel (Environment Variables) lalu deploy ulang, atau nyalakan Mode Uji di halaman Developer.`)
+    :uji
+    ?`Mode Uji menyala: ${GP.keyProvider?`kunci ${namaKunci} masih mode test dan `:''}semua kanal dibuka supaya bisa dicoba tanpa uang nyata, dan pesanan dilunasi lewat tombol Simulasi Pembayaran di kasir. Matikan Mode Uji di halaman Developer lalu isi kunci produksi di Vercel untuk menerima uang sungguhan.`
+    :`Kunci ${namaKunci} yang terpasang masih mode test. Semua kanal aktif, tetapi pembayaran berjalan di sandbox gateway: tidak ada uang sungguhan masuk, dan pesanan yang lunas ditandai "Uji sandbox gateway" di kasir. Isi kunci produksi di Vercel untuk menerima uang nyata.`;
+  el.innerHTML=`<span class="tag ${GP.live?'':(uji?'uji':'off')}">${GP.live?'LIVE':(GP.gateway?(uji?'MODE UJI':'MODE TEST'):'NONAKTIF')}</span>
+  <div class="t"><b>Gerbang pembayaran: ${esc(PRN[uji?'test':GP.keyProvider]||PRN[GP.provider]||GP.provider)}${GP.mode==='test'&&GP.keyProvider?' · mode sandbox':''}</b><small>${GP.cash?'Tunai di loket aktif · ':''}${GP.gateway?GP.channels.length+' kanal siap dipakai':'Nyalakan gerbang uji supaya semua kanal bisa dites tanpa uang nyata'}</small></div>
+  ${kunciTest?`<div class="warnkunci">${ico('info',15,2.2)} ${pesanKunci}</div>`:''}
+  ${(GP.blocked&&GP.blocked.length)?`<div class="warnkunci">${ico('info',15,2.2)} Gerbang menolak kanal ini: <b>${GP.blocked.map(b=>esc(chName(b))).join(', ')}</b>. Kartunya disembunyikan dari pembeli supaya tidak ada yang menggantung — QRIS tetap bisa discan dari aplikasi bank mana pun.</div>`:''}`;
+}
 async function load(){try{D=await api('/api/admin/overview');if(tab==='popularitas')POP=null;draw()}catch(e){toast(e.message,true)}}
 function draw(){
   const act=D.petugas.filter(p=>p.active).length;
@@ -167,7 +198,7 @@ async function delP(id,n){if(!confirm('Hapus petugas '+n+'? Akun ini tidak akan 
 function vStaf(){
   return `<form class="card frm u" onsubmit="addU(event)"><div class="field"><label>Nama</label><input class="inp" id="un" required placeholder="Nama lengkap"></div><div class="field"><label>Username</label><input class="inp" id="uu" required placeholder="kasir02" autocapitalize="none"></div>
   <div class="field"><label>Kata sandi</label><input class="inp" id="up" type="text" required minlength="6" placeholder="min. 6 karakter"></div><div class="field"><label>Peran</label><select class="inp sel" id="ur"><option value="kasir">Kasir</option><option value="keuangan">Staff Keuangan</option></select></div><button class="btn">${ico('plus',18,2.4)} Tambah</button></form>
-  <div class="ul">${D.users.length?D.users.map(u=>`<div class="card ur"><span class="av">${esc(u.name.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())}</span><div class="i"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></div><span class="chip ${u.role==='kasir'?'':'brown'}">${u.role==='kasir'?'Kasir':'Keuangan'}</span><span class="chip ${u.active?'':'red'}">${u.active?'Aktif':'Nonaktif'}</span>
+  <div class="ul">${D.users.length?D.users.map(u=>`<div class="card ur"><span class="av">${esc(u.name.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())}</span><div class="i"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></div><span class="chip ${u.role==='kasir'?'':'brown'}">${u.role==='kasir'?'Kasir':'Keuangan'}</span><span class="chip ${u.active?'':'red'}">${u.active?'Aktif':'Nonaktif'}</span>${u.defPw?'<span class="chip red">Sandi bawaan — ganti sekarang</span>':''}
   <div class="acts"><button class="btn-w" onclick="pwU('${u.id}')">Ganti sandi</button><button class="btn-w" onclick="togU('${u.id}')">${u.active?'Nonaktifkan':'Aktifkan'}</button><button class="btn-w red" onclick="delU('${u.id}')">${ico('trash',14,2)}</button></div></div>`).join(''):'<div class="empty">Belum ada akun.</div>'}</div><p class="hint" style="margin-top:14px">Kasir &amp; staff keuangan masuk melalui <b>/login</b> — cukup username &amp; kata sandi, role terdeteksi otomatis.</p>`;
 }
 async function addU(e){e.preventDefault();try{await api('/api/admin/users',{method:'POST',body:{name:$('#un').value,username:$('#uu').value,password:$('#up').value,role:$('#ur').value}});toast('Akun dibuat');load()}catch(x){toast(x.message,true)}}

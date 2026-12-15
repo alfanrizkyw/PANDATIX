@@ -1,5 +1,6 @@
 /* ikon (gaya lucide) */
 const IC={
+home:'<path d="m3 11 9-8 9 8"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>', swap:'<path d="m17 3 4 4-4 4"/><path d="M3 7h18"/><path d="m7 21-4-4 4-4"/><path d="M21 17H3"/>',
 cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
 search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
 right:'<path d="m9 18 6-6-6-6"/>', left:'<path d="m15 18-6-6 6-6"/>',
@@ -44,7 +45,8 @@ leaf:'<path d="M11 20A7 7 0 0 1 4 13c0-6 7-10 16-10 0 9-4 16-9 17z"/><path d="M4
 globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.4 3 14.6 0 18M12 3c-3 3.4-3 14.6 0 18"/>',
 bank:'<path d="M3 21h18"/><path d="M6 21v-8M10 21v-8M14 21v-8M18 21v-8"/><path d="M12 3 20 8H4z"/>',
 store:'<path d="M3 6l1.4-3h15.2L21 6"/><path d="M4.5 6v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V6"/><path d="M3 6h18"/><path d="M9.5 20v-6h5v6"/>',
-chevd:'<path d="m6 9 6 6 6-6"/>'
+chevd:'<path d="m6 9 6 6 6-6"/>',
+chat:'<path d="M21 14.5a2.5 2.5 0 0 1-2.5 2.5H8l-4 4V5.5A2.5 2.5 0 0 1 6.5 3h12A2.5 2.5 0 0 1 21 5.5z"/>'
 };
 const ico=(n,s=18,sw=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${IC[n]||''}</svg>`;
 const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
@@ -61,9 +63,14 @@ const fTimeS=t=>fTime(t)+'.'+String(W(t).getUTCSeconds()).padStart(2,'0');
 async function api(url,opt={}){
   const o={method:opt.method||'GET',headers:{...(opt.headers||{})},cache:'no-store'};
   if(opt.body!==undefined){o.body=JSON.stringify(opt.body);o.headers['Content-Type']='application/json'}
-  let r;try{r=await fetch(url,o)}catch(e){throw new Error('Tidak dapat terhubung ke server.')}
+  const tries=o.method==='GET'?(opt.tries||2):1;
+  let r,last;
+  for(let i=0;i<tries;i++){
+    try{r=await fetch(url,o);break}catch(e){last=e;if(i+1<tries)await new Promise(t=>setTimeout(t,400*(i+1)))}
+  }
+  if(!r){const e=new Error('Tidak dapat terhubung ke server.');e.net=true;throw e}
   const j=await r.json().catch(()=>({}));
-  if(!r.ok){const e=new Error(j.error||'Terjadi kesalahan');e.status=r.status;throw e}
+  if(!r.ok){const e=new Error(j.error||'Terjadi kesalahan');e.status=r.status;e.body=j;throw e}
   return j;
 }
 const TOAST_MS=2400;
@@ -107,12 +114,27 @@ function qrCanvas(ctx,text,x,y,size){
   const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=size/n;ctx.fillStyle='#181C19';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))ctx.fillRect(Math.round(x+c*m),Math.round(y+r*m),Math.ceil(m),Math.ceil(m));
 }
-/* SSE dengan auto reconnect */
-function listen(url,handlers,onState){
-  let es,dead=false;
-  const open=()=>{if(dead)return;es=new EventSource(url);es.onopen=()=>onState&&onState(true);es.onerror=()=>{onState&&onState(false)};
-    for(const k in handlers)es.addEventListener(k,e=>{try{handlers[k](JSON.parse(e.data))}catch(x){}});};
-  open();return{close(){dead=true;es&&es.close()}};
+/* SSE tahan mati: sambung ulang bertahap + cadangan tarik data berkala */
+function listen(url,handlers,onState,opt={}){
+  let es,dead=false,wait=null,poll=null,live=false,fails=0;
+  const say=v=>{if(v!==live){live=v;onState&&onState(v)}};
+  const stop=()=>{clearTimeout(wait);wait=null;if(es){try{es.close()}catch(e){}es=null}};
+  const beat=()=>{fails=0;if(poll){clearInterval(poll);poll=null}opt.data&&opt.data();say(true)};
+  const open=()=>{
+    if(dead)return;stop();
+    try{es=new EventSource(url)}catch(e){return fail()}
+    es.onopen=beat;
+    es.onerror=()=>fail();
+    for(const k in handlers)es.addEventListener(k,e=>{beat();try{handlers[k](JSON.parse(e.data))}catch(x){}});
+  };
+  const fail=()=>{
+    stop();say(false);fails++;
+    const back=Math.min(15000,1000*2**Math.min(fails,4));
+    wait=setTimeout(open,back);
+    if(opt.poll&&!poll)poll=setInterval(()=>{if(!dead)try{opt.poll()}catch(e){}},opt.every||4000);
+  };
+  open();
+  return{close(){dead=true;stop();clearInterval(poll);poll=null},get live(){return live}};
 }
 /* kamera scanner (BarcodeDetector -> fallback jsQR) */
 class Scanner{
