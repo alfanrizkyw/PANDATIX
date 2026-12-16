@@ -3135,7 +3135,22 @@
       padding: 0 22px;
       font-size: 13.5px;
       border-radius: 999px;
-      flex-shrink: 0
+      flex-shrink: 0;
+      background: #fff;
+      color: #3B3C40;
+      border: 1.5px solid #E5E7EB;
+      box-shadow: none
+    }
+
+    .buy-more-btn:hover {
+      background: #F5F6F5;
+      color: #3B3C40;
+      border-color: #D8DDE1
+    }
+
+    .buy-more-btn:active {
+      background: #ECEFEE;
+      border-color: #CBD2D7
     }
 
     .buy-more-panel {
@@ -3283,23 +3298,22 @@
       display: flex;
       flex-direction: column;
       padding: 13px 14px;
-      border: 1.5px solid var(--line);
+      border: 1.5px solid var(--pa-line, var(--line));
       border-radius: 16px;
-      background: var(--bg);
+      background: #fff;
       animation: fadeUp .34s both;
       transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease
     }
 
     .pik-p:hover {
       transform: translateY(-2px);
-      border-color: #B7CFC0;
       box-shadow: 0 12px 24px -18px rgba(15, 40, 30, .55)
     }
 
     .pik-p-t {
       font-size: 14.5px;
       font-weight: 800;
-      color: var(--p)
+      color: var(--pa, var(--p))
     }
 
     .pik-d {
@@ -3327,46 +3341,61 @@
 
     .pik-feats .fn {
       font-weight: 800;
-      color: var(--p);
-      opacity: .75
+      color: var(--pa-soft, var(--ink-3))
     }
 
     .pik-p-foot {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-top: 11px
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid var(--line)
+    }
+
+    .pik-p-price {
+      display: flex;
+      flex-direction: column;
+      gap: 3px
     }
 
     .pik-price-row {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       gap: 8px;
       flex-wrap: wrap
     }
 
     .pik-price-row s {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--ink-3);
-      line-height: 1;
-      margin-bottom: 2px
+      line-height: 1
     }
 
     .pik-disc {
       font-size: 11px;
       font-weight: 800;
-      color: #2F7D4F;
-      background: #E4F3E9;
-      padding: 1px 7px;
+      color: #16653E;
+      background: #EBF4EE;
+      padding: 1px 8px;
       border-radius: 999px
     }
 
-    .pik-price-row b {
-      font-size: 15.5px;
+    .pik-big-price {
+      font-size: 17px;
       font-weight: 800;
-      color: var(--p);
+      color: #16653E;
       line-height: 1
+    }
+
+    .pik-p .wacts .m-add {
+      background: #16653E;
+      box-shadow: none
+    }
+
+    .pik-p .wacts .m-add:hover {
+      background: #12512F
     }
 
     .pik.w {
@@ -7166,7 +7195,7 @@
       app.innerHTML = `<div class="page narrow"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
-    <section class="card box ringkasan"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3></div><div id="ols"></div><div class="buy-more"><div class="buy-more-head"><div class="buy-more-txt"><b>${L('Ada lagi yang mau beli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-sm buy-more-btn" id="pickBtn" aria-expanded="false" onclick="togglePick()">${L('Tambah')}</button></div><div class="buy-more-panel" id="pickBox" hidden></div></div></section>
+    <section class="card box ringkasan"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3></div><div id="ols"></div><div class="buy-more"><div class="buy-more-head"><div class="buy-more-txt"><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-sm buy-more-btn" id="pickBtn" aria-expanded="false" onclick="togglePick()">${L('Tambah')}</button></div><div class="buy-more-panel" id="pickBox" hidden></div></div></section>
     <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('Masukkan nama lengkap')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
     <section class="card nota"><div class="nh"><h3>${L('Nota pemesanan')}</h3></div><div id="nrs"></div></section>
@@ -7176,6 +7205,11 @@
       $('#wa').addEventListener('input', e => { const c = e.target; c.value = c.value.replace(/[^\d+\s-]/g, ''); payWa = c.value; c.classList.remove('err'); $('#waE').hidden = true });
       drawPay();
     }
+    const PK_ACCENT = [
+      { main: '#16653E', line: '#B3DBC6', soft: '#A7C5B6' },
+      { main: '#0F3D5E', line: '#94C9E3', soft: '#879EAE' },
+      { main: '#6B4C11', line: '#DEC277', soft: '#C8BBA6' }
+    ];
     let pickOpen = false;
     let pickTab = 'paket';
     let pickWAll = false;
@@ -7200,7 +7234,8 @@
       const pk = CAT.paket.map((p, i) => {
         const d = disc(p);
         const feats = pkFeats(p).map((f, idx) => `<li><span class="fn">${String(idx + 1).padStart(2, '0')}.</span><span>${esc(f)}</span></li>`).join('');
-        return `<div class="pik-p" style="animation-delay:${i * 45}ms"><b class="pik-p-t">${esc(pn(p))}</b>${pd(p) ? `<div class="pik-d">${esc(pd(p))}</div>` : ''}<ul class="pik-feats">${feats}</ul><div class="pik-p-foot"><div class="pik-price-row"><s>${rp(p.normal)}</s>${d ? `<span class="pik-disc">-${d}%</span>` : ''}<b>${rp(p.harga)}</b></div><div class="wacts">${morphHTML('paket', p.id, true)}</div></div></div>`;
+        const a = PK_ACCENT[i] || PK_ACCENT[0];
+        return `<div class="pik-p" style="--pa:${a.main};--pa-line:${a.line};--pa-soft:${a.soft};animation-delay:${i * 45}ms"><b class="pik-p-t">${esc(pn(p))}</b>${pd(p) ? `<div class="pik-d">${esc(pd(p))}</div>` : ''}<ul class="pik-feats">${feats}</ul><div class="pik-p-foot"><div class="pik-p-price"><div class="pik-price-row"><s>${rp(p.normal)}</s>${d ? `<span class="pik-disc">-${d}%</span>` : ''}</div><b class="pik-big-price">${rp(p.harga)}</b></div><div class="wacts">${morphHTML('paket', p.id, true)}</div></div></div>`;
       }).join('');
       const all = CAT.wahana;
       const shown = pickWAll ? all : all.slice(0, 4);
