@@ -5283,6 +5283,12 @@
       min-width: 0;
     }
 
+    .ord-ic img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain
+    }
+
     .ord-ic {
       width: 38px;
       height: 38px;
@@ -7749,12 +7755,12 @@
         const allUsed = tickets.length > 0 && tickets.every(t => (t.rides || []).length > 0 && t.rides.every(r => r.used));
         if (allUsed) {
           return `<article class="ord-card is-clickable" style="animation-delay:${i * 60}ms" onclick="openOrderTickets('${o.id}')">
-  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic">${ico('ticket', 19, 2)}</span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge used">${L('Sudah Digunakan')}</span></div>
+  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic"><img src="/img/ticket-ic.png" alt="" width="24" height="24"></span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge used">${L('Sudah Digunakan')}</span></div>
   <div class="ord-mid"><b>${esc(title)}</b><small>${sub}</small></div>
   <div class="ord-bot"><div class="ord-tot"><small>${L('Total Pesanan')}</small><b>${rp(o.total)}</b></div><button type="button" class="ord-btn out" onclick="event.stopPropagation();reOrder('${o.id}')">${L('Beli Lagi')}</button></div></article>`;
         }
         return `<article class="ord-card is-clickable" style="animation-delay:${i * 60}ms" onclick="openOrderTickets('${o.id}')">
-  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic">${ico('ticket', 19, 2)}</span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge ok">${L('Selesai')}</span></div>
+  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic"><img src="/img/ticket-ic.png" alt="" width="24" height="24"></span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge ok">${L('Selesai')}</span></div>
   <div class="ord-mid"><b>${esc(title)}</b><small>${sub}</small></div>
   <div class="ord-bot"><div class="ord-tot"><small>${L('Total Pesanan')}</small><b>${rp(o.total)}</b></div><button type="button" class="ord-btn solid" onclick="event.stopPropagation();openOrderTickets('${o.id}')">${L('Lihat E-Tiket')}</button></div></article>`;
       }
@@ -7763,13 +7769,13 @@
         const dl = o.expiresAt || (o.createdAt ? Number(o.createdAt) + 2 * 3600e3 : 0);
         const exp = dl ? (fDate(dl) === fDate(Date.now()) ? '' : fDate(dl) + ', ') + fTime(dl).replace('.', ':') + ' WIB' : '';
         return `<article class="ord-card is-clickable" style="animation-delay:${i * 60}ms" onclick="resumeOrder('${o.id}')">
-  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic">${ico('ticket', 19, 2)}</span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge pend">${L('Menunggu Pembayaran')}</span></div>
+  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic"><img src="/img/ticket-ic.png" alt="" width="24" height="24"></span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge pend">${L('Menunggu Pembayaran')}</span></div>
   <div class="ord-mid"><b>${esc(title)}</b><small>${sub}</small></div>
   <div class="ord-bot"><div class="ord-tot"><small>${L('Total Pesanan')}</small><b>${rp(o.total)}</b></div><button type="button" class="ord-btn solid" onclick="event.stopPropagation();resumeOrder('${o.id}')">${L('Bayar Sekarang')}</button></div>
   ${exp ? `<div class="ord-pay-note">${esc(chLabel((o.pay && o.pay.channel) || o.method))} | ${L('Bayar sebelum')} ${exp}</div>` : ''}</article>`;
       }
       return `<article class="ord-card" style="animation-delay:${i * 60}ms">
-  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic muted">${ico('ticket', 19, 2)}</span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge bad">${L('Dibatalkan')}</span></div>
+  <div class="ord-top"><div class="ord-id-wrap"><span class="ord-ic muted"><img src="/img/ticket-ic.png" alt="" width="24" height="24"></span><div><b>#${esc(o.code)}</b><small>${dt}</small></div></div><span class="ord-badge bad">${L('Dibatalkan')}</span></div>
   <div class="ord-mid"><b>${esc(title)}</b><small>${sub}</small></div>
   <div class="ord-bot"><div class="ord-tot"><small>${L('Total Pesanan')}</small><b>${rp(o.total)}</b></div><button type="button" class="ord-btn muted" onclick="reOrder('${o.id}')">${L('Pesan Ulang')}</button></div></article>`;
     }
