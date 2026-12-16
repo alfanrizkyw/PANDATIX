@@ -3134,21 +3134,39 @@
       min-height: 38px;
       padding: 0 22px;
       font-size: 13.5px;
+      font-weight: 700;
       border-radius: 999px;
       flex-shrink: 0;
-      background: #fff;
-      color: #3B3C40;
-      border: 1.5px solid #E5E7EB;
+      background: #16653E;
+      color: #fff;
+      border: 1.5px solid #16653E;
       box-shadow: none
     }
 
     .buy-more-btn:hover {
+      background: #12512F;
+      color: #fff;
+      border-color: #12512F
+    }
+
+    .buy-more-btn:active {
+      background: #0E4227;
+      border-color: #0E4227
+    }
+
+    .buy-more-btn.is-open {
+      background: #fff;
+      color: #3B3C40;
+      border-color: #E5E7EB
+    }
+
+    .buy-more-btn.is-open:hover {
       background: #F5F6F5;
       color: #3B3C40;
       border-color: #D8DDE1
     }
 
-    .buy-more-btn:active {
+    .buy-more-btn.is-open:active {
       background: #ECEFEE;
       border-color: #CBD2D7
     }
@@ -3290,7 +3308,7 @@
 
     .pik-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 12px
     }
 
@@ -3464,21 +3482,32 @@
 
     .pik-list {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 8px
     }
 
     .pik.w {
       flex-direction: row;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 9px 12px
+      gap: 12px;
+      flex-wrap: nowrap;
+      padding: 10px 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease
+    }
+
+    .pik.w:hover {
+      transform: translateY(-2px);
+      border-color: var(--p-200);
+      box-shadow: 0 12px 24px -18px rgba(15, 40, 30, .55)
     }
 
     .pik-th {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
       background-size: cover;
       background-position: center;
       background-color: var(--p-cont);
@@ -3486,17 +3515,32 @@
     }
 
     .pik-m {
-      flex: 1;
-      min-width: 120px;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
       display: flex;
-      flex-direction: column
+      flex-direction: column;
+      gap: 3px
+    }
+
+    .pik-cat {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--p);
+      line-height: 1.2
     }
 
     .pik-m b {
-      font-size: 13px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden
     }
 
     .pik-m span {
@@ -3504,9 +3548,35 @@
       color: var(--ink-3)
     }
 
+    .pik-list .w-more-btn {
+      justify-self: center
+    }
+
+    .pik-wprice {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #16653E;
+      white-space: nowrap
+    }
+
+    .pik.w .wacts .m-add {
+      background: #16653E;
+      box-shadow: none
+    }
+
+    .pik.w .wacts .m-add:hover {
+      background: #12512F;
+      box-shadow: none
+    }
+
+    .pik.w .wacts .m-add:active {
+      background: #0E4227;
+      box-shadow: none
+    }
+
     @media(max-width:560px) {
       .pik-m {
-        min-width: 90px
+        min-width: 0
       }
     }
 
@@ -7218,6 +7288,7 @@
       const b = $('#pickBtn'), box = $('#pickBox');
       if (!b || !box) return;
       b.setAttribute('aria-expanded', String(pickOpen));
+      b.classList.toggle('is-open', pickOpen);
       b.textContent = pickOpen ? L('Tutup') : L('Tambah');
       if (pickOpen) {
         box.hidden = false;
@@ -7239,7 +7310,7 @@
       }).join('');
       const all = CAT.wahana;
       const shown = pickWAll ? all : all.slice(0, 4);
-      const ws = shown.map((w, i) => `<div class="pik w" style="animation-delay:${i * 35}ms"><div class="pik-th" style="${img(w.id)}"></div><div class="pik-m"><b>${esc(wn(w))}</b><span>${rp(w.harga)}</span></div><div class="wacts">${morphHTML('wahana', w.id, true)}</div></div>`).join('');
+      const ws = shown.map((w, i) => `<div class="pik w" style="animation-delay:${i * 35}ms"><div class="pik-th" style="${img(w.id)}"></div><div class="pik-m"><span class="pik-cat">${esc(ct(w.kategori))}</span><b>${esc(wn(w))}</b></div><div class="pik-wprice">${rp(w.harga)}</div><div class="wacts">${morphHTML('wahana', w.id, true)}</div></div>`).join('');
       const more = (!pickWAll && all.length > 4) ? `<button type="button" class="btn btn-out w-more-btn" onclick="pickWAll=true;renderPick()">${ico('plus', 15, 2.4)} ${L('Muat lebih banyak')}</button>` : '';
       box.innerHTML = `<div class="pik-tabs" role="tablist">${tab('paket', L('Paket'))}${tab('wahana', L('Wahana'))}</div>
         <div class="pik-body">${pickTab === 'paket' ? `<div class="pik-grid">${pk}</div>` : `<div class="pik-list">${ws}${more}</div>`}</div>`;
