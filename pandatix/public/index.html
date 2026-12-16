@@ -3102,36 +3102,55 @@
       align-items: baseline;
     }
 
-    .pk-more-row {
+    .buy-more {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line)
+    }
+
+    .buy-more-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
+      gap: 12px
     }
 
-    .pk-more-row b {
+    .buy-more-txt b {
       display: block;
       font-size: 14.5px;
       font-weight: 700;
       color: var(--ink);
-      line-height: 1.25;
+      line-height: 1.25
     }
 
-    .pk-more-row span {
+    .buy-more-txt span {
       display: block;
       font-size: 12.5px;
       color: var(--ink-3);
-      margin-top: 2px;
+      margin-top: 2px
     }
 
-    .pk-more-row .btn-sm {
-      min-height: 36px;
-      padding: 0 18px;
-      font-size: 13px;
-      flex-shrink: 0;
+    .buy-more-btn {
+      min-height: 38px;
+      padding: 0 22px;
+      font-size: 13.5px;
+      border-radius: 999px;
+      flex-shrink: 0
+    }
+
+    .buy-more-panel {
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: max-height .42s cubic-bezier(.4, 0, .2, 1), opacity .26s ease, transform .32s cubic-bezier(.34, 1.2, .5, 1), margin-top .42s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .buy-more-panel.open {
+      max-height: 1600px;
+      opacity: 1;
+      transform: none;
+      margin-top: 14px
     }
 
     .del.del-ic {
@@ -3256,8 +3275,101 @@
 
     .pik-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px
+      grid-template-columns: 1fr;
+      gap: 12px
+    }
+
+    .pik-p {
+      display: flex;
+      flex-direction: column;
+      padding: 13px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      background: var(--bg);
+      animation: fadeUp .34s both;
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease
+    }
+
+    .pik-p:hover {
+      transform: translateY(-2px);
+      border-color: #B7CFC0;
+      box-shadow: 0 12px 24px -18px rgba(15, 40, 30, .55)
+    }
+
+    .pik-p-t {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--p)
+    }
+
+    .pik-d {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      line-height: 1.45;
+      margin-top: 4px
+    }
+
+    .pik-feats {
+      list-style: none;
+      margin: 9px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 3px
+    }
+
+    .pik-feats li {
+      display: flex;
+      gap: 7px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+      line-height: 1.4
+    }
+
+    .pik-feats .fn {
+      font-weight: 800;
+      color: var(--p);
+      opacity: .75
+    }
+
+    .pik-p-foot {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 11px
+    }
+
+    .pik-price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .pik-price-row s {
+      font-size: 11px;
+      color: var(--ink-3);
+      line-height: 1
+    }
+
+    .pik-disc {
+      font-size: 11px;
+      font-weight: 800;
+      color: #2F7D4F;
+      background: #E4F3E9;
+      padding: 1px 7px;
+      border-radius: 999px
+    }
+
+    .pik-price-row b {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--p);
+      line-height: 1
+    }
+
+    .pik.w {
+      animation: fadeUp .32s both
     }
 
     .pik {
@@ -3362,17 +3474,7 @@
       color: var(--ink-3)
     }
 
-    @media(max-width:900px) {
-      .pik-grid {
-        grid-template-columns: 1fr 1fr
-      }
-    }
-
     @media(max-width:560px) {
-      .pik-grid {
-        grid-template-columns: 1fr
-      }
-
       .pik-m {
         min-width: 90px
       }
@@ -6409,11 +6511,13 @@
       addCart(type, id, 1);
       if (type === 'wahana') wQty[id] = cartQtyOf('wahana', id);
       morphSet(type, id, cartQtyOf(type, id));
+      syncPayList();
     }
     function morphPlus(type, id) {
       addCart(type, id, 1);
       if (type === 'wahana') wQty[id] = cartQtyOf('wahana', id);
       morphSet(type, id, cartQtyOf(type, id));
+      syncPayList();
     }
     function morphMin(type, id) {
       const x = cart.find(c => c.type === type && c.id === id); if (!x) return;
@@ -6421,6 +6525,7 @@
       if (type === 'wahana') wQty[id] = cartQtyOf('wahana', id);
       saveCart();
       morphSet(type, id, cartQtyOf(type, id));
+      syncPayList();
     }
     function morphBayar(type, id) {
       if (!cartQtyOf(type, id)) addCart(type, id, 1);
@@ -7060,7 +7165,7 @@
       app.innerHTML = `<div class="page narrow"><a class="back" href="#/">${ico('left', 19, 2.4)} ${L('Kembali ke beranda')}</a>
   <h1 class="h1" style="margin-bottom:16px">${L('Pembayaran')}</h1>
   <div class="pgr">
-    <section class="card box ringkasan"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3></div><div id="ols"></div><div class="pk-more-row"><div><b>${L('Ada lagi yang mau dibeli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-out btn-sm" id="pickBtn" onclick="go('/')">${L('Tambah')}</button></div><div id="pickBox" hidden></div></section>
+    <section class="card box ringkasan"><div class="bh ol-head"><h3 class="sh">${L('Ringkasan pesanan')}</h3></div><div id="ols"></div><div class="buy-more"><div class="buy-more-head"><div class="buy-more-txt"><b>${L('Ada lagi yang mau beli?')}</b><span>${L('Masih bisa nambah wahana lain, ya.')}</span></div><button type="button" class="btn btn-sm buy-more-btn" id="pickBtn" aria-expanded="false" onclick="togglePick()">${L('Tambah')}</button></div><div class="buy-more-panel" id="pickBox" hidden></div></div></section>
     <section class="card box"><div class="bh"><h3 class="sh">${L('Data pemesan')}</h3></div><div class="field" style="margin-top:12px"><label for="nm">${L('Nama lengkap')} <span style="color:#DC2626">*</span></label><input class="inp" id="nm" placeholder="${L('Masukkan nama lengkap')}" maxlength="60" autocomplete="name" value="${esc(payNama)}"><span class="errtxt" id="nmE" hidden>${L('Nama lengkap wajib diisi.')}</span></div><div class="field" style="margin-top:12px"><label for="wa">${L('Nomor WhatsApp')} <span style="color:#DC2626">*</span></label><input class="inp" id="wa" placeholder="${L('cth. 081234567890')}" maxlength="16" inputmode="tel" autocomplete="tel" value="${esc(payWa)}"><span class="errtxt" id="waE" hidden>${L('Nomor WhatsApp wajib diisi, contoh 081234567890.')}</span></div></section>
     <section class="card box"><h3 class="sh">${L('Metode pembayaran')}</h3><div class="ml" id="mls"></div></section>
     <section class="card nota"><div class="nh"><h3>${L('Nota pemesanan')}</h3></div><div id="nrs"></div></section>
@@ -7072,36 +7177,39 @@
     }
     let pickOpen = false;
     let pickTab = 'paket';
+    let pickWAll = false;
     function togglePick() {
       pickOpen = !pickOpen;
       const b = $('#pickBtn'), box = $('#pickBox');
       if (!b || !box) return;
       b.setAttribute('aria-expanded', String(pickOpen));
-      b.innerHTML = pickOpen ? L('Tutup') : L('Tambah');
-      box.hidden = !pickOpen;
-      if (pickOpen && !box.dataset.ready) { box.dataset.ready = '1'; renderPick() }
+      b.textContent = pickOpen ? L('Tutup') : L('Tambah');
+      if (pickOpen) {
+        box.hidden = false;
+        renderPick();
+        requestAnimationFrame(() => box.classList.add('open'));
+      } else {
+        box.classList.remove('open');
+        setTimeout(() => { if (!pickOpen) box.hidden = true }, 420);
+      }
     }
     function renderPick() {
       const box = $('#pickBox'); if (!box) return;
-      const tab = (k, label, n) => `<button type = "button" class="pik-tab${pickTab === k ? ' on' : ''}" role = "tab" aria-selected="${pickTab === k}" onclick = "pickTab='${k}';renderPick()" > ${label} <span class="pik-tab-n">${n}</span></button> `;
-      const pk = CAT.paket.map(p => {
+      const tab = (k, label) => `<button type="button" class="pik-tab${pickTab === k ? ' on' : ''}" role="tab" aria-selected="${pickTab === k}" onclick="pickTab='${k}';pickWAll=false;renderPick()">${label}</button>`;
+      const pk = CAT.paket.map((p, i) => {
         const d = disc(p);
-        const sum = pd(p) || pkFeats(p).slice(0, 3).join(' · ');
-        return `<div class="pik" ><div class="pik-h"><b>${esc(pn(p))}</b>${d ? `<span class="chip">-${d}%</span>` : ''}</div><div class="pik-s">${esc(sum)}</div><div class="pik-b"><span class="pik-pr"><s>${rp(p.normal)}</s><b>${rp(p.harga)}</b></span>${stepperHTML('pkq_' + p.id, pkQty[p.id] || 1, 'pkqty', p.id, 'sm')}<button class="btn btn-sm" onclick="addPaketInPay('${p.id}')">${L('Tambah')}</button></div></div> `
+        const feats = pkFeats(p).map((f, idx) => `<li><span class="fn">${String(idx + 1).padStart(2, '0')}.</span><span>${esc(f)}</span></li>`).join('');
+        return `<div class="pik-p" style="animation-delay:${i * 45}ms"><b class="pik-p-t">${esc(pn(p))}</b>${pd(p) ? `<div class="pik-d">${esc(pd(p))}</div>` : ''}<ul class="pik-feats">${feats}</ul><div class="pik-p-foot"><div class="pik-price-row"><s>${rp(p.normal)}</s>${d ? `<span class="pik-disc">-${d}%</span>` : ''}<b>${rp(p.harga)}</b></div><div class="wacts">${morphHTML('paket', p.id, true)}</div></div></div>`;
       }).join('');
-      const ws = CAT.wahana.map(w => `<div class="pik w" ><div class="pik-th" style="${img(w.id)}"></div><div class="pik-m"><b>${esc(wn(w))}</b><span>${esc(ct(w.kategori))}</span></div><span class="pik-pw">${rp(w.harga)}</span>${stepperHTML('wq_' + w.id, wQty[w.id] || 1, 'wqty', w.id, 'sm')} <button class="btn btn-sm" onclick="addWahanaInPay('${w.id}')">${L('Tambah')}</button></div> `).join('');
-      box.innerHTML = `<div class="pik-tabs" role = "tablist" > ${tab('paket', L('Paket'), CAT.paket.length)}${tab('wahana', L('Wahana'), CAT.wahana.length)}</div>
-        <div class="pik-body">${pickTab === 'paket' ? `<div class="pik-grid">${pk}</div>` : `<div class="pik-list">${ws}</div>`}</div>`;
+      const all = CAT.wahana;
+      const shown = pickWAll ? all : all.slice(0, 4);
+      const ws = shown.map((w, i) => `<div class="pik w" style="animation-delay:${i * 35}ms"><div class="pik-th" style="${img(w.id)}"></div><div class="pik-m"><b>${esc(wn(w))}</b><span>${rp(w.harga)}</span></div><div class="wacts">${morphHTML('wahana', w.id, true)}</div></div>`).join('');
+      const more = (!pickWAll && all.length > 4) ? `<button type="button" class="btn btn-out w-more-btn" onclick="pickWAll=true;renderPick()">${ico('plus', 15, 2.4)} ${L('Muat lebih banyak')}</button>` : '';
+      box.innerHTML = `<div class="pik-tabs" role="tablist">${tab('paket', L('Paket'))}${tab('wahana', L('Wahana'))}</div>
+        <div class="pik-body">${pickTab === 'paket' ? `<div class="pik-grid">${pk}</div>` : `<div class="pik-list">${ws}${more}</div>`}</div>`;
     }
-    function addPaketInPay(id) {
-      const p = CAT.paket.find(x => x.id === id); if (!p) return;
-      addCart('paket', id, pkQty[id] || 1);
-      if ($('#ols')) drawPay();
-    }
-    function addWahanaInPay(id) {
-      addWahana(id);
-      if ($('#ols')) drawPay();
-    }
+    window.togglePick = togglePick;
+    function syncPayList() { if ($('#ols')) drawPay() }
     function drawPay() {
       const empty = !cart.length;
       $('#ols').innerHTML = empty
